@@ -7,7 +7,7 @@
 - Max's body and arms no longer disappear when you walk through a doorway
 - The setup window shows your version in its first row and tells you when a new version is out
 - UPDATE downloads only what changed, right inside the app, and installs it; you confirm once
-- The app now has the permissions for the internet and for installing apps, used only for updates
+- The app now has the permissions for the internet and for installing apps, used only for updates and for the reports you send
 
 ## 1.0.4 (build 1170)
 
