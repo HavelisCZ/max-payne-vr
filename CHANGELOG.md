@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5 (build 1172)
+
+- The setup window shows your version in its first row and tells you when a new version is out
+- CHECK FOR UPDATE and UPDATE buttons; UPDATE opens the download page
+- The app now has the internet permission, used only for this check
+- The game itself is the same as in 1.0.4
+
 ## 1.0.4 (build 1170)
 
 - The pump shotgun can be racked right after a cutscene, even if your other hand never let go of it

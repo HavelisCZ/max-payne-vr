@@ -134,30 +134,37 @@ public class LauncherActivity extends Activity {
         return h.equals("sidequestvr.com") || h.endsWith(".sidequestvr.com") || h.equals("github.com"); } catch (Exception e) { return false; } }
     static String updText(Object o, int max) { String t = o == null ? "" : o.toString().replaceAll("\\p{Cntrl}", " ").trim(); return t.length() > max ? t.substring(0, max) : t; }
     void checkUpdate() {   // one plain GET of a small text file: nothing about the player or the headset is sent; without internet the launcher works as before
-        if (UPDATE_URL.isEmpty() || updBusy) return; updBusy = true;
+        if (UPDATE_URL.isEmpty()) { updBar("", 0); return; } if (updBusy) return; updBusy = true; updBar("Checking for a new version...", 0);
         new Thread(() -> {
             java.net.HttpURLConnection c = null;
             try {
                 c = (java.net.HttpURLConnection) new java.net.URL(UPDATE_URL).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(6000); c.setUseCaches(false); c.setRequestProperty("User-Agent", "MPN-Launcher");
-                if (c.getResponseCode() != 200) { log("Update check: the server answered " + c.getResponseCode()); return; }
+                if (c.getResponseCode() != 200) { log("Update check: the server answered " + c.getResponseCode()); ui.post(() -> updBar("The update check did not work. Try again later.", 1)); return; }
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int n; try (InputStream in = c.getInputStream()) { while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 65536) throw new Exception("the file is too big"); } }
                 org.json.JSONObject j = new org.json.JSONObject(new String(o.toByteArray(), "UTF-8")); final long have = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(), latest = j.getLong("versionCode");
-                if (latest <= have) { log("Update check: this is the newest version."); return; }
+                if (latest <= have) { log("Update check: this is the newest version."); ui.post(() -> updBar("You have the newest version.", 2)); return; }
                 final String name = updText(j.opt("versionName"), 24), url = j.optString("url", ""); final StringBuilder news = new StringBuilder(); org.json.JSONArray a = j.optJSONArray("news");
                 for (int i = 0; a != null && i < a.length() && i < 4; i++) news.append(i > 0 ? "\n" : "").append("\u2022 ").append(updText(a.opt(i), 110));
-                if (!updHost(url)) { log("Update check: version " + name + " is out, but its link is not valid."); return; }
+                if (!updHost(url)) { log("Update check: version " + name + " is out, but its link is not valid."); ui.post(() -> updBar("The update check did not work. Try again later.", 1)); return; }
                 log("Update check: version " + name + " is out (build " + latest + ", here " + have + ")."); ui.post(() -> showUpdate(name, url, news.toString()));
-            } catch (Exception e) { log("Update check skipped (no internet?): " + e.getClass().getSimpleName()); }
+            } catch (Exception e) { log("Update check skipped (no internet?): " + e.getClass().getSimpleName()); ui.post(() -> updBar("Could not check for updates (no internet?).", 1)); }
             finally { if (c != null) c.disconnect(); updBusy = false; }
         }, "update").start();
     }
-    void showUpdate(String name, String url, String news) {
-        if (isFinishing() || updBox == null) return; updBox.removeAllViews();
-        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("NEW VERSION " + name + " IS OUT", 20, Color.WHITE, true)); if (!news.isEmpty()) t.addView(text(news, 15, Color.rgb(245, 225, 215), false));
-        t.addView(text("UPDATE opens the download page. Your saves and settings stay when you install over this version.", 14, Color.rgb(235, 200, 190), false));
+    String myVersion() { try { android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0); return p.versionName + "  (build " + p.getLongVersionCode() + ")"; } catch (Exception e) { return "?"; } }
+    void updColor(int c) { GradientDrawable g = new GradientDrawable(); g.setColor(c); g.setCornerRadius(14); updBox.setBackground(g); }
+    void updBar(String state, int kind) {   // MPVR_UPDATE_BAR_1172: always the first row of the window: this version and what the check says; kind 0 plain, 1 failed, 2 newest
+        if (isFinishing() || updBox == null) return; updBox.removeAllViews(); updColor(kind == 2 ? Color.rgb(22, 66, 36) : Color.rgb(44, 46, 54));
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("VERSION " + myVersion(), 20, Color.WHITE, true)); if (!state.isEmpty()) t.addView(text(state, 15, Color.rgb(215, 220, 215), false));
         updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        Button u = button("Update", Color.rgb(30, 120, 50)); u.setOnClickListener(v -> openUrl(url)); updBox.addView(u, lp(18, 0)); Button l = button("Later", Color.rgb(60, 62, 70)); l.setOnClickListener(v -> updBox.setVisibility(View.GONE)); updBox.addView(l, lp(0, 0));
-        updBox.setVisibility(View.VISIBLE);
+        if (!UPDATE_URL.isEmpty()) { Button u = button("Check for update", Color.rgb(60, 62, 70)); u.setOnClickListener(v -> checkUpdate()); updBox.addView(u, lp(18, 0)); }
+    }
+    void showUpdate(String name, String url, String news) {
+        if (isFinishing() || updBox == null) return; updBox.removeAllViews(); updColor(Color.rgb(120, 24, 20));
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("NEW VERSION " + name + " IS OUT", 20, Color.WHITE, true)); if (!news.isEmpty()) t.addView(text(news, 15, Color.rgb(245, 225, 215), false));
+        t.addView(text("You have " + myVersion() + ". UPDATE opens the download page. Your saves and settings stay when you install over this version.", 14, Color.rgb(235, 200, 190), false));
+        updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button u = button("Update", Color.rgb(30, 120, 50)); u.setOnClickListener(v -> openUrl(url)); updBox.addView(u, lp(18, 0)); Button l = button("Later", Color.rgb(60, 62, 70)); l.setOnClickListener(v -> updBar("Version " + name + " is out.", 0)); updBox.addView(l, lp(0, 0));
     }
     // ---------- layout ----------
     TextView text(String s, float sp, int color, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(color); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 6, 0, 6); return t; }
@@ -169,10 +176,9 @@ public class LauncherActivity extends Activity {
         super.onCreate(b);
         files = getExternalFilesDir(null); root = new File(files, "maxpayne"); obbDir = getObbDir(); loc = new File(root, "localization");
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(48, 36, 48, 36); page.setBackgroundColor(Color.rgb(18, 19, 23));
+        updBox = new LinearLayout(this); updBox.setOrientation(LinearLayout.HORIZONTAL); updBox.setGravity(Gravity.CENTER_VERTICAL); updBox.setPadding(24, 10, 10, 10); page.addView(updBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); updBar("", 0);   /* MPVR_UPDATE_BAR_1172 */
         head = text("MAX PAYNE VR  -  SETUP", 30, Color.rgb(235, 230, 220), true); page.addView(head);
         TextView sub = text("Your own copy of Max Payne Mobile 1.7 (64-bit) and, if you like, a PC language pack. Nothing of the game or of a language comes with this app.", 16, Color.rgb(160, 160, 165), false); page.addView(sub);
-        updBox = new LinearLayout(this); updBox.setOrientation(LinearLayout.HORIZONTAL); updBox.setGravity(Gravity.CENTER_VERTICAL); updBox.setPadding(24, 10, 10, 10); updBox.setVisibility(View.GONE);   /* MPVR_UPDATE_1113 */
-        GradientDrawable ug = new GradientDrawable(); ug.setColor(Color.rgb(120, 24, 20)); ug.setCornerRadius(14); updBox.setBackground(ug); page.addView(updBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         status = text("", 20, Color.rgb(235, 230, 220), true); page.addView(status);
 
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);

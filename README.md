@@ -4,7 +4,7 @@
 
 **MP:N** is a free, unofficial, fan-made VR mod for Meta Quest. It lets you play **your own copy** of *Max Payne Mobile* in full VR, with your hands, real reloading and room-scale movement.
 
-This repository holds the source code, the downloads ([Releases](../../releases)), the changelog, the credits and the licences. The launcher can read [`update.json`](update.json) from here to tell players when a new version is out.
+This repository holds the source code, the downloads ([Releases](../../releases)), the changelog, the credits and the licences. The setup window reads [`update.json`](update.json) from here to tell players when a new version is out.
 
 [Česky](#česky)
 
@@ -32,13 +32,15 @@ This repository holds the source code, the downloads ([Releases](../../releases)
 
 ## Updates
 
-From the first version with the update check switched on, the setup window shows **NEW VERSION** with an **UPDATE** button that opens the download page. Until then, watch [Releases](../../releases). Install the new version over the old one. Your saves and settings stay in place.
+The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button that opens the download page. Nothing is installed by itself.
+
+Version 1.0.4 and older have no update check, so install 1.0.5 once by hand. Install the new version over the old one. Your saves and settings stay in place.
 
 See the [changelog](CHANGELOG.md).
 
 ## Privacy
 
-The update check is being introduced; version 1.0.4 (1170) and older make no such request. Once it is on, opening the setup window downloads one small text file (`update.json`) from GitHub. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. This is the only reason the app has the internet permission. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
 
 ## Reporting a problem
 
@@ -93,4 +95,4 @@ MP:N is not affiliated with, endorsed by or sponsored by Rockstar Games, Take-Tw
 2. Zkopírujte APK a OBB své vlastní hry do složky `Download` v headsetu ([návod anglicky](INSTALL_MAX_PAYNE_1.7.md)).
 3. Spusťte MP:N, zvolte **Install selected** a pak **PLAY**.
 
-Nová verze se instaluje přes starou, uložené pozice a nastavení zůstanou. Chybu nahlaste přes [Issues](../../issues) a přiložte `Download/MaxPayneVR_log.txt` z headsetu. Herní soubory nejsou součástí a prosíme, nesdílejte je.
+Úplně nahoře v úvodním okně je číslo verze a tlačítko **CHECK FOR UPDATE** (od verze 1.0.5). Nová verze se instaluje přes starou, uložené pozice a nastavení zůstanou. Chybu nahlaste přes [Issues](../../issues) a přiložte `Download/MaxPayneVR_log.txt` z headsetu. Herní soubory nejsou součástí a prosíme, nesdílejte je.
