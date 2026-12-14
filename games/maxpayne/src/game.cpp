@@ -951,6 +951,51 @@ void ragna_dancer_frame(const HostStereoFrame& sf, const CamSave& base);
 void roscoe_draw(const HostStereoEye& e, float depthA, float depthB);   /* DEV1019 */
 #include "vr_hands_scene.h"
 static uintptr_t (*orig_gm_render)(void*);
+
+/* MPVR_DOOR_BOTH_1182: see patch_doorboth1182_apply.py */
+struct Door1182Go { uint64_t x0, pc; };
+static uint8_t* s_door1182;   /* the game library's base */
+extern "C" __attribute__((visibility("hidden"), used)) Door1182Go door1182_decide(const uint8_t* cam, int64_t off, const uint8_t* ex, float side) {
+    uint8_t* const B = s_door1182;
+    const Door1182Go normal = {(uint64_t)(B + 0xe16000), (uint64_t)(B + (side <= 0.f ? 0x824d50 : 0x824434))};
+    if (!g_overrideOn) return normal;
+    const uint8_t* ent0 = *(uint8_t* const*)(cam + 0x740); const uint8_t* entE = *(uint8_t* const*)(cam + 0x748); const uint8_t* ent = ent0 + off;
+    static const void* done[16]; static int nDone;   /* rooms drawn over the whole picture in this view */
+    if (off == 0 && entE - ent0 == 0x80) { nDone = 0; done[nDone++] = *(const void* const*)(ent0 + 0x70); }
+    const float* M = (const float*)(ent + 0x20);   /* room -> camera */
+    const uint8_t* hull = ((const uint8_t* (*)(const void*))(B + 0x9d00ac))(ex);
+    const float* hb = *(const float* const*)(hull + 8); const float* he = *(const float* const*)(hull + 16);
+    const int n = hb ? (int)((he - hb) / 3) : 0; if (n < 3 || n > 32) return normal;
+    float P[32][3], len[3]; for (int k = 0; k < 3; k++) { len[k] = sqrtf(M[k] * M[k] + M[3 + k] * M[3 + k] + M[6 + k] * M[6 + k]); if (!(len[k] > 1e-6f)) return normal; }
+    for (int i = 0; i < n; i++) { float q[3]; apply_m43(M, hb + i * 3, q); for (int k = 0; k < 3; k++) P[i][k] = q[k] / len[k]; }
+    float N[3] = {0, 0, 0}; for (int i = 0; i < n; i++) { const float *a = P[i], *b = P[(i + 1) % n]; N[0] += (a[1] - b[1]) * (a[2] + b[2]); N[1] += (a[2] - b[2]) * (a[0] + b[0]); N[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+    const float nl = sqrtf(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]); if (!(nl > 1e-6f)) return normal; for (float& v : N) v /= nl;
+    const float near = 0.35f * g_worldScale, plane = P[0][0] * N[0] + P[0][1] * N[1] + P[0][2] * N[2]; if (fabsf(plane) > near) return normal;
+    bool inside = true; float best = 1e30f;   /* the eye is the origin: how far is the opening itself */
+    for (int i = 0; i < n; i++) { const float *a = P[i], *b = P[(i + 1) % n]; const float e[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, w[3] = {plane * N[0] - a[0], plane * N[1] - a[1], plane * N[2] - a[2]};
+        if ((e[1] * w[2] - e[2] * w[1]) * N[0] + (e[2] * w[0] - e[0] * w[2]) * N[1] + (e[0] * w[1] - e[1] * w[0]) * N[2] < 0.f) inside = false;
+        const float ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2]; float t = ee > 1e-9f ? -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]) / ee : 0.f; t = fminf(1.f, fmaxf(0.f, t));
+        const float c[3] = {a[0] + e[0] * t, a[1] + e[1] * t, a[2] + e[2] * t}; best = fminf(best, sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2])); }
+    const float dist = inside ? fabsf(plane) : best; if (dist > near) return normal;
+    const uint8_t* db = ((const uint8_t* (*)(const void*))(B + 0xa13fec))(ex); if (!db) return normal;
+    const void* R = ((const void* (*)(const void*, int))(B + 0xa5cb88))(*(const void* const*)(ent + 0x70), *(const int*)(db + 0x308)); if (!R) return normal;
+    for (int i = 0; i < nDone; i++) if (done[i] == R) return {normal.x0, (uint64_t)(B + 0x824d48)};
+    const int v0 = *(const int*)(ent + 0x50), v1 = *(const int*)(ent + 0x54); const uint8_t* vb = *(uint8_t* const*)(cam + 0x7b0);
+    if (nDone >= 16 || v1 - v0 < 3 || !vb || !(B[0xe16e60 + 0x550] & 1)) return normal;   /* the game's own polygon list is not set up yet */
+    const void* whole[4] = {nullptr, vb + (int64_t)v0 * 12, vb + (int64_t)v1 * 12, vb + (int64_t)v1 * 12};   /* the picture of the room this exit is in */
+    ((void* (*)(void*, const void*))(B + 0x794698))(B + 0xe16e60 + 0x558, whole);
+    done[nDone++] = R;
+    static double l1182; const double tn = now_s(); if (tn - l1182 > 1.0) { l1182 = tn; LOG("MPVR_DOOR_BOTH_1182: a threshold: the eye is %.0f cm from the exit (%s its plane), both rooms are drawn whole, room %p, depth %d", 100.f * dist / g_worldScale, side > 0.f ? "in front of" : "BEHIND", R, *(const int*)(ent + 0x78)); }
+    return {normal.x0, (uint64_t)(B + 0x824e68)};
+}
+extern "C" __attribute__((visibility("hidden"))) void door1182_stub();
+__asm__(".text\n.p2align 2\n.hidden door1182_stub\n.globl door1182_stub\n.type door1182_stub,%function\ndoor1182_stub:\n"
+        "fmadd s0, s5, s0, s6\nmov x0, x28\nmov x1, x19\nmov x2, x20\nbl door1182_decide\nbr x1\n.size door1182_stub, .-door1182_stub\n");
+static void door1182_install() {
+    uint8_t* f = (uint8_t*)dlsym(g_lib, "_ZN20X_LevelRuntimeCamera13exitRecursionEii"); static const uint32_t was[4] = {0x1f0018a0u, 0x1e202018u, 0x5400492du, 0xd0002f80u};
+    if (!f || memcmp(f - 0x825ac8 + 0x824424, was, 16)) { LOG("MPVR_DOOR_BOTH_1182: OFF, the game's exit code is not the known one"); return; }
+    s_door1182 = f - 0x825ac8; LOG("MPVR_DOOR_BOTH_1182: both rooms on every threshold: %d", (int)hook_inline(s_door1182 + 0x824424, (void*)door1182_stub));
+}
 // Developer trace (`debug.mpvr.gltrace`): the camera, the player and the camera target for this stereo frame.
 static void log_stereo_frame(const uint8_t* lrc, const uint8_t* cam) {
     if (g_traceFrames > 0) {
@@ -3426,6 +3471,7 @@ static void install_stereo() {
     if (void* r = dlsym(g_lib, "_ZN3KF218KF_VertexAnimation13executeAlwaysEv")) LOG("MPVR_RAGDOLL_KEEP_DEV1607: the picture test hook %d", (int)hook_trampoline(r, (void*)hk_ea1607, (void**)&orig_ea1607));
     if (void* r = dlsym(g_lib, "_ZN24X_LevelRuntimeObjectBase20updateSecondaryRoomsEv")) LOG("MPVR_RAGDOLL_KEEP_DEV1607: the rooms hook %d", (int)hook_trampoline(r, (void*)hk_sr1607, (void**)&orig_sr1607));
     if (void* r = dlsym(g_lib, "_ZN3KF218KF_VertexAnimation11animateSkinEv")) { const bool ok1033 = hook_trampoline(r, (void*)hk_as1033, (void**)&orig_as1033); LOG("MPVR_MAXBODY_DEV1035: animateSkin hook %d", (int)ok1033); }
+    door1182_install();   /* MPVR_DOOR_BOTH_1182 */
     if (void* r = sym("_ZN17MaxPayne_GameMode10renderModeEv")) all &= hook_trampoline(r, (void*)hk_gm_render, (void**)&orig_gm_render);
     else all = false;
     if (void* r = dlsym(g_lib, "_ZN8P_Driver10swapScreenEv")) hook_trampoline(r, (void*)hk_swap_screen, (void**)&orig_swap_screen);

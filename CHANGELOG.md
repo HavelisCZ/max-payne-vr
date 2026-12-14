@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.5 (build 1181)
+## 1.0.5 (build 1182)
 
+- Both rooms are drawn on every doorstep: no more black picture or seeing through walls
 - After an update MP:N opens again by itself (allow it once when asked)
 - REPORT A PROBLEM in the setup window: tick what went wrong and send the log to the author
 - No more black floor or missing body when you stand in a doorway
