@@ -183,6 +183,11 @@ public class LauncherActivity extends Activity {
             try { updWait = true; startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); log("Update: allow MP:N to install apps, then come back."); showUpdate("Allow MP:N to install apps, then come back and select UPDATE."); return; }
             catch (Exception e) { updWait = false; log("Update: no settings page for installing apps (" + e.getClass().getSimpleName() + "), the installer will ask."); }
         }
+        if (!Settings.canDrawOverlays(this) && !getSharedPreferences("report", 0).getBoolean("restartAsked", false)) {   // MPVR_RESTART_1180: asked once; without it the update works, only the window does not open again by itself
+            getSharedPreferences("report", 0).edit().putBoolean("restartAsked", true).apply();
+            try { updWait = true; startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); log("Update: allow MP:N to appear on top, then come back."); showUpdate("Allow MP:N to appear on top, then come back: after the update it opens again by itself. If you do not want it, just come back and select UPDATE."); return; }
+            catch (Exception e) { updWait = false; log("Update: no settings page for opening again (" + e.getClass().getSimpleName() + ")"); }
+        }
         long free = new StatFs(getFilesDir().getPath()).getAvailableBytes(), need = updSize + (400L << 20); if (free < need) { log("Update: free space " + mb(free) + ", needed " + mb(need)); showUpdate("Not enough free space: " + mb(need) + " is needed, " + mb(free) + " is free."); return; }
         cancelCountdown(); busy = updRun = true; go.setEnabled(false); play.setEnabled(false); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         updBox.removeAllViews(); updColor(Color.rgb(30, 60, 110)); LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("UPDATING TO " + updName, 20, Color.WHITE, true)); updLine = text("Connecting...", 15, Color.rgb(215, 225, 240), false); t.addView(updLine); updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -236,7 +241,7 @@ public class LauncherActivity extends Activity {
                 if (!updRun) fail = "The update was cancelled.";
                 else if (!got.equals(hash)) { log("Update: checksum " + got + ", expected " + hash); fail = "The downloaded file is damaged. Try again."; }
                 else {
-                    log("Update: ready and checked in " + (System.currentTimeMillis() - t0) / 1000 + " s" + (pat == null ? "" : " (MPVR_UPDATE_DELTA_1175)") + ", handing it to the installer"); updSay("Confirm the installation. MP:N closes, then start it again.", size, size);
+                    log("Update: ready and checked in " + (System.currentTimeMillis() - t0) / 1000 + " s" + (pat == null ? "" : " (MPVR_UPDATE_DELTA_1175)") + ", handing it to the installer"); updSay(Settings.canDrawOverlays(this) ? "Confirm the installation. MP:N closes and opens again by itself." : "Confirm the installation. MP:N closes, then start it again.", size, size);
                     final String act = getPackageName() + ".UPDATE_1173"; ui.post(() -> updListen(act)); Thread.sleep(200);
                     android.app.PendingIntent w = android.app.PendingIntent.getBroadcast(this, 1173, new Intent(act).setPackage(getPackageName()), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE: the installer adds its answer */ : 0));
                     se.commit(w.getIntentSender()); id = -1;
@@ -259,6 +264,13 @@ public class LauncherActivity extends Activity {
     }
     void updEnd(String why) { updRun = false; busy = false; updLine = null; bar.setVisibility(View.GONE); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); log("Update: " + why); go.setEnabled(true); play.setEnabled(true); render(); showUpdate(why); }
     @Override protected void onDestroy() { updRun = false; if (updRecv != null) try { unregisterReceiver(updRecv); } catch (Exception e) {} super.onDestroy(); }
+    public static class Restart extends android.content.BroadcastReceiver {   // MPVR_RESTART_1180: Android calls this in the new version right after an update; only when MP:N installed it itself
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return; String by = "?"; try { android.content.pm.PackageManager m = c.getPackageManager(); by = String.valueOf(Build.VERSION.SDK_INT >= 30 ? m.getInstallSourceInfo(c.getPackageName()).getInstallingPackageName() : m.getInstallerPackageName(c.getPackageName())); } catch (Exception e) {}
+            final boolean own = c.getPackageName().equals(by); Log.i(TAG, "MPVR_RESTART_1180: a new version is in, installed by " + by + ", may open by itself: " + Settings.canDrawOverlays(c)); if (!own) return;
+            try { c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(c, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); } catch (Exception e) { Log.i(TAG, "MPVR_RESTART_1180: not opened: " + e); }
+        }
+    }
     // ---------- REPORT A PROBLEM (MPVR_REPORT_1179): only what the player ticks and the game's own log, and only after SEND ----------
     static final String[] REP_KEY = {"crash", "stereo", "body", "shaking", "weapons", "slow", "sound", "other"};
     static final String[] REP_TEXT = {"The game crashed or froze", "The picture is wrong: double, different in each eye, or black parts", "Max's body, arms or hands are wrong or missing", "People or objects are shaking", "Weapons, reloading or grabbing do not work", "The game is slow or stutters", "Sound, music or voices are wrong", "Something else"};
