@@ -23,9 +23,10 @@ static GLuint eye_depth1483(GLuint plain, int w, int h) {   // the game's eye de
 typedef void (*PfnQc1483)(GLuint, GLenum); typedef void (*PfnQr64_1483)(GLuint, GLenum, GLuint64*);
 static PfnQc1483 s_qc1483; static PfnQr64_1483 s_qr1483; static GLuint s_q1483[4][2], s_phProg1483, s_phVao1483; static GLint s_phRect1483, s_phCol1483;
 static int s_qi1483, s_qOk1483 = -1, s_phN1483, s_gpuN1483; static bool s_qUsed1483[4], s_qBegun1483; static double s_phLast1483, s_phAcc1483; static float s_phFps1483, s_phGpu1483 = -1.f, s_gpuAcc1483;
+extern float g_gpuLast1189; extern bool g_gpuNeed1189;   /* MPVR_DYNRES_1189: the timer also without the readout */ int dyn_pct1189();
 static double ph_now1483() { timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return ts.tv_sec + ts.tv_nsec * 1e-9; }
 static void perf_hud_begin1483() {   // once a frame, before the first eye is drawn
-    s_qBegun1483 = false; if (g_perfHud1483 < 0.5f) { s_phLast1483 = 0; return; }
+    s_qBegun1483 = false; if (g_perfHud1483 < 0.5f && !g_gpuNeed1189) { s_phLast1483 = 0; return; }
     if (s_qOk1483 < 0) { const char* ex = (const char*)glGetString(GL_EXTENSIONS); s_qOk1483 = 0;
         if (ex && strstr(ex, "GL_EXT_disjoint_timer_query")) { s_qc1483 = (PfnQc1483)eglGetProcAddress("glQueryCounterEXT"); s_qr1483 = (PfnQr64_1483)eglGetProcAddress("glGetQueryObjectui64vEXT"); if (s_qc1483 && s_qr1483) { glGenQueries(8, &s_q1483[0][0]); s_qOk1483 = 1; } }
         LOG("MPVR_PERF_HUD_DEV1483: performance readout on, GPU timestamps %s", s_qOk1483 ? "yes" : "NOT available (FPS only)"); }
@@ -36,7 +37,7 @@ static void perf_hud_begin1483() {   // once a frame, before the first eye is dr
     s_phLast1483 = t;
     if (s_qOk1483 > 0) { const int i = s_qi1483;
         if (s_qUsed1483[i]) { GLuint av = 0; glGetQueryObjectuiv(s_q1483[i][1], GL_QUERY_RESULT_AVAILABLE, &av);
-            if (av) { GLuint64 a = 0, b = 0; s_qr1483(s_q1483[i][0], GL_QUERY_RESULT, &a); s_qr1483(s_q1483[i][1], GL_QUERY_RESULT, &b); GLint dj = 0; glGetIntegerv(0x8FBB, &dj); if (!dj && b > a && b - a < 200000000ull) { s_gpuAcc1483 += (float)((double)(b - a) * 1e-6); s_gpuN1483++; } }
+            if (av) { GLuint64 a = 0, b = 0; s_qr1483(s_q1483[i][0], GL_QUERY_RESULT, &a); s_qr1483(s_q1483[i][1], GL_QUERY_RESULT, &b); GLint dj = 0; glGetIntegerv(0x8FBB, &dj); if (!dj && b > a && b - a < 200000000ull) { g_gpuLast1189 = (float)((double)(b - a) * 1e-6); s_gpuAcc1483 += g_gpuLast1189; s_gpuN1483++; } }
             s_qUsed1483[i] = false; }
         s_qc1483(s_q1483[i][0], 0x8E28); s_qBegun1483 = true; } }
 static void ph_rect1483(float x, float y, float w, float h) { glUniform4f(s_phRect1483, x, y, w, h); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
@@ -49,8 +50,9 @@ static void ph_text1483(const char* s, float x, float y, float h) {   // seven-s
         if (m & 32) ph_rect1483(x, y, t, h * 0.5f); if (m & 16) ph_rect1483(x, y - h * 0.5f, t, h * 0.5f);
         x += w + gap; } }
 static void perf_hud_eye1483(int e, int w, int h) {   // at the end of each eye, into the bound eye framebuffer
-    if (g_perfHud1483 < 0.5f) return;
+    if (g_perfHud1483 < 0.5f && !g_gpuNeed1189) return;
     if (e == 1 && s_qOk1483 > 0 && s_qBegun1483) { s_qc1483(s_q1483[s_qi1483][1], 0x8E28); s_qUsed1483[s_qi1483] = true; s_qi1483 = (s_qi1483 + 1) & 3; s_qBegun1483 = false; }
+    if (g_perfHud1483 < 0.5f) return;
     if (!s_phProg1483) { const char* vs = "#version 300 es\nuniform vec4 r; void main(){ vec2 p = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)); gl_Position = vec4(r.xy + p * r.zw, 0.0, 1.0); }\n";
         const char* fs = "#version 300 es\nprecision mediump float; uniform vec4 c; out vec4 o; void main(){ o = c; }\n";
         GLuint a = glCreateShader(GL_VERTEX_SHADER), b = glCreateShader(GL_FRAGMENT_SHADER); glShaderSource(a, 1, &vs, nullptr); glCompileShader(a); glShaderSource(b, 1, &fs, nullptr); glCompileShader(b);
@@ -65,5 +67,6 @@ static void perf_hud_eye1483(int e, int w, int h) {   // at the end of each eye,
     if (f >= 0.97f) glUniform4f(s_phCol1483, 0.25f, 0.9f, 0.35f, 1.f); else if (f >= 0.85f) glUniform4f(s_phCol1483, 0.95f, 0.8f, 0.2f, 1.f); else glUniform4f(s_phCol1483, 0.95f, 0.2f, 0.15f, 1.f);
     ph_text1483(b, x0, y0, 0.06f);
     if (s_phGpu1483 >= 0.f) { snprintf(b, sizeof b, "%.1f", s_phGpu1483); if (s_phGpu1483 > 1000.f / hz) glUniform4f(s_phCol1483, 0.95f, 0.2f, 0.15f, 1.f); else glUniform4f(s_phCol1483, 0.9f, 0.9f, 0.88f, 1.f); ph_text1483(b, x0 + 0.15f, y0, 0.045f); }
+    if (const int pc = dyn_pct1189()) { glUniform4f(s_phCol1483, 0.f, 0.f, 0.f, 0.6f); ph_rect1483(x0 - 0.02f, y0 - 0.115f, 0.15f, 0.07f); snprintf(b, sizeof b, "%d", pc); if (pc >= 100) glUniform4f(s_phCol1483, 0.25f, 0.9f, 0.35f, 1.f); else glUniform4f(s_phCol1483, 0.95f, 0.8f, 0.2f, 1.f); ph_text1483(b, x0, y0 - 0.08f, 0.045f); }   /* MPVR_DYNRES_1189: the resolution now, % */
     glBindVertexArray((GLuint)pVao); glUseProgram((GLuint)pProg); glViewport(pVp[0], pVp[1], pVp[2], pVp[3]); glDepthMask(dm);
     if (!bl) glDisable(GL_BLEND); if (dt) glEnable(GL_DEPTH_TEST); if (cf) glEnable(GL_CULL_FACE); if (sc) glEnable(GL_SCISSOR_TEST); if (st) glEnable(GL_STENCIL_TEST); }

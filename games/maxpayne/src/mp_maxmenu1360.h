@@ -30,9 +30,11 @@ static bool load() {
 static bool first1594() { const int k = g_outfit1594 > 0.5f && g_outfit1594 < 1.5f ? 1 : 0; if (!outfit_ok1594(k)) return false;   /* MPVR_OUTFITS_DEV1594: his skeleton from the file, the body from the player's game */
     const char* vsS = "#version 300 es\nlayout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; uniform mat4 uVP; out vec2 vU; out vec3 vN; void main(){ vU=aU; vN=aN; gl_Position=uVP*vec4(aP,1.0); }";
     const char* fsS = "#version 300 es\nprecision mediump float; in vec2 vU; in vec3 vN; uniform sampler2D uT; out vec4 o; void main(){ vec3 c=texture(uT,vU).rgb; vec3 n=normalize(vN); float l=0.5+0.5*max(dot(n,normalize(vec3(0.3,1.0,0.4))),0.0)+0.15*abs(n.z); o=vec4(c*min(l,1.1),1.0); }";
+    fsS = ::lamp_fs1193(fsS);   /* MPVR_HOUSE_LAMP_1193 */
     auto sh = [](GLenum t, const char* x) { GLuint h = glCreateShader(t); glShaderSource(h, 1, &x, nullptr); glCompileShader(h); return h; }; GLuint a = sh(GL_VERTEX_SHADER, vsS), b = sh(GL_FRAGMENT_SHADER, fsS);
     prog = glCreateProgram(); glAttachShader(prog, a); glAttachShader(prog, b); glLinkProgram(prog); glDeleteShader(a); glDeleteShader(b); GLint lk = 0; glGetProgramiv(prog, GL_LINK_STATUS, &lk);
     if (!lk) { LOG("MPVR_MAXMENU_DEV1360: the shader did not link: no Max in the menu"); return false; }
+    ::lamp_reg1193(prog);
     uVP = glGetUniformLocation(prog, "uVP"); uT = glGetUniformLocation(prog, "uT");
     GLint pv = 0, pa = 0, pe = 0; glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &pv); glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &pa);
     glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); 

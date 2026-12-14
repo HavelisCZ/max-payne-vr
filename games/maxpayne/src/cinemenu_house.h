@@ -7,6 +7,7 @@
 // thread and uploaded once on the GL thread; it is drawn unlit (lighting is baked in its textures). The old MPVRHOUSE1 file still loads (no walking).
 #pragma once
 #include <GLES3/gl3.h>
+extern float g_fireMenu1196; extern float g_fireBoost1195; float lamp_k1193(); float lamp_fl1193();   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
 #include <algorithm>
 #include <sys/stat.h>   // DEV391
 bool settings_q2perf1397();   /* MPVR_Q2_HOUSE_DEV1413 (settings.cpp) */ extern float g_homePlant[3];   /* DEV792 */ extern float g_houseTex;   // DEV391: 0 LOW, 1 MEDIUM, 2 HIGH (settings.cpp)
@@ -57,7 +58,9 @@ void main(){ vC=aCol.rgb; if(aPos.x>0.50&&aPos.x<1.80&&aPos.y<-0.74&&aPos.y>-1.6
 static const char* kFS = R"(#version 300 es
 precision mediump float; in vec2 vUv; in vec3 vC; in highp vec3 vW; uniform sampler2D uTex; uniform float uFlick; uniform float uGain; uniform int uBlend; uniform float uFk;
 uniform highp sampler2DShadow uSh; uniform highp mat4 uLVP; uniform highp vec3 uLd; out vec4 o;
-void main(){ vec4 c=texture(uTex,vUv); vec3 k=c.rgb*vC*uFlick*uGain;
+uniform highp vec2 uDk1193;
+vec3 dk1193(){ if(uDk1193.x<=0.0) return vec3(1.0); highp vec3 n=cross(dFdx(vW),dFdy(vW)); highp vec3 l=vec3(1.15,-1.15,-8.25)-vW; highp float d2=dot(l,l); float nl=abs(dot(n,l))*inversesqrt(max(dot(n,n)*d2,1e-30)); float f=(vW.x>3.70||vW.z>2.72)?0.0:(0.3+0.7*nl)/(1.0+d2*0.08333)*2.9*uDk1193.y; f=f/(1.0+0.28*f); return mix(vec3(1.0),min(vec3(0.20,0.22,0.28)+vec3(1.0,0.50,0.20)*f,vec3(1.7,0.92,0.50)),uDk1193.x); }   /* MPVR_HOUSE_LAMP_1193 */
+void main(){ vec4 c=texture(uTex,vUv); vec3 k=c.rgb*vC*uFlick*uGain*dk1193();
  if(uFk>0.002&&uBlend!=2){ highp vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); highp float d=dot(n,-uLd); highp vec3 p=vW+n*(d>0.0?1.0:-1.0)*0.04; highp vec4 lp=uLVP*vec4(p,1.0); highp vec3 sc=lp.xyz/lp.w*0.5+0.5; float sh=0.0;
   if(sc.x>0.0&&sc.x<1.0&&sc.y>0.0&&sc.y<1.0&&sc.z<1.0){ highp float z=sc.z-0.0012; highp float e=1.3/2048.0;
    sh=texture(uSh,vec3(sc.x,sc.y,z)); }
@@ -72,6 +75,23 @@ static const char* kFS0 = R"(#version 300 es
 precision mediump float; in vec2 vUv; in vec3 vC; uniform sampler2D uTex; uniform float uFlick; uniform float uGain; uniform int uBlend; out vec4 o;
 void main(){ vec4 c=texture(uTex,vUv); vec3 k=min(c.rgb*vC*uFlick*uGain,vec3(1.0)); if(uBlend==2){ o=vec4(0.01,0.012,0.018,0.92); } else if(uBlend==0){ o=vec4(k,1.0); } else { if(c.a<0.02) discard; o=vec4(k,c.a); } })";
 static GLuint s_prog0; static GLint u0_vp, u0_tex, u0_flick, u0_blend, u0_gain;   /* DEV973: no flash on: the plain program */
+
+static const char* kVSD1194 = R"(#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in vec4 aCol; uniform mat4 uVP; uniform vec3 uPlantOff; uniform vec3 uZ; out vec2 vUv; out vec3 vC; out highp vec3 vW;
+void main(){ vC=aCol.rgb; if(aPos.x>0.50&&aPos.x<1.80&&aPos.y<-0.74&&aPos.y>-1.62&&aPos.z>-9.02&&aPos.z<-8.32) vC*=vec3(0.16,0.13,0.11); /* MPVR_FIREBOX_SOOT_1156 */ vUv=aUv; vec3 q=aPos; if(q.x>-3.4&&q.x<-1.98&&q.y>-1.75&&q.y<-0.9&&q.z>0.65&&q.z<2.25) q+=uPlantOff; vW=q; gl_Position=uVP*vec4(q,1.0); if(uZ.x>0.0){ float w=gl_Position.w; float n=uZ.x*0.9; if(w>n){ float zn=uZ.y+uZ.z/n; gl_Position.z=w*(zn+(1.0-zn)*(1.0-1.0/(1.0+(w-n)/50.0))); } } })";
+static const char* kFSD1194 = R"(#version 300 es
+precision mediump float; in vec2 vUv; in vec3 vC; in highp vec3 vW; uniform sampler2D uTex; uniform float uFlick; uniform float uGain; uniform int uBlend; out vec4 o;
+uniform highp vec2 uDk1193;
+vec3 dk1193(){ if(uDk1193.x<=0.0) return vec3(1.0); highp vec3 n=cross(dFdx(vW),dFdy(vW)); highp vec3 l=vec3(1.15,-1.15,-8.25)-vW; highp float d2=dot(l,l); float nl=abs(dot(n,l))*inversesqrt(max(dot(n,n)*d2,1e-30)); float f=(vW.x>3.70||vW.z>2.72)?0.0:(0.3+0.7*nl)/(1.0+d2*0.08333)*2.9*uDk1193.y; f=f/(1.0+0.28*f); return mix(vec3(1.0),min(vec3(0.20,0.22,0.28)+vec3(1.0,0.50,0.20)*f,vec3(1.7,0.92,0.50)),uDk1193.x); }   /* MPVR_HOUSE_LAMP_1193 */
+void main(){ vec4 c=texture(uTex,vUv); vec3 k=min(c.rgb*vC*uFlick*uGain*dk1193(),vec3(1.0)); if(uBlend==2){ o=vec4(0.01,0.012,0.018,0.92); } else if(uBlend==0){ o=vec4(k,1.0); } else { if(c.a<0.02) discard; o=vec4(k,c.a); } })";
+static GLuint s_progLit1194, s_progD1194;   /* MPVR_HOUSE_LAMP_FAST_1194: the lit house with its own program as before, the dark one with the fire's light */
+static void lamp_prog1194(bool dark) {
+    static GLint L[2][5]; static bool made; if (!s_prog0) return;
+    auto loc = [](GLuint p, GLint* u) { static const char* nm[5] = {"uVP", "uTex", "uFlick", "uBlend", "uGain"}; for (int k = 0; k < 5; k++) u[k] = glGetUniformLocation(p, nm[k]); };
+    if (!made) { made = true; s_progLit1194 = s_prog0; loc(s_prog0, L[0]); const GLuint v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER); glShaderSource(v, 1, &kVSD1194, nullptr); glCompileShader(v); glShaderSource(f, 1, &kFSD1194, nullptr); glCompileShader(f);
+        GLuint p = glCreateProgram(); glAttachShader(p, v); glAttachShader(p, f); glLinkProgram(p); glDeleteShader(v); glDeleteShader(f); GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p); p = 0; } else loc(p, L[1]); s_progD1194 = p;
+        LOG("MPVR_HOUSE_LAMP_FAST_1194: the program of the dark house %s", p ? "ready" : "FAILED (the house stays lit)"); }
+    const int k = dark && s_progD1194 ? 1 : 0; s_prog0 = k ? s_progD1194 : s_progLit1194; u0_vp = L[k][0]; u0_tex = L[k][1]; u0_flick = L[k][2]; u0_blend = L[k][3]; u0_gain = L[k][4]; }
 
 static const char* file_of(int env) { return env == 4 ? "mpvr_menu_roscoe.bin" : env == 3 ? "mpvr_menu_city.bin" : env == 2 ? "mpvr_menu_skyline.bin" : "mpvr_menu_house.bin"; }
 
@@ -411,8 +431,9 @@ static void draw(const float* vp, double time, int only = -1) {
     { static int warmN = 0; if (house && warmN < 3 && ++warmN == 3) shadow_pass(true); }   /* DEV954: the shadow resources in the third frame */
     if (house && ::g_menuFlashNew) shadow_pass();
     const bool fk = house && ::g_menuFlash > 0.002f; GLint prev3 = 0;
+    lamp_prog1194(house && ::lamp_k1193() > 0.f);   /* MPVR_HOUSE_LAMP_FAST_1194 */
     const bool pl973 = !fk && s_prog0 != 0; const GLuint pr973 = pl973 ? s_prog0 : s_prog; const GLint lb973 = pl973 ? u0_blend : u_blend;   /* DEV973 */
-    glUseProgram(pr973); glUniform3fv(glGetUniformLocation(pr973, "uZ"), 1, s_z1024); glUniformMatrix4fv(pl973 ? u0_vp : u_vp, 1, GL_FALSE, vp); glUniform1i(pl973 ? u0_tex : u_tex, 0); glUniform1f(pl973 ? u0_flick : u_flick, fl); glUniform1f(pl973 ? u0_gain : u_gain, house ? 1.6f : 1.f);
+    glUseProgram(pr973); glUniform3fv(glGetUniformLocation(pr973, "uZ"), 1, s_z1024); glUniform2f(glGetUniformLocation(pr973, "uDk1193"), house ? ::lamp_k1193() : 0.f, ::lamp_fl1193());   /* MPVR_HOUSE_LAMP_1193 */ glUniformMatrix4fv(pl973 ? u0_vp : u_vp, 1, GL_FALSE, vp); glUniform1i(pl973 ? u0_tex : u_tex, 0); glUniform1f(pl973 ? u0_flick : u_flick, fl); glUniform1f(pl973 ? u0_gain : u_gain, house ? 1.6f : 1.f);
     if (!pl973) { glUniform1i(u_sh, 3); glUniform1f(u_fk, fk ? ::g_menuFlash : 0.f); }
     if (fk) { glUniformMatrix4fv(u_lvp, 1, GL_FALSE, s_lvp); glUniform3fv(u_ld, 1, s_ld); glActiveTexture(GL_TEXTURE3); glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev3); glBindTexture(GL_TEXTURE_2D, s_shTex); glBindSampler(3, 0); }
     glVertexAttrib4f(2, 1.f, 1.f, 1.f, 1.f);   /* DEV1008: no colour array: as before */
@@ -444,7 +465,7 @@ static void draw(const float* vp, double time, int only = -1) {
             glUniform1i(lb973, c.tex < 0 ? 2 : pass);   // DEV250: a pane without a texture is clear glass
             glBindTexture(GL_TEXTURE_2D, c.tex >= 0 ? s_tex[c.tex] : 0);
             glBindVertexArray(c.vao);
-            { const int ci = oc1414.second; int lv = -1; if (eyeOk1418 && ci < (int)s_lod1418.size() && s_lod1418[ci].n) { float dd = 0.f; for (int a = 0; a < 3; a++) { const float qd = std::max(0.f, std::max(c.bb[a] - eye1418[a], eye1418[a] - c.bb[3 + a])); dd += qd * qd; } dd = sqrtf(dd); for (int k = 0; k < s_lod1418[ci].n; k++) if (dd >= s_lod1418[ci].from[k]) lv = k; }   /* MPVR_HOUSE_LOD_DEV1418: the nearest point of the chunk's box */
+            { const int ci = oc1414.second; int lv = -1; if (eyeOk1418 && ci < (int)s_lod1418.size() && s_lod1418[ci].n) { float dd = 0.f; for (int a = 0; a < 3; a++) { const float qd = std::max(0.f, std::max(c.bb[a] - eye1418[a], eye1418[a] - c.bb[3 + a])); dd += qd * qd; } dd = sqrtf(dd); if (house && dd > 3.f && ::lamp_k1193() > 0.5f) dd *= 1.5f;   /* MPVR_HOUSE_LAMP_FAST_1194 */ for (int k = 0; k < s_lod1418[ci].n; k++) if (dd >= s_lod1418[ci].from[k]) lv = k; }   /* MPVR_HOUSE_LOD_DEV1418: the nearest point of the chunk's box */
               if (lv >= 0) { glBindVertexArray(s_lod1418[ci].vao[lv]); glDrawElements(GL_TRIANGLES, s_lod1418[ci].cnt[lv], GL_UNSIGNED_INT, nullptr); s_nC1414++; s_nT1414 += s_lod1418[ci].cnt[lv] / 3; if (pass == 0) s_ldT1418[lv + 1] += (c.count - s_lod1418[ci].cnt[lv]) / 3; }
               else { glDrawElements(GL_TRIANGLES, c.count, GL_UNSIGNED_INT, nullptr); s_nC1414++; s_nT1414 += c.count / 3; } }
 

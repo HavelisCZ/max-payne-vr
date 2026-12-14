@@ -7,6 +7,7 @@ bool armory_lay_mode1392();   /* MPVR_PLACE_ALL_DEV1392 (armory.h) */ float armo
 // will start (not built yet: log line FLASHBACK REQUEST). No other object, input or menu is touched.
 #pragma once
 #include <GLES3/gl3.h>
+const char* lamp_fs1193(const char* fs); GLuint lamp_reg1193(GLuint p);   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -45,13 +46,13 @@ void main(){ vec3 n=normalize(mat3(uModel)*aN); float l=0.35+0.65*max(dot(n,norm
 static const char* kFS = R"(#version 300 es
 precision mediump float; in vec4 vC; out vec4 o; void main(){ o=vC; })";
 
-static GLuint program(const char* vs, const char* fs) {
+static GLuint program(const char* vs, const char* fs) { fs = ::lamp_fs1193(fs);   /* MPVR_HOUSE_LAMP_1193 */
     GLuint v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(v, 1, &vs, nullptr); glCompileShader(v); glShaderSource(f, 1, &fs, nullptr); glCompileShader(f);
     GLuint p = glCreateProgram(); glAttachShader(p, v); glAttachShader(p, f); glLinkProgram(p); glDeleteShader(v); glDeleteShader(f);
     GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok);
     if (!ok) { glDeleteProgram(p); return 0; }
-    return p;
+    return ::lamp_reg1193(p);
 }
 // Geometry helpers: vertices are position, normal, RGBA (10 floats). Base of each prop at y 0.
 static std::vector<float> s_v;

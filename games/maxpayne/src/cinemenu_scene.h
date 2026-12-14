@@ -5,6 +5,8 @@ extern "C" void gltag1520(const char* tag, int eye);   /* MPVR_GL_TRACE_DEV1520 
 // allocation); detail (fire escapes, water towers, cornices, signs, roof clutter) only where it is seen from the roof.
 #pragma once
 #include <GLES3/gl3.h>
+const char* lamp_fs1193(const char* fs); GLuint lamp_reg1193(GLuint p);   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
+void lamp_begin1193(const HostStereoFrame& sf, int eye); void lamp_end1193(); extern float g_fireMenu1196; void lamp_draw1193(const float* vp); void log_draw_g1195(const float* vp);
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -432,6 +434,7 @@ static bool render(const HostStereoFrame& sf, int w, int h, double time, const c
         for (int c = 0; c < 4; c++) for (int r2 = 0; r2 < 4; r2++) { float sum = 0; for (int k = 0; k < 4; k++) sum += ev[k * 4 + r2] * M[c * 4 + k]; vp[c * 4 + r2] = sum; }
         float eye[3]; cinemenu_rig::to_scene(sf.eye[e].pos, eye);
         if (env != 1) {   // a file environment (black for the moment it loads)
+            ::lamp_begin1193(sf, e); if (env == 0 && asset > 0) ::log_draw_g1195(vp);   /* MPVR_FIRE_LOGS_1195: before the house: the flames go over them */   /* MPVR_HOUSE_LAMP_1193 */
             if (asset > 0) { glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); ::gpt_begin1340(0, e); if (!::q2ab_skip1412(2)) cinemenu_house::draw(vp, time); ::gpt_end1340();   /* MPVR_Q2_AB_DEV1412 */   /* MPVR_HOUSE_GPU_DEV1340 */
                 if (env == 4 && s_ready) { glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glUseProgram(s_progPts); glUniformMatrix4fv(u_ptsVP, 1, GL_FALSE, vp); glUniform3fv(u_ptsEye, 1, eye); glUniform1f(u_ptsTime, t); glUniform1f(u_ptsScale, h * 0.5f / sf.eye[e].tanY); glUniform1i(u_ptsMode, 1); glBindVertexArray(s_vaoSnow); glDrawArrays(GL_POINTS, 0, s_snowCount); glDisable(GL_BLEND); glDepthMask(GL_TRUE); } }   /* DEV1008: the snow */
         } else {
@@ -449,6 +452,7 @@ static bool render(const HostStereoFrame& sf, int w, int h, double time, const c
             glUniform1i(u_ptsMode, 1); glBindVertexArray(s_vaoSnow); glDrawArrays(GL_POINTS, 0, s_snowCount);
             glDisable(GL_BLEND); glDepthMask(GL_TRUE);
         }
+        if (env == 0 && asset > 0) ::lamp_draw1193(vp);   /* MPVR_HOUSE_LAMP_1193 */
         if (env == 0 && asset > 0 && !g_creditsOn) nightmare_title::draw(vp, time);   // DEV306: the credits screen takes its place
         MENU_FINISH928();   /* DEV928: environment and title */
         if (actors) actors(sf, e, w, h, vp);
@@ -458,6 +462,7 @@ static bool render(const HostStereoFrame& sf, int w, int h, double time, const c
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
         host_stereo_release(e);
     }
+    ::lamp_end1193();   /* MPVR_HOUSE_LAMP_1193 */
     glBindVertexArray(0);
     return ok;
 }

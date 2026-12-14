@@ -1771,17 +1771,17 @@ static void update_lean(const HostStereoFrame& sf, const CamSave& base, const ui
 float g_scale3d = 0.f;
 float g_fullAspect = 0.f;   // experiment (`debug.mpvr.fullaspect 1`): do not letterbox the 3D view to 16:9 on a screen of another aspect
 static void (*orig_safe_viewport)(int, int, unsigned, unsigned);
+#include "dynres1189.h"   /* MPVR_DYNRES_1189 */
 // The game fits its 3D view into the largest 16:9 area of the screen: a band like (0, 523, 2064, 1161) on a 2064x2208 screen. With g_fullAspect such a band is widened to the whole screen.
 static void hk_safe_viewport(int x, int y, unsigned w, unsigned h) {
     if (g_traceFrames > 0) LOG("SafeSetViewport(%d, %d, %u, %u)", x, y, w, h);
-    if (g_fullAspect > 0.5f && g_overrideOn && y > 0 && (int)w == g_w && (int)h < g_h) { x = 0; y = 0; h = (unsigned)g_h; }   // only for an eye render: the flat passes (HUD, cutscenes) keep the game's band
+    if (g_fullAspect > 0.5f && g_overrideOn && y > 0 && (int)w == dyn1189::tw() && (int)h < dyn1189::th()) { x = 0; y = 0; h = (unsigned)dyn1189::th(); }   /* MPVR_DYNRES_1189 */
+    else if (g_fullAspect > 0.5f && g_overrideOn && y > 0 && (int)w == g_w && (int)h < g_h) { x = 0; y = 0; h = (unsigned)g_h; }   // only for an eye render: the flat passes (HUD, cutscenes) keep the game's band
     orig_safe_viewport(x, y, w, h);
 }
-static void (*orig_gen_back_buffer)(int, int);
-static bool g_targetEye;             // the 3D target has the eye picture's proportions (g_fullAspect) and not the game's own 16:9
-static int g_gameBBw, g_gameBBh;     // the size the game last asked for
 static void hk_gen_back_buffer(int w, int h) {
     g_gameBBw = w; g_gameBBh = h;
+    if (dyn1189::usable()) { dyn1189::select(g_targetEye ? 1 : 0, g_targetEye ? dyn1189::s_want : 0); return; }   /* MPVR_DYNRES_1189: kept, only swapped */
     int nw = w, nh = h;
     if (g_fullAspect > 0.5f && g_targetEye) {   // the whole eye picture (a fraction of it: the game's own choice is about 0.78)
         float sc = g_scale3d > 0.f ? g_scale3d : 0.776f;
@@ -1797,12 +1797,14 @@ static void hk_gen_back_buffer(int w, int h) {
 // The eye renders want a target with the eye picture's proportions; the flat passes (menus, cutscenes) want the game's 16:9, or they come out squeezed. The game
 // can re-create its target at any time (it does so twice at start-up), so it is switched only when the kind of pass changes.
 static void ensure_target(bool eye) {
+    if (g_gameBBw && dyn1189::usable()) { if (eye) dyn1189::tick(); const int l = eye ? dyn1189::s_want : 0; if (eye != g_targetEye || l != dyn1189::s_l) { g_targetEye = eye; dyn1189::select(eye ? 1 : 0, l); } return; }   /* MPVR_DYNRES_1189 */
     if (g_fullAspect < 0.5f || eye == g_targetEye || !g_gameBBw) return;
     g_targetEye = eye;
     if (auto del = (void (*)())dlsym(g_lib, "_Z18DeleteBloomBuffersv")) del();
     hk_gen_back_buffer(g_gameBBw, g_gameBBh);
 }
 
+int dyn_pct1189() { return g_targetEye ? dyn1189::pct() : 0; }   /* MPVR_DYNRES_1189 */
 static uintptr_t flat_render(void* self) { ensure_target(false); return orig_gm_render(self); }
 // ---- MPVR_CINEMENU_DEV31 (DEV test): the main menu over the loaded startup_level, its night city drawn in stereo VR -------------------------------
 // mission_dev loads startup_level and goes back to the menu; the level stays loaded but the game no longer draws it. Here its first camera pose (the
@@ -1989,7 +1991,7 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
         // MPVR_CINEMENU_ENV_DEV52: a hand pointed at the panel chooses a row (the right hand first); the sticks then work the menu as before.
         // Pointing elsewhere, the left stick walks and the right stick turns, in the menu environment only.
         float pu=0,pv=0;
-        for(int hnd:{1,0})if(cinemenu_rig::panel_hit(sf.hand[hnd],&pu,&pv,g_cmPointHit)){g_cmPointHand=hnd;break;}
+        for(int hnd:{1,0})if(::g_fireMenu1196>0.95f/* MPVR_FIRE_MENU_HIDE_1196: the hidden menu cannot be pointed at; walking and turning go on (1197) */&&cinemenu_rig::panel_hit(sf.hand[hnd],&pu,&pv,g_cmPointHit)){g_cmPointHand=hnd;break;}
         if(g_cmPointHand>=0){
             const int row=cinemenu_ui::row_at(g_cmCount,g_cmHeading,g_cmCreditShown,cinemenu_rig::panel_image_y(pv));
             if(row>=0&&g_cmFirst+row<g_cmN&&enabled(g_cmFirst+row)&&g_cmSel!=g_cmFirst+row){g_cmSel=g_cmFirst+row;host_haptic(10);}
@@ -2078,7 +2080,7 @@ static GLuint g_cqProg,g_cqVao,g_cqVbo,g_clProg,g_clVao,g_clVbo;static GLint g_c
 static GLuint cq_program(const char* vs,const char* fs){GLuint v=glCreateShader(GL_VERTEX_SHADER),f=glCreateShader(GL_FRAGMENT_SHADER);glShaderSource(v,1,&vs,nullptr);glCompileShader(v);glShaderSource(f,1,&fs,nullptr);glCompileShader(f);
     GLuint p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);glDeleteShader(v);glDeleteShader(f);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){LOG("MPVR_CINEMENU_ENV_DEV52: panel shader failed");glDeleteProgram(p);return 0;}return p;}
 static void cinemenu_draw_panel(const HostStereoFrame& sf,int eye,const float* vpScene){
-    const float fade=nightmare_title::menu_alpha();
+    const float fade=nightmare_title::menu_alpha()*::g_fireMenu1196;   /* MPVR_FIRE_MENU_HIDE_1196 */
     if(fade<=0.f)return;
     if(!g_cqProg){
         g_cqProg=cq_program("#version 300 es\nlayout(location=0) in vec2 aC; uniform mat4 uVP; uniform vec3 uC,uR,uU; out vec2 vT;\nvoid main(){ vT=aC+0.5; gl_Position=uVP*vec4(uC+uR*aC.x+uU*aC.y,1.0); }",
@@ -2130,6 +2132,7 @@ void armory_mission_start();   // DEV344 (armory.h)
 #include "endcredits.h"   // DEV305
 #ifdef MPVR_DEV_PACKAGE
 #include "wardrobe1594.h"   /* MPVR_OUTFITS_DEV1594 */
+#include "lamp1193.h"   /* MPVR_HOUSE_LAMP_1193 */
 #include "rec_badge.h"   // DEV308
 static void rec_badge_frame(const HostStereoFrame& sf) { rec_badge::frame(sf); }
 #else
@@ -2306,6 +2309,7 @@ static void cinemenu_draw_actors(const HostStereoFrame& sf,int eye,int w,int h,c
         gpt1188::begin(3,eye); if(!g_secretEnv)painkillers::draw(sfA844,eye,vpScene); gpt1188::end();
         if(eye==0&&!credits&&!g_secretEnv)menu_books::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   // MPVR_BOOKS_DEV246
         gpt1188::begin(3,eye); if(!g_secretEnv)menu_books::draw(sfA844,eye,vpScene); gpt1188::end();
+        if(eye==0&&!credits&&!g_secretEnv)lamp_update1193(sf,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   /* MPVR_HOUSE_LAMP_1193 */
         if(!g_secretEnv&&cinemenu_house::s_env==0){if(eye==0&&!credits)wardrobe1594::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);gpt1188::begin(3,eye);wardrobe1594::draw(vpScene);gpt1188::end();}   /* MPVR_OUTFITS_DEV1594 */
         { const double t0h = ::now_s();
         if(eye==0&&!credits)armory::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   // DEV344
@@ -2382,7 +2386,7 @@ static void cinemenu_frame() {
                 }
             }
             holster_menu_update(sf);
-            const bool scene = cinemenu_scene::render(sf, g_houseW1485 > 0 ? g_houseW1485 : g_w, g_houseH1485 > 0 ? g_houseH1485 : g_h, now_s() - t0, g_root,cinemenu_draw_actors);   /* MPVR_HOUSE_RES_DEV1485 */
+            const bool scene = cinemenu_scene::render(sf, lamp_size1194(g_houseW1485 > 0 ? g_houseW1485 : g_w), lamp_size1194(g_houseH1485 > 0 ? g_houseH1485 : g_h), now_s() - t0, g_root,cinemenu_draw_actors);   /* MPVR_HOUSE_RES_DEV1485 */
             if (!scene) cinemenu_to_classic("the menu scene could not be drawn");
             else ok = cinemenu_panel(sf);
             glBindSampler(0, (GLuint)sSamp0);

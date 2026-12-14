@@ -9,6 +9,7 @@ const char* mpvr_mode_sfx943();   /* DEV943: "_classic" in CLASSIC */
 // one new header, drawn and updated from cinemenu_draw_actors.
 #pragma once
 #include <GLES3/gl3.h>
+const char* lamp_fs1193(const char* fs); GLuint lamp_reg1193(GLuint p);   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -89,12 +90,12 @@ void main(){ vT=aT; gl_Position=uVP*uM*vec4(aP,1.0); })";
 static const char* kTFS = R"(#version 300 es
 precision mediump float; in vec2 vT; uniform sampler2D uT; out vec4 o; void main(){ o=vec4(texture(uT,vT).rgb,1.0); })";
 
-static GLuint mkprog(const char* vs, const char* fs) {
+static GLuint mkprog(const char* vs, const char* fs) { fs = ::lamp_fs1193(fs);   /* MPVR_HOUSE_LAMP_1193 */
     GLuint v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(v, 1, &vs, nullptr); glCompileShader(v); glShaderSource(f, 1, &fs, nullptr); glCompileShader(f);
     GLuint p = glCreateProgram(); glAttachShader(p, v); glAttachShader(p, f); glLinkProgram(p); glDeleteShader(v); glDeleteShader(f);
     GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p); return 0; }
-    return p;
+    return ::lamp_reg1193(p);
 }
 static std::vector<float> s_v, s_q; static GLuint s_cover1424;   /* MPVR_BOOK_COVER_DEV1424 */
 static void put(float x, float y, float z, float nx, float ny, float nz, const float* c) { const float a[9] = {x, y, z, nx, ny, nz, c[0], c[1], c[2]}; s_v.insert(s_v.end(), a, a + 9); }

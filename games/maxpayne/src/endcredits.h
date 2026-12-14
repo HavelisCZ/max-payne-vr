@@ -111,6 +111,8 @@ static const Line kRoll[] = {
     {"THOMAS ICHE", 0.6f, true, 0}, {"VFX BUNDLE", 0.42f, false, 18},
     {"CODEMANU", 0.6f, true, 0}, {"VFX BUNDLE", 0.42f, false, 90},
     {"SOUNDS", 0.9f, true, 34},
+    {"ZOTT820", 0.6f, true, 0}, {"PUMP ACTION SHOTGUN SOUND / FREESOUND", 0.42f, false, 18},
+    {"KING OF THE CHRISTMAS", 0.6f, true, 0}, {"FIREPLACE SOUND / PIXABAY", 0.42f, false, 18},
     {"NIOCZKUS", 0.6f, true, 0}, {"HOLSTER PISTOL", 0.42f, false, 18},
     {"VALENTINPETITEAU", 0.6f, true, 0}, {"BOTTLE GLASS LIQUID", 0.42f, false, 18},
     {"J1987", 0.6f, true, 0}, {"PUT ITEM", 0.42f, false, 18},

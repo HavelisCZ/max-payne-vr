@@ -549,7 +549,7 @@ int holster_lt_hand();   // DEV631
 static int g_ltHand = -1;   // DEV609: the lighter in a hand
 static int g_dmHand = -1;          // the hand that holds the Discman (grip held), -1 = in its slot
 static int g_dmReleaseFrames;
-static bool g_dmSlotOk;
+static bool g_dmSlotOk; float g_dmBody1192 = 1.f;   /* MPVR_DISCMAN_BODY_1192: SETTINGS > AUDIO > DISCMAN ON THE BODY */
 static V g_dmSlot, g_dmUp, g_dmFwd;
 // MPVR_PAINKILLER_0900: a physical painkiller bottle in its own belt slot right of the Discman. Grip at the slot takes it; at the mouth the game's
 // own painkiller button is pressed once (only with a painkiller in the inventory and below full health); letting go puts it back.
@@ -855,6 +855,7 @@ void holster_menu_update(const HostStereoFrame& sf) {
         V tgt=slot;if(g_dmPlaced){float Rt[9],pt[3];books_scene_to_track(g_dmPR,g_dmPP,Rt,pt);tgt={pt[0],pt[1],pt[2]};}   // DEV436: where it was put down
         for(int h=0;h<2;h++)if(valid[h]){const float dd=vlen(vsub(grip_point(sf.hand[h]),tgt));near[h]=dd<=kDiscmanReach&&(g_dmPlaced||dd<armory_holster_dist(sf.hand[h].pos));}
     }
+    if(g_dmBody1192<.5f&&!g_dmPlaced&&g_dmMenuState.hand<0)near[0]=near[1]=false;   /* MPVR_DISCMAN_BODY_1192 */
     g_musicHouse=true;   /* DEV671: MUSIC OFF: the game only */ int change=g_dmMenuState.update(tracked,true,!g_panelOpen,valid,grip,near);
     if(change<0&&tracked){const V c={g_dmMenuPose.c[0],g_dmMenuPose.c[1],g_dmMenuPose.c[2]};   // DEV436: let go away from the belt: it stays there
         if(vlen(vsub(c,slot))>kDiscmanReach*1.6f){float Rt[9];for(int k=0;k<3;k++){Rt[k*3]=g_dmMenuPose.ax[k];Rt[k*3+1]=g_dmMenuPose.ay[k];Rt[k*3+2]=g_dmMenuPose.az[k];}books_track_to_scene(Rt,g_dmMenuPose.c,g_dmPR,g_dmPP);g_dmPlaced=true;}
@@ -878,7 +879,7 @@ void holster_menu_update(const HostStereoFrame& sf) {
     } else if(g_dmPlaced) {   // DEV436: where it was put down
         float Rt[9],pt[3];books_scene_to_track(g_dmPR,g_dmPP,Rt,pt);center={pt[0],pt[1],pt[2]};ax={Rt[0],Rt[3],Rt[6]};ay={Rt[1],Rt[4],Rt[7]};az={Rt[2],Rt[5],Rt[8]};
     } else {
-        if(g_holsterVisible<.5f)return;
+        if(g_holsterVisible<.5f||g_dmBody1192<.5f)return;   /* MPVR_DISCMAN_BODY_1192 */
         const float th=1.0472f;
         center=slot;az=vadd(vmul(T.fwd,cosf(th)),vmul(T.up,sinf(th)));ay=vsub(vmul(T.fwd,sinf(th)),vmul(T.up,cosf(th)));ax=vcross(ay,az);
     }
@@ -1114,7 +1115,7 @@ void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
     if (g_musicOn < 0.5f) { g_dmSlotOk = false; g_dmHand = -1; }   // MPVR_DISCMAN_OFF_DEV29: MUSIC (DISCMAN) OFF: no Discman on the body or in a hand
     else {   // MPVR_DISCMAN_DEV16: the belt slot follows the torso
         g_dmSlot = vadd(T.neck, vadd(vadd(vmul(T.right, kDiscmanPos[0]), vmul(T.up, kDiscmanPos[1])), vmul(T.fwd, kDiscmanPos[2])));
-        g_dmUp = T.up; g_dmFwd = T.fwd; g_dmSlotOk = true;
+        g_dmUp = T.up; g_dmFwd = T.fwd; g_dmSlotOk = g_dmBody1192 > 0.5f || g_dmHand >= 0;   /* MPVR_DISCMAN_BODY_1192 */
     }
     {   // MPVR_PAINKILLER_0900: the bottle's slot (upright on the belt, turned by the calibration: yaw about up, pitch about right, roll about forward)
         g_pkSlot = vadd(T.neck, vadd(vadd(vmul(T.right, kPkPos[0] + g_pkOff[0]), vmul(T.up, kPkPos[1] + g_pkOff[1])), vmul(T.fwd, kPkPos[2] + g_pkOff[2])));
@@ -2392,6 +2393,12 @@ extern "C" void mpvr_step1510(int side) {   /* MPVR_MAXWALK_DEV1510: the game's 
     using namespace hsnd; const int c = side ? STEPR : STEPL; if (has(c)) play(c, 0.45f, 0.45f); else { static int said; if (said++ < 3) LOG("MPVR_MAXWALK_DEV1510: footstep %d not made from the game yet", side); } }
 
 extern float g_sndNew1521;
+bool armory_msb_hand(int h);
+bool pump_snd1197(int ev, int hand, int msb) {   /* MPVR_PUMP_SND_1197: 0 back, 1 forward, 2 a whole cycle; msb -1 = ask the hand; false = the old sound has to play */
+    if (g_sndNew1521 < 0.5f || hand < 0 || hand > 1 || ev < 0 || ev > 2) return false; hsnd::prepare(); static int k[2]; const bool m = msb >= 0 ? msb != 0 : armory_msb_hand(hand);
+    if (ev != 1) k[hand] = (k[hand] + 1 + ((int)(now_s() * 1000.0) & 1)) % 3;   /* never the same twice in a row; the forward stroke belongs to its back stroke */
+    const int c = ev == 2 ? hsnd::PMC1197 + k[hand] : (ev ? hsnd::PMF1197 : hsnd::PMB1197) + (m ? 3 : 0) + k[hand]; const bool ok = hsnd::ready() && hsnd::has(c); if (ok) holster_enhanced_sound(c, hand);
+    static double t[3]; if (now_s() - t[ev] > 1.0) { t[ev] = now_s(); LOG("MPVR_PUMP_SND_1197: hand %d, the %s: %s, take %d, time x%.2f: %s", hand, m ? "Mossberg" : "Remington", ev == 0 ? "forend back" : ev == 1 ? "forend forward" : "racked by itself", k[hand] + 1, g_vrTimeMul, ok ? "played" : "NOT READY: the old one"); } return ok; }
 bool holster_new1521(int ev, int hand) {   /* MPVR_NEW_SOUNDS_DEV1521: 0 shell, 1 last shell, 2 pistol mag out, 3 pistol mag in, 4 pistol slide, 5 Uzi out, 6 Uzi in, 7 Uzi rack, 8 revolver shut, 9 revolver cock */
     if (ev == 13) { if (g_sndNew1521 < 0.5f) return false; hsnd::prepare(); static int L = -1; int i = (int)(now_s() * 1000.0) % 8; if (i == L) i = (i + 1) % 8; const bool ok = hsnd::ready() && hsnd::has(hsnd::HGF1567 + i); if (ok) { L = i; holster_enhanced_sound(hsnd::HGF1567 + i, hand); }   /* MPVR_HANDGUN_SND_DEV1567: 13 the pistol slide forward */
         static double t; if (now_s() - t > 1.0) { t = now_s(); LOG("MPVR_HANDGUN_SND_DEV1567: hand %d: slide forward %d of 8%s", hand, i + 1, ok ? "" : ": NOT READY"); } return ok; }

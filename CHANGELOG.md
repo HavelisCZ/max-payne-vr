@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (build 1197)
+
+- DYNAMIC RESOLUTION (SETTINGS > GRAPHICS, OFF by default): the game lowers the 3D resolution only while the GPU is overloaded and brings it back, so fights stay smoother. Choose how low it may go: 80, 70 or 60 %
+- PERFORMANCE READOUT shows the resolution in use
+- Fixed: graphics memory was lost at every change between the game and a story scene
+- Fixed: weapons go into the Desperado case only when you really hold them in it
+- Fixed: the gun rack takes only its own weapons, others go back to their place on the table
+- New: SETTINGS > AUDIO > DISCMAN ON THE BODY (ON / OFF)
+- Fixed: a hand holding a book no longer takes a magazine or anything else
+- New: a lamp on the wall of the menu house: touch it and only the fireplace lights the rooms
+- New: the fireplace is heard in 3D; put the firewood lying next to it on the fire: it flares up, crackles louder and shines more for five minutes
+- The menu hides by the fireplace so you can reach the fire
+- New sounds for pumping both pump shotguns
+
 ## 1.0.6 (build 1188)
 
 - GORE: shotguns tear off arms, legs and heads and rip flesh out of the body down to the ribs (with ENEMY RAGDOLL)

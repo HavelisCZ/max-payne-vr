@@ -45,6 +45,7 @@ static const char* kMsaaNames1483[] = {"OFF", "2X", "4X"}; static const char* kR
 extern int g_refreshGame1483, g_hostSharpen1483;
 static void gfx_host_apply1483() { static const int hz[4] = {72, 80, 90, 120}; const int r = (int)(g_refreshSet1483 + 0.5f); g_refreshGame1483 = hz[r < 0 ? 0 : r > 3 ? 3 : r]; g_hostSharpen1483 = (int)(g_sharpSet1483 + 0.5f); }
 static const char* kRenderScaleNames1479[] = {"AUTO", "CUSTOM"};   /* MPVR_RENDER_SLIDER_DEV1481: CUSTOM = RENDER SCALE % */
+float g_dynRes1189 = 0.f; static const char* const kDynNames1189[4] = {"OFF", "MIN 80 %", "MIN 70 %", "MIN 60 %"};   /* MPVR_DYNRES_1189 */
 float g_renderPct1481 = 100.f;   /* MPVR_RENDER_SCALE_DEV1479 */
 static const char* kResolutionNames[] = {"1080P", "1440P", "1800P", "SQUARE", "SQUARE SHARP", "QUEST 2"};   /* MPVR_HEADSET_PRESET_DEV1482 */   /* MPVR_Q2_RES_DEV1401: + 5 = 80 % */
 static const char* kWeaponSoundNames[] = {"ORIGINAL", "NEW"};
@@ -92,7 +93,7 @@ enum { S_CAL_ENTRY, S_BODY_ENTRY, S_CAT_GRAPHIC, S_CAL_WCAL, S_CAL_REM, S_CAL_BO
        S_SV_MOL, S_SV_SHK, S_SV_PAIN, S_SV_GREN, S_SV_W0, S_SV_W1, S_SV_W2, S_SV_W3, S_SV_W4, S_SV_W5, S_SV_W6, S_SV_W7, S_SV_W8, S_SV_NEAR, S_SV_FAR, S_SV_NEARD, S_SV_FARD, S_SV_BACK, S_SV_LT, S_SV_BASS, S_SV_TEST, S_SV_INTRO, S_FH_CAL, S_FH_FORGET, S_WIZ, S_SHOT_SHOW, S_SHOT_X, S_SHOT_Y,
        S_N_ITEM_MOL, S_N_ITEM_GR, S_N_ITEM_PK, S_N_ITEM_LT, S_N_ITEM_DM, S_N_ITEM_AM, S_NB_ITEMS, S_NB_MOL, S_NB_GR, S_NB_PK, S_NB_LT, S_NB_DM, S_NB_CAMMO, S_NB_CWM, S_NB_CAL, S_N_B_ARMS, S_N_B_FING, S_N_B_COAT, S_NB_BODY, S_NB_ARMS, S_NB_FING, S_NB_COAT, S_N_G_PERF, S_N_G_VIEW, S_N_G_MENU, S_N_G_FX, S_NB_GRAPHIC, S_NB_PERF, S_NB_VIEW, S_NB_MENU, S_NB_FX, S_N_C_BTN, S_NB_CONTROLS, S_NB_BTN, S_N_M_SND, S_NB_MODS, S_NB_SND, S_N_DEV, S_NB_DEV, S_BOARD_ON, S_BOARD_X, S_BOARD_Y, S_BOARD_Z, S_WEAPON_STAY, S_APPLY_ALL, S_N_B_MAX, S_NB_MAX, S_MB_Z, S_MB_X, S_MB_Y, S_MB_YAW, S_MB_SIZE, S_MB_SHOW, S_MB_CUBES, S_MPE_ENTRY, S_MPE_STATUS, S_MPE_WIN, S_MPE_ENEMIES, S_MPE_ZONES, S_MPE_PROPS, S_MPE_ITEMS, S_MPE_UNDO, S_MPE_REDO, S_MPE_SAVE, S_MPE_RESTART, S_MPE_MISSION, S_MPE_BACK,   // DEV1042
        S_Q2L_LYING, S_Q2L_H0, S_Q2L_H1, S_Q2L_H2, S_Q2L_H3, S_Q2L_H4, S_Q2L_H5,   /* MPVR_Q2_LITE_SET_DEV1403 */
-       S_RENDER_SCALE1479, S_RENDER_PCT1481, S_MSAA1483, S_REFRESH1483, S_SHARPEN1483, S_PERFHUD1483, S_HOUSE_PCT1485, S_NEWSND1521, S_GMUZ_ENTRY, S_GMUZ_STATUS, S_GMUZ_HAND, S_GMUZ_X, S_GMUZ_Y, S_GMUZ_Z, S_GMUZ_SHOW, S_GMUZ_RECOIL1592, S_GORE1183, /* MPVR_GORE_1183 */ S_KILLCAM1594, S_OUTFIT1594, S_GMUZ_RESET, S_GMUZ_BACK, S_GLOVES1546, S_RH_ENTRY, S_RH_X, S_RH_Y, S_RH_Z, S_RH_WX, S_RH_WY, S_RH_WZ, S_RH_RESET, S_RH_BACK, S_EN_PROF1000, S_LOCO1120, S_WHB1141, S_WHP1141, S_SPIN1146, S_GRIP1160, S_PULL1161, S_RAGDOLL1599, S_RG_ENTRY, S_RG_FORCE, S_RG_MUSCLE, S_RG_STIFF, S_RG_FRIC, S_RG_GRAV, S_RG_HEIGHT, S_RG_REPLAY, S_RG_RESET, S_RG_BACK, S_COUNT };   // DEV673
+       S_RENDER_SCALE1479, S_RENDER_PCT1481, S_MSAA1483, S_REFRESH1483, S_SHARPEN1483, S_PERFHUD1483, S_HOUSE_PCT1485, S_NEWSND1521, S_GMUZ_ENTRY, S_GMUZ_STATUS, S_GMUZ_HAND, S_GMUZ_X, S_GMUZ_Y, S_GMUZ_Z, S_GMUZ_SHOW, S_GMUZ_RECOIL1592, S_GORE1183, /* MPVR_GORE_1183 */ S_DYNRES1189, /* MPVR_DYNRES_1189 */ S_DMBODY1192, /* MPVR_DISCMAN_BODY_1192 */ S_KILLCAM1594, S_OUTFIT1594, S_GMUZ_RESET, S_GMUZ_BACK, S_GLOVES1546, S_RH_ENTRY, S_RH_X, S_RH_Y, S_RH_Z, S_RH_WX, S_RH_WY, S_RH_WZ, S_RH_RESET, S_RH_BACK, S_EN_PROF1000, S_LOCO1120, S_WHB1141, S_WHP1141, S_SPIN1146, S_GRIP1160, S_PULL1161, S_RAGDOLL1599, S_RG_ENTRY, S_RG_FORCE, S_RG_MUSCLE, S_RG_STIFF, S_RG_FRIC, S_RG_GRAV, S_RG_HEIGHT, S_RG_REPLAY, S_RG_RESET, S_RG_BACK, S_COUNT };   // DEV673
 static_assert(S_COUNT <= 2048, "the options table holds 2048 rows");   /* 1161 */   // DEV388   // DEV330   // DEV306
 enum { P_MAIN, P_GRAPHIC, P_MODS, P_COMFORT, P_CONTROLS, P_LANGUAGE, P_TEST, P_HOLSTERS, P_HOLSTER_CAL, P_HOLSTER_CFG, P_MISSION_DEV, P_SOUNDS };
 static constexpr int P_WRIST = 12;   // MPVR_WRIST_HUD_DEV23 (pages 20+ belong to menu_extensions)
@@ -708,7 +709,7 @@ static void menu_tree() {
     g_panelItems[S_LT_FX].page = P_I_LT;
     g_panelItems[S_LT_FY].page = P_I_LT;
     g_panelItems[S_LT_FZ].page = P_I_LT;
-    g_panelItems[S_RESOLUTION].page = 9999; g_panelItems[S_RENDER_SCALE1479].page = 9999;   /* MPVR_GAME_RES_SLIDER_DEV1484: the slider is the resolution */ g_panelItems[S_RENDER_PCT1481].page = P_G_PERF; g_panelItems[S_MSAA1483].page = P_G_PERF; g_panelItems[S_HOUSE_PCT1485].page = P_G_PERF; g_panelItems[S_REFRESH1483].page = P_G_PERF; g_panelItems[S_SHARPEN1483].page = P_G_PERF; g_panelItems[S_PERFHUD1483].page = P_G_PERF;   /* MPVR_RENDER_SCALE_DEV1479 */
+    g_panelItems[S_RESOLUTION].page = 9999; g_panelItems[S_RENDER_SCALE1479].page = 9999;   /* MPVR_GAME_RES_SLIDER_DEV1484: the slider is the resolution */ g_panelItems[S_RENDER_PCT1481].page = P_G_PERF; g_panelItems[S_MSAA1483].page = P_G_PERF; g_panelItems[S_HOUSE_PCT1485].page = P_G_PERF; g_panelItems[S_REFRESH1483].page = P_G_PERF; g_panelItems[S_SHARPEN1483].page = P_G_PERF; g_panelItems[S_PERFHUD1483].page = P_G_PERF; g_panelItems[S_DYNRES1189].page = P_G_PERF;   /* MPVR_RENDER_SCALE_DEV1479 */
     g_panelItems[S_VIEW].page = P_G_VIEW;
     g_panelItems[S_BODY].page = P_G_VIEW;
     g_panelItems[S_HUDDIST].page = P_G_VIEW;
@@ -795,7 +796,7 @@ static void menu_tree() {
     g_panelItems[S_HSND_HOLSTER].page = P_M_SND;
     g_panelItems[S_HSND_DRY].page = P_M_SND;
     g_panelItems[S_HSND_UZI].page = P_M_SND;
-    g_panelItems[S_MUSIC_ON].page = P_M_SND;
+    g_panelItems[S_MUSIC_ON].page = P_M_SND; g_panelItems[S_DMBODY1192].page = P_M_SND;
     g_panelItems[S_MUSIC_VOL].page = P_M_SND;
     g_panelItems[S_MUSIC_TRACK].page = P_M_SND;
     g_panelItems[S_BACK_MODS].page = -1;
@@ -1055,6 +1056,7 @@ void settings_init() {
     row(S_REFRESH1483, {"GAME REFRESH RATE (HOUSE 72 HZ)", PANEL_CHOICE, &g_refreshSet1483, 0, 0, 0, kRefreshNames1483, 4, nullptr, P_GRAPHIC}, "refreshrate");
     row(S_SHARPEN1483, {"SHARPENING (HEADSET FILTER)", PANEL_CHOICE, &g_sharpSet1483, 0, 0, 0, kSharpNames1483, 4, nullptr, P_GRAPHIC}, "sharpen");
     row(S_PERFHUD1483, {"PERFORMANCE READOUT (FPS + GPU MS)", PANEL_CHOICE, &g_perfHud1483, 0, 0, 0, kHudNames1483, 2, nullptr, P_GRAPHIC}, "perfhud");
+    row(S_DYNRES1189, {"DYNAMIC RESOLUTION (GAME)", PANEL_CHOICE, &g_dynRes1189, 0, 0, 0, kDynNames1189, 4, nullptr, P_GRAPHIC}, "dynres1189");   /* MPVR_DYNRES_1189 */
     row(S_VIEW, {"VIEW", PANEL_CHOICE, &g_firstPerson, 0, 0, 0, kViewNames, 2, nullptr, P_GRAPHIC}, "view");
     row(S_BODY, {"HIDE PLAYER BODY", PANEL_TOGGLE, &g_hideBody, 0, 0, 0, nullptr, 0, nullptr, P_GRAPHIC}, "hidebody");
     row(S_HUDDIST, {"HUD DISTANCE", PANEL_NUMBER, &g_hudDist, 0.75f, 3.f, 0.25f, nullptr, 0, nullptr, P_GRAPHIC}, "huddist");
@@ -1252,6 +1254,7 @@ void settings_init() {
     row(S_REAL_BACK, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_REAL, P_MODS}, nullptr);
     row(S_TEST_MENU, {"TEST ZBRANI", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_MODS, P_TEST}, nullptr);
     row(S_MUSIC_ON, {"MUSIC (DISCMAN)", PANEL_TOGGLE, &g_musicOn, 0, 0, 0, nullptr, 0, nullptr, P_MODS}, "musicon");   // MPVR_MUSIC_DEV19
+    { extern float g_dmBody1192; row(S_DMBODY1192, {"DISCMAN ON THE BODY", PANEL_TOGGLE, &g_dmBody1192, 0, 0, 0, nullptr, 0, nullptr, P_MODS}, "dmbody1192"); }   /* MPVR_DISCMAN_BODY_1192 */
     row(S_MUSIC_VOL, {"MUSIC VOLUME", PANEL_NUMBER, &g_musicVolume, 0.f, 100.f, 10.f, nullptr, 0, nullptr, P_MODS}, "musicvolume");
     row(S_MUSIC_TRACK, {"CURRENT TRACK", PANEL_CHOICE, &g_musicTrack, 0, 0, 0, g_musicChoiceNames, 1, nullptr, P_MODS}, "musictrack");
     row(S_BACK_MODS, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_MODS, P_MAIN}, nullptr);
@@ -1839,19 +1842,20 @@ static const int kGpItem1353[11] = {S_PERF_MODE, S_RESOLUTION, S_REM_TEX, S_HD, 
 static int kc_val1594() { return g_killcam1594 < 0.5f ? 0 : g_recFps > 45.f ? 3 : g_recFps > 27.f ? 2 : 1; }
 static const char* kc_set1594(int v) { static const float f[4] = {0.f, 24.f, 30.f, 60.f}; static char b[96]; if (v < 0 || v > 3) return ""; if (v == kc_val1594()) return "ALREADY SET"; g_killcam1594 = v ? 1.f : 0.f; if (v) g_recFps = f[v]; options_save_now(); snprintf(b, sizeof b, v ? "KILLCAM RECORDING: %.0f FPS" : "KILLCAM RECORDING: OFF", f[v]); LOG("MPVR_KILLCAM_SET_DEV1594: %s (saved)", b); return b; }
 void outfit_wear1594(int k) { g_outfit1594 = k ? 1.f : 0.f; if (g_handsModel < 1.5f) { g_handsModel = 2.f; settings_on_change(S_BODY_HANDS); LOG("MPVR_OUTFITS_DEV1594: HANDS MODEL -> MAX BODY, to see the outfit"); } options_save_now(); }
-int gfx_panel_val1353(int r) { if (r == 11) return kc_val1594(); if (r < 0 || r > 10) return 0; const float* p = g_panelItems[kGpItem1353[r]].value; const int v = p ? (int)(*p + 0.5f) : 0; return v < 0 ? 0 : v >= kGpN1353[r] ? kGpN1353[r] - 1 : v; }
-const char* gfx_panel_press1353(int r) { if (r == 11) return kc_set1594((kc_val1594() + 1) % 4); if (r < 0 || r > 10) return ""; float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return "";
+static const char* dyn_set1189(int v) { static char b[96]; if (v < 0 || v > 3) return ""; if (v == (int)(g_dynRes1189 + 0.5f)) return "ALREADY SET"; g_dynRes1189 = (float)v; options_save_now(); snprintf(b, sizeof b, "DYNAMIC RESOLUTION: %s", kDynNames1189[v]); LOG("MPVR_DYNRES_1189: the settings board: %s (saved)", kDynNames1189[v]); return b; }   /* MPVR_DYNRES_1189 */
+int gfx_panel_val1353(int r) { if (r == 12) return (int)(g_dynRes1189 + 0.5f); if (r == 11) return kc_val1594(); if (r < 0 || r > 10) return 0; const float* p = g_panelItems[kGpItem1353[r]].value; const int v = p ? (int)(*p + 0.5f) : 0; return v < 0 ? 0 : v >= kGpN1353[r] ? kGpN1353[r] - 1 : v; }
+const char* gfx_panel_press1353(int r) { if (r == 12) return dyn_set1189(((int)(g_dynRes1189 + 0.5f) + 1) % 4); if (r == 11) return kc_set1594((kc_val1594() + 1) % 4); if (r < 0 || r > 10) return ""; float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return "";
     *p = (float)((gfx_panel_val1353(r) + 1) % kGpN1353[r]); settings_on_change(kGpItem1353[r]); options_save_now();
     static const char* const nm[11] = {"HEADSET PRESET", "GAME RESOLUTION", "WEAPON / MODEL TEXTURES", "4K GAME TEXTURES (NEXUS)", "FOVEATION", "MAIN MENU HOUSE TEXTURES", "RENDER SCALE", "ANTIALIASING MSAA", "GAME REFRESH RATE", "SHARPENING", "PERFORMANCE READOUT"};
     static const char* const op[11][9] = {{"QUEST 3", "QUEST 2"}, {"1080P", "1440P", "1800P", "SQUARE", "SQUARE SHARP"}, {"LOW", "MEDIUM", "HIGH", "ULTRA"}, {"OFF", "ON"}, {"OFF", "LOW", "MEDIUM", "HIGH"}, {"LOW", "MEDIUM", "HIGH", "ULTRA"}, {"AUTO", "CUSTOM"}, {"OFF", "2X", "4X"}, {"72 HZ", "80 HZ", "90 HZ", "120 HZ"}, {"OFF", "SHARPEN", "SHARPEN+", "SMOOTH"}, {"OFF", "ON"}};
     static char b[128]; snprintf(b, sizeof b, "%s: %s%s", nm[r], op[r][gfx_panel_val1353(r)], r == 1 || r == 3 || r == 6 || r == 7 ? " (AFTER A RESTART)" : r == 0 ? " (RESOLUTION AFTER A RESTART)" : ""); return b; }
 
-const char* gfx_panel_set1354(int r, int v) { if (r == 11) return kc_set1594(v); if (r < 0 || r > 10 || v < 0 || v >= kGpN1353[r]) return ""; if (gfx_panel_val1353(r) == v) { static char b0[96]; snprintf(b0, sizeof b0, "ALREADY SET"); return b0; }   /* MPVR_PANEL_RAY_DEV1354: one option picked straight */
+const char* gfx_panel_set1354(int r, int v) { if (r == 12) return dyn_set1189(v); if (r == 11) return kc_set1594(v); if (r < 0 || r > 10 || v < 0 || v >= kGpN1353[r]) return ""; if (gfx_panel_val1353(r) == v) { static char b0[96]; snprintf(b0, sizeof b0, "ALREADY SET"); return b0; }   /* MPVR_PANEL_RAY_DEV1354: one option picked straight */
     float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return ""; *p = (float)((v + kGpN1353[r] - 1) % kGpN1353[r]); return gfx_panel_press1353(r); }
 /* MPVR_SET_PANELS_DEV1355: the rows of the four signs (patch_dev1355/make_panels.py) */
 struct SpRow1355 { int item; int n; float v[10]; const char* lab[10]; const char* name; };   /* MPVR_LANG_BOARD_DEV1503: 9 options */   /* DEV1451: 8 options */
 static const char* const kSpTitle1355[4] = {"PLAYER / BODY", "COMFORT", "REALISM", "AUDIO"};
-static const int kSpRows1355s[4] = {8, 12, 12, 8};   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
+static const int kSpRows1355s[4] = {8, 12, 12, 9};   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
 static const SpRow1355 kSp1355[4][12] = {
   {
     {S_BODY_HANDS, 3, {0.0f, 1.0f, 2.0f}, {"ORIGINAL", "FPS ARMS", "MAX BODY"}, "HANDS MODEL"},
@@ -1900,6 +1904,7 @@ static const SpRow1355 kSp1355[4][12] = {
     {S_HSND_DRY, 2, {0.0f, 1.0f}, {"ORIGINAL", "ENHANCED"}, "DRY FIRE SOUND"},
     {S_SPIN_HAPTIC, 5, {0.0f, 50.0f, 100.0f, 150.0f, 200.0f}, {"0", "50", "100", "150", "200"}, "GUN SPIN VIBRATION (%)"},
     {S_GAMELANG, 9, {0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 8.0f, 9.0f}, {"ENGLISH", "FRANCAIS", "ESPANOL", "ITALIANO", "RUSSKIY", "JAPANESE", "DEUTSCH", "PORTUGUES", "CESTINA"}, "GAME LANGUAGE"},   /* MPVR_LANG_BOARD_DEV1503 */   /* MPVR_CZ_INSTALLER_DEV1451 */   /* DEV1441 */   /* MPVR_LOCALIZATION_DEV1440: the board's AUDIO row 8 */
+    {S_DMBODY1192, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "DISCMAN ON THE BODY"},   /* MPVR_DISCMAN_BODY_1192 */
   },
 };
 
@@ -1929,7 +1934,7 @@ const char* sp_panel_set1355(int p, int r, int k) {   /* MPVR_SET_PANELS_DEV1355
         LOG("MPVR_LOCALIZATION_DEV1440: board GAME LANGUAGE %s refused: files missing (localization/ru-RU: x_russian.ras + MaxPayneSoundsRussianv2.msf, mobile format)", w.lab[k]);
         if (w.v[k] > 8.5f) { LOG("MPVR_CZ_INSTALLER_DEV1451: board CESTINA refused: localization/cs-CZ/x_english.ras missing (put max-payne-cz-full.zip in Download and run SETUP, or the MaxPayneCZ-*.exe files in maxpayne/localization)"); snprintf(b, sizeof b, "CESTINA: NO CZECH YET (SETUP: MAX-PAYNE-CZ-FULL.ZIP)"); return b; }
         snprintf(b, sizeof b, "%s: NO LANGUAGE PACK (PUT IT IN MAXPAYNE/LOCALIZATION)", w.lab[k]); return b; }
-    *v = w.v[k]; settings_on_change(w.item); options_save_now(); if (w.item == S_RAGDOLL1599) LOG("MPVR_RAGDOLL_BOARD_1118: the settings board: enemy ragdoll %s (saved)", w.lab[k]); if (w.item == S_GORE1183) LOG("MPVR_GORE_1183: the settings board: gore %s (saved)", w.lab[k]); if (w.item == S_PULL1161) LOG("MPVR_WEAPON_PULL_1161: the settings board: weapon pull %s (saved)", w.lab[k]); if (w.item == S_GRIP1160) LOG("MPVR_GRIP_TOGGLE_1160: the settings board: weapon grip %s (saved)", w.lab[k]); if (w.item == S_SPIN1146) LOG("MPVR_GUN_SPIN_OFF_1146: the settings board: gun spin %s (saved)", w.lab[k]); if (w.item == S_WHB1141 || w.item == S_WHP1141) LOG("MPVR_WRIST_BOARD_1141: the settings board: %s %s", w.item == S_WHB1141 ? "wrist HUD" : "place the HUD", w.lab[k]); if (w.item == S_LOCO1120) LOG("MPVR_LOCO_OFF_1120: the settings board: locomotion (stick) %s (saved)", w.lab[k]); if (w.item == S_GLOVES1546) LOG("MPVR_GLOVES_BOARD_DEV1547: the PLAYER / BODY sign: gloves %s (saved)", w.lab[k]); snprintf(b, sizeof b, "%s: %s%s", w.name, w.lab[k], w.item == S_WSOUNDS || w.item == S_GAMELANG ? " (AFTER A RESTART)" : "");
+    *v = w.v[k]; settings_on_change(w.item); options_save_now(); if (w.item == S_RAGDOLL1599) LOG("MPVR_RAGDOLL_BOARD_1118: the settings board: enemy ragdoll %s (saved)", w.lab[k]); if (w.item == S_DMBODY1192) LOG("MPVR_DISCMAN_BODY_1192: the settings board: the Discman on the body %s (saved)", w.lab[k]); if (w.item == S_GORE1183) LOG("MPVR_GORE_1183: the settings board: gore %s (saved)", w.lab[k]); if (w.item == S_PULL1161) LOG("MPVR_WEAPON_PULL_1161: the settings board: weapon pull %s (saved)", w.lab[k]); if (w.item == S_GRIP1160) LOG("MPVR_GRIP_TOGGLE_1160: the settings board: weapon grip %s (saved)", w.lab[k]); if (w.item == S_SPIN1146) LOG("MPVR_GUN_SPIN_OFF_1146: the settings board: gun spin %s (saved)", w.lab[k]); if (w.item == S_WHB1141 || w.item == S_WHP1141) LOG("MPVR_WRIST_BOARD_1141: the settings board: %s %s", w.item == S_WHB1141 ? "wrist HUD" : "place the HUD", w.lab[k]); if (w.item == S_LOCO1120) LOG("MPVR_LOCO_OFF_1120: the settings board: locomotion (stick) %s (saved)", w.lab[k]); if (w.item == S_GLOVES1546) LOG("MPVR_GLOVES_BOARD_DEV1547: the PLAYER / BODY sign: gloves %s (saved)", w.lab[k]); snprintf(b, sizeof b, "%s: %s%s", w.name, w.lab[k], w.item == S_WSOUNDS || w.item == S_GAMELANG ? " (AFTER A RESTART)" : "");
     if (w.item == S_GAMELANG) { subtitles_apply_language(); if (*v > 8.5f && !mpvr_game_language_available(9)) snprintf(b, sizeof b, "CESTINA: TITULKY ZAPNUTY (KOMIKS: CESTINA FULL V SETUP)"); }   /* MPVR_CZECH_1117 */
     if (w.item == S_GAMELANG) LOG("MPVR_LOCALIZATION_DEV1440: board GAME LANGUAGE -> %s (gamelanguage %.0f, saved; applies at the next start)", w.lab[k], *v);
     return b; }

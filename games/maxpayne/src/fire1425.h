@@ -56,7 +56,7 @@ static bool upload_step() {   // one piece a frame: the mesh first, then a textu
 static void draw(const float* vp, double time, const char* root) {
     { const int st = s_state; if (st == 0 && root && root[0]) { s_state = 1; place_io(root); std::thread(read_bg, std::string(root)).detach(); return; } if (st < 0 || st == 1) return; if (st != 4) { upload_step(); return; } }
     const float s = s_pl[3], cy = cosf(s_pl[4] * 0.0174533f), sy = sinf(s_pl[4] * 0.0174533f); const float M[16] = {s * cy, 0, -s * sy, 0, 0, s, 0, 0, s * sy, 0, s * cy, 0, s_pl[0], s_pl[1], s_pl[2], 1};
-    const float t = (float)fmod(time, 1000.0); const float fl = s_pl[5] * (0.86f + 0.07f * sinf(t * 7.9f) * sinf(t * 3.3f + 0.7f) + 0.05f * sinf(t * 17.3f + 1.1f) + 0.03f * sinf(t * 29.f));
+    const float t = (float)fmod(time, 1000.0); const float fl = fminf(2.2f, 0.35f + 0.65f * ::g_fireBoost1195) * s_pl[5] * (0.86f + 0.07f * sinf(t * 7.9f) * sinf(t * 3.3f + 0.7f) + 0.05f * sinf(t * 17.3f + 1.1f) + 0.03f * sinf(t * 29.f));
     GLint pp = 0, pv = 0, at = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &pp); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &pv); glGetIntegerv(GL_ACTIVE_TEXTURE, &at); const GLboolean cull = glIsEnabled(GL_CULL_FACE), bl = glIsEnabled(GL_BLEND);
     glUseProgram(s_prog); glUniformMatrix4fv(u_vp, 1, GL_FALSE, vp); glUniformMatrix4fv(u_m, 1, GL_FALSE, M); glUniform1i(u_b, 0); glUniform1i(u_e, 1); glUniform1f(u_t, t); glBindVertexArray(s_vao);
     auto bind = [&](int b, int e) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, e >= 0 && e < (int)s_tex.size() ? s_tex[e] : 0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, b >= 0 && b < (int)s_tex.size() ? s_tex[b] : 0); };

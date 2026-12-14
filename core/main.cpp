@@ -55,7 +55,8 @@ __attribute__((weak)) void game_hand_adjust1590(HostHand*) {}   // MPVR_RIGHT_HA
 __attribute__((weak)) void game_render_size(android_app*, int*, int*) {}   // the default: keep the size the host proposes (see game.h)
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 extern "C" __attribute__((weak)) float mpvr_grip_toggle1160(); extern "C" __attribute__((weak)) bool mpvr_grip_holds1160(int);   /* MPVR_GRIP_TOGGLE_1160 */
-static void perf_max1498(XrInstance inst, XrSession ses) {
+static bool g_pmExt1189; static XrInstance g_pmInst1189; static XrSession g_pmSes1189;   /* MPVR_DYNRES_1189 */
+static void perf_max1498(XrInstance inst, XrSession ses) { g_pmInst1189 = inst; g_pmSes1189 = ses;
     if (!g_perfExt1498) { LOG("MPVR_PERF_MAX_DEV1498: XR_EXT_performance_settings not offered: CPU / GPU levels left to the system"); return; }
     PFN_xrPerfSettingsSetPerformanceLevelEXT set = nullptr; xrGetInstanceProcAddr(inst, "xrPerfSettingsSetPerformanceLevelEXT", (PFN_xrVoidFunction*)&set); if (!set) { LOG("MPVR_PERF_MAX_DEV1498: no xrPerfSettingsSetPerformanceLevelEXT"); return; }
     const XrPerfSettingsDomainEXT dom[2] = {XR_PERF_SETTINGS_DOMAIN_CPU_EXT, XR_PERF_SETTINGS_DOMAIN_GPU_EXT}; const char* nm[2] = {"CPU", "GPU"};
@@ -305,6 +306,7 @@ static void init_xr(bool withEyes) {
         if (have == 3) { for (const char* w : want) exts[nExt++] = w; g_fovExt = true; }
         for (const auto& p : ep) { if (!strcmp(p.extensionName, XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME)) { exts[nExt++] = XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME; g_rrExt1483 = true; }   /* MPVR_GFX_EXTRA_DEV1483 */
             else if (!strcmp(p.extensionName, XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME)) { exts[nExt++] = XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME; g_lsExt1483 = true; }
+            else if (!strcmp(p.extensionName, XR_META_PERFORMANCE_METRICS_EXTENSION_NAME)) { exts[nExt++] = XR_META_PERFORMANCE_METRICS_EXTENSION_NAME; g_pmExt1189 = true; }   /* MPVR_DYNRES_1189 */
             else if (!strcmp(p.extensionName, XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME)) { exts[nExt++] = XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME; g_perfExt1498 = true; } }   /* MPVR_PERF_MAX_DEV1498 */
     }
     XrInstanceCreateInfoAndroidKHR ai{XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
@@ -1067,6 +1069,16 @@ bool host_stereo_init(int width, int height) {
     LOG("stereo: per-eye swapchains %dx%d", width, height);
     return true;
 }
+
+/* MPVR_DYNRES_1189: the app's GPU time of the last frame in ms, measured by the headset; < 0 = not offered */
+float host_gpu_ms1189() {
+    static int st; static PFN_xrQueryPerformanceMetricsCounterMETA q; static XrPath path; if (st < 0) return -1.f;
+    if (!st) { if (g_pmSes1189 == XR_NULL_HANDLE) return -1.f; st = -1; PFN_xrSetPerformanceMetricsStateMETA set = nullptr; XrResult a = XR_ERROR_EXTENSION_NOT_PRESENT, b = a;
+        if (g_pmExt1189) { xrGetInstanceProcAddr(g_pmInst1189, "xrSetPerformanceMetricsStateMETA", (PFN_xrVoidFunction*)&set); xrGetInstanceProcAddr(g_pmInst1189, "xrQueryPerformanceMetricsCounterMETA", (PFN_xrVoidFunction*)&q);
+            if (set && q) { XrPerformanceMetricsStateMETA s{XR_TYPE_PERFORMANCE_METRICS_STATE_META}; s.enabled = XR_TRUE; a = set(g_pmSes1189, &s); b = xrStringToPath(g_pmInst1189, "/perfmetrics_meta/app/gpu_frametime", &path); if (XR_SUCCEEDED(a) && XR_SUCCEEDED(b)) st = 1; } }
+        LOG("MPVR_DYNRES_1189: the headset's GPU time: %s (extension %d, results %d %d)", st > 0 ? "measured" : "NOT available, the GL timer instead", (int)g_pmExt1189, (int)a, (int)b); if (st < 0) return -1.f; }
+    XrPerformanceMetricsCounterMETA c{XR_TYPE_PERFORMANCE_METRICS_COUNTER_META}; const XrResult r = q(g_pmSes1189, path, &c); static int bad; if (XR_FAILED(r)) { if (++bad == 300) { st = -1; LOG("MPVR_DYNRES_1189: the headset's GPU time fails (%d): the GL timer", (int)r); } return -1.f; }
+    if (!(c.counterFlags & XR_PERFORMANCE_METRICS_COUNTER_FLOAT_VALUE_VALID_BIT_META)) return -1.f; bad = 0; return c.floatValue; }
 
 bool host_stereo_frame(HostStereoFrame* out) {
     *out = g_sFrame;
