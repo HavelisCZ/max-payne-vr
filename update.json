@@ -1,21 +1,22 @@
 {
-  "versionCode": 1177,
+  "versionCode": 1178,
   "versionName": "1.0.5",
   "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.5",
   "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_HaveliSkywalker_1.0.5.apk",
   "size": 1003817786,
-  "sha256": "373ec2815e56cd4b7fc8f7d321136446cf3c7226b4f5149eaa4238d38060bb09",
+  "sha256": "b0f19b7e537fc12abe6f9669d9a251634609ffb1abf0547efc1095bd90a5bf29",
   "news": [
+    "No more black floor or missing body when you stand in a doorway",
     "Max's body and arms no longer disappear when you walk through a doorway",
     "Updates inside the app: UPDATE downloads only what changed and installs it",
     "Your version is shown in the first row"
   ],
   "patches": [
     {
-      "from": 1175,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1175_to_1177.mpnd",
-      "size": 13538184,
-      "sha256": "ba8448642a4b0e83cea82050f6e97c12d66429234fb546338abe4049583caea6"
+      "from": 1177,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1177_to_1178.mpnd",
+      "size": 13501448,
+      "sha256": "8457190234fa464fb39f8c5c7157f83b6635624f57584049f784f5e5c4959920"
     }
   ]
 }

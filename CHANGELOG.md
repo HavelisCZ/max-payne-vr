@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.5 (build 1177)
+## 1.0.5 (build 1178)
 
+- No more black floor or missing body when you stand in a doorway
 - Max's body and arms no longer disappear when you walk through a doorway
 - The setup window shows your version in its first row and tells you when a new version is out
 - UPDATE downloads only what changed, right inside the app, and installs it; you confirm once
