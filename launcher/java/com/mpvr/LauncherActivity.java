@@ -146,7 +146,10 @@ public class LauncherActivity extends Activity {
                 final String name = updText(j.opt("versionName"), 24), url = j.optString("url", ""); final StringBuilder news = new StringBuilder(); org.json.JSONArray a = j.optJSONArray("news");
                 for (int i = 0; a != null && i < a.length() && i < 4; i++) news.append(i > 0 ? "\n" : "").append("\u2022 ").append(updText(a.opt(i), 110));
                 if (!updHost(url)) { log("Update check: version " + name + " is out, but its link is not valid."); ui.post(() -> updBar("The update check did not work. Try again later.", 1)); return; }
-                log("Update check: version " + name + " is out (build " + latest + ", here " + have + ")."); ui.post(() -> showUpdate(name, url, news.toString()));
+                log("Update check: version " + name + " is out (build " + latest + ", here " + have + ")."); 
+                final String apk = j.optString("apk", ""), hash = j.optString("sha256", "").toLowerCase(Locale.US); final long size = j.optLong("size", 0);   /* MPVR_UPDATE_SELF_1173 */
+                final boolean self = updHost(apk) && apk.endsWith(".apk") && hash.matches("[0-9a-f]{64}") && size > 0;
+                ui.post(() -> { updName = name; updPage = url; updNews = news.toString(); updApk = self ? apk : ""; updHash = hash; updSize = size; showUpdate(null); });
             } catch (Exception e) { log("Update check skipped (no internet?): " + e.getClass().getSimpleName()); ui.post(() -> updBar("Could not check for updates (no internet?).", 1)); }
             finally { if (c != null) c.disconnect(); updBusy = false; }
         }, "update").start();
@@ -159,13 +162,79 @@ public class LauncherActivity extends Activity {
         updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (!UPDATE_URL.isEmpty()) { Button u = button("Check for update", Color.rgb(60, 62, 70)); u.setOnClickListener(v -> checkUpdate()); updBox.addView(u, lp(18, 0)); }
     }
-    void showUpdate(String name, String url, String news) {
+    String updName = "", updPage = "", updNews = "", updApk = "", updHash = ""; long updSize; boolean updWait; volatile boolean updRun; android.content.BroadcastReceiver updRecv; TextView updLine;
+    void showUpdate(String problem) {
         if (isFinishing() || updBox == null) return; updBox.removeAllViews(); updColor(Color.rgb(120, 24, 20));
-        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("NEW VERSION " + name + " IS OUT", 20, Color.WHITE, true)); if (!news.isEmpty()) t.addView(text(news, 15, Color.rgb(245, 225, 215), false));
-        t.addView(text("You have " + myVersion() + ". UPDATE opens the download page. Your saves and settings stay when you install over this version.", 14, Color.rgb(235, 200, 190), false));
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("NEW VERSION " + updName + " IS OUT", 20, Color.WHITE, true)); if (problem != null) t.addView(text(problem, 15, Color.rgb(255, 225, 120), true)); else if (!updNews.isEmpty()) t.addView(text(updNews, 15, Color.rgb(245, 225, 215), false));
+        t.addView(text("You have " + myVersion() + ". " + (updApk.isEmpty() ? "UPDATE opens the download page." : "UPDATE downloads " + mb(updSize) + " and installs it.") + " Your saves and settings stay.", 14, Color.rgb(235, 200, 190), false));
         updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        Button u = button("Update", Color.rgb(30, 120, 50)); u.setOnClickListener(v -> openUrl(url)); updBox.addView(u, lp(18, 0)); Button l = button("Later", Color.rgb(60, 62, 70)); l.setOnClickListener(v -> updBar("Version " + name + " is out.", 0)); updBox.addView(l, lp(0, 0));
+        Button u = button("Update", Color.rgb(30, 120, 50)); u.setOnClickListener(v -> { if (updApk.isEmpty()) openUrl(updPage); else updStart(); }); updBox.addView(u, lp(18, 0));
+        if (problem != null && !updApk.isEmpty()) { Button w = button("Open page", Color.rgb(60, 62, 70)); w.setOnClickListener(v -> openUrl(updPage)); updBox.addView(w, lp(0, 0)); }
+        Button l = button("Later", Color.rgb(60, 62, 70)); l.setOnClickListener(v -> updBar("Version " + updName + " is out.", 0)); updBox.addView(l, lp(0, 0));
     }
+    // ---------- the update downloads and installs itself (MPVR_UPDATE_SELF_1173) ----------
+    void updStart() {
+        if (updRun) return; if (busy) { log("Update: wait until the search or the installation is finished."); return; }
+        if (!getPackageManager().canRequestPackageInstalls()) {   // Android asks for this once
+            try { updWait = true; startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); log("Update: allow MP:N to install apps, then come back."); showUpdate("Allow MP:N to install apps, then come back and select UPDATE."); return; }
+            catch (Exception e) { updWait = false; log("Update: no settings page for installing apps (" + e.getClass().getSimpleName() + "), the installer will ask."); }
+        }
+        long free = new StatFs(getFilesDir().getPath()).getAvailableBytes(), need = updSize + (400L << 20); if (free < need) { log("Update: free space " + mb(free) + ", needed " + mb(need)); showUpdate("Not enough free space: " + mb(need) + " is needed, " + mb(free) + " is free."); return; }
+        cancelCountdown(); busy = updRun = true; go.setEnabled(false); play.setEnabled(false); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        updBox.removeAllViews(); updColor(Color.rgb(30, 60, 110)); LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("UPDATING TO " + updName, 20, Color.WHITE, true)); updLine = text("Connecting...", 15, Color.rgb(215, 225, 240), false); t.addView(updLine); updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button x = button("Cancel", Color.rgb(60, 62, 70)); x.setOnClickListener(v -> updRun = false); updBox.addView(x, lp(18, 0)); bar.setProgress(0); bar.setVisibility(View.VISIBLE);
+        final String apk = updApk, hash = updHash; final long size = updSize; new Thread(() -> updLoad(apk, hash, size), "update-load").start();
+    }
+    void updSay(String m, long have, long size) { ui.post(() -> { if (updLine != null) updLine.setText(m); if (size > 0) bar.setProgress((int) (have * 1000 / size)); }); }
+    void updLoad(String apk, String hash, long size) {
+        android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller(); int id = -1; String fail = null;
+        try {
+            for (android.content.pm.PackageInstaller.SessionInfo o : pi.getMySessions()) try { pi.abandonSession(o.getSessionId()); } catch (Exception e) {}   // a download left unfinished
+            android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL); sp.setAppPackageName(getPackageName()); sp.setSize(size); id = pi.createSession(sp);
+            log("Update: downloading " + apk + " (" + mb(size) + ")"); final long t0 = System.currentTimeMillis();
+            try (android.content.pm.PackageInstaller.Session se = pi.openSession(id)) {
+                MessageDigest md = MessageDigest.getInstance("SHA-256"); long have = 0, shown = 0; byte[] b = new byte[1 << 18];
+                try (OutputStream out = se.openWrite("base.apk", 0, size)) {
+                    for (int tries = 0; have < size && updRun; ) {   // a dropped connection goes on where it stopped
+                        java.net.HttpURLConnection c = null; final long from = have;
+                        try {
+                            c = (java.net.HttpURLConnection) new java.net.URL(apk).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent", "MPN-Launcher"); c.setRequestProperty("Accept-Encoding", "identity"); if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
+                            int code = c.getResponseCode(); if (code != (have > 0 ? 206 : 200)) throw new java.io.IOException("the server answered " + code);
+                            try (InputStream in = c.getInputStream()) { int n; while (updRun && have < size && (n = in.read(b, 0, (int) Math.min(b.length, size - have))) > 0) { out.write(b, 0, n); md.update(b, 0, n); have += n;
+                                long now = System.currentTimeMillis(); if (now - shown > 300) { shown = now; updSay("Downloading: " + mb(have) + " of " + mb(size) + "  (" + have * 100 / size + " %). Keep the headset on.", have, size); } } }
+                        } catch (java.io.IOException e) { log("Update: connection lost at " + mb(have) + ": " + e); }
+                        finally { if (c != null) c.disconnect(); }
+                        if (have < size && updRun) { if (have > from) tries = 0; if (++tries > 6) throw new java.io.IOException("no connection"); updSay("Waiting for the internet... " + mb(have) + " of " + mb(size), have, size); Thread.sleep(2500); }
+                    }
+                    if (updRun) { updSay("Checking the download...", size, size); se.fsync(out); }
+                }
+                if (!updRun) fail = "The update was cancelled.";
+                else {
+                    StringBuilder hx = new StringBuilder(); for (byte q : md.digest()) hx.append(String.format("%02x", q));
+                    if (!hx.toString().equals(hash)) { log("Update: checksum " + hx + ", expected " + hash); fail = "The downloaded file is damaged. Try again."; }
+                    else {
+                        log("Update: downloaded and checked in " + (System.currentTimeMillis() - t0) / 1000 + " s, handing it to the installer"); updSay("Confirm the installation. MP:N closes, then start it again.", size, size);
+                        final String act = getPackageName() + ".UPDATE_1173"; ui.post(() -> updListen(act)); Thread.sleep(200);
+                        android.app.PendingIntent w = android.app.PendingIntent.getBroadcast(this, 1173, new Intent(act).setPackage(getPackageName()), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE: the installer adds its answer */ : 0));
+                        se.commit(w.getIntentSender()); id = -1;
+                    }
+                }
+            }
+        } catch (Exception e) { log("Update failed: " + e); fail = "The update did not finish (" + e.getClass().getSimpleName() + "). Try again."; }
+        if (fail != null) { if (id >= 0) try { pi.abandonSession(id); } catch (Exception e) {} final String f = fail; ui.post(() -> updEnd(f)); }
+    }
+    void updListen(String act) {   // the installer's answer: first "ask the user", later the result
+        if (updRecv != null) return;
+        updRecv = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
+            int st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999); String m = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE); log("Update: the installer says " + st + (m == null ? "" : " " + m));
+            if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) { Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT); try { ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(ask); } catch (Exception e) { log("Update: cannot show the installer: " + e); updEnd("The headset did not show the installer."); } }
+            else if (st == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) updEnd("The installation was not confirmed.");
+            else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS) updEnd("The installation failed (" + st + ").");
+        } };
+        android.content.IntentFilter f = new android.content.IntentFilter(act); if (Build.VERSION.SDK_INT >= 33) registerReceiver(updRecv, f, 4 /* RECEIVER_NOT_EXPORTED */); else registerReceiver(updRecv, f);
+    }
+    void updEnd(String why) { updRun = false; busy = false; updLine = null; bar.setVisibility(View.GONE); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); log("Update: " + why); go.setEnabled(true); play.setEnabled(true); render(); showUpdate(why); }
+    @Override protected void onDestroy() { updRun = false; if (updRecv != null) try { unregisterReceiver(updRecv); } catch (Exception e) {} super.onDestroy(); }
     // ---------- layout ----------
     TextView text(String s, float sp, int color, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(color); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 6, 0, 6); return t; }
     Button button(String s, int color) { Button b = new Button(this); b.setText(s); b.setTextSize(17); b.setSingleLine(true); b.setMinWidth(0); b.setMinimumWidth(0); b.setAllCaps(true);   /* MPVR_LAUNCHER_READ_DEV1492: one line */ b.setTextColor(Color.WHITE); GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(14); b.setBackground(g); b.setPadding(24, 16, 24, 16); return b; }
@@ -210,7 +279,7 @@ public class LauncherActivity extends Activity {
         scan(); checkUpdate();
     }
 
-    @Override protected void onResume() { super.onResume(); if (access != null && !needsAccess()) access.setVisibility(View.GONE); if (!busy && list != null && items.isEmpty()) scan(); }
+    @Override protected void onResume() { super.onResume(); if (updWait) { updWait = false; if (getPackageManager().canRequestPackageInstalls()) ui.postDelayed(this::updStart, 400); }   /* MPVR_UPDATE_SELF_1173 */ if (access != null && !needsAccess()) access.setVisibility(View.GONE); if (!busy && list != null && items.isEmpty()) scan(); }
 
     // ---------- log ----------
     void log(String s) { Log.i(TAG, s); ui.post(() -> { logView.append(s + "\n"); logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN)); }); }

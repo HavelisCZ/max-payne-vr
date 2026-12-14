@@ -1,11 +1,13 @@
 {
-  "versionCode": 1170,
-  "versionName": "1.0.4",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/latest",
+  "versionCode": 1174,
+  "versionName": "1.0.5",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.5",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_HaveliSkywalker_1.0.5.apk",
+  "size": 1003817786,
+  "sha256": "ff0efe55e96599509aca6e9fccaac98d56f7af6e9951ff8b4c445b91e76bebaf",
   "news": [
-    "The pump shotgun can be racked right after a cutscene",
-    "The pump shotgun shoots along its barrel",
-    "WEAPON PULL: weapons and magazines fly to your hand",
-    "WEAPON GRIP: hold the grip, or press once to take and once to let go"
+    "Updates inside the app: UPDATE downloads and installs the new version",
+    "Your version is shown in the first row",
+    "The game itself is the same as in 1.0.4"
   ]
 }
