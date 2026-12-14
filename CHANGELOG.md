@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.6 (build 1188)
+
+- GORE: shotguns tear off arms, legs and heads and rip flesh out of the body down to the ribs (with ENEMY RAGDOLL)
+- Head shots leave a hole in the front and an open wound where the bullet comes out
+- Blood sprays, runs down, soaks the clothes and makes pools on the floor
+- Turn it on in SETTINGS > REALISM: ENEMY RAGDOLL (GORE is on with it, GORE OFF takes the blood away)
+- The sawed-off shotgun keeps its shells after a cutscene
+- The 12 gauge shell sits right in the hand again
+
 ## 1.0.5 (build 1182)
 
 - Both rooms are drawn on every doorstep: no more black picture or seeing through walls

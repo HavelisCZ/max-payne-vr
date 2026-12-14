@@ -2,6 +2,13 @@
 // Included in game.cpp after its stereo state, before hk_gm_render.
 // MPVR_CZ_V18_9_16_SCENE_SPACE_OCCLUSION_20261019
 void rem_game_draw(const HostStereoEye& e, const HostHand* hands, float depthA, float depthB);   // armory.h (DEV366)
+/* MPVR_GORE_1183: the blood in the scene: the eye's camera as it is drawn (VR and cutscenes) */
+void gore1183_eye(); void gore1183_fx(const float* R, const float* P, const void* room, float tx, float ty, float dA, float dB, int w, int h);
+static struct { bool on; float R[9], P[3]; const void* room; const unsigned char* cam; } s_goreEye1183;
+static void gore_eye_begin1183(const unsigned char* lrc, const unsigned char* cam) { auto& g = s_goreEye1183; gore1183_eye(); g.on = lrc && cam; if (!g.on) return; memcpy(g.R, lrc + 0x58, 36); memcpy(g.P, lrc + 0x7c, 12); memcpy(&g.room, lrc + 0x88, 8); g.cam = cam; }
+static void gore_scene1183() {
+    auto& g = s_goreEye1183; if (!g.on || !g_overrideOn) return; g.on = false; const float* p = (const float*)(g.cam + 0x154); const float w = p[11];
+    if (std::isfinite(w) && w > 0.f && std::isfinite(p[10]) && std::isfinite(p[14]) && g_tanX > 0.f && g_tanY > 0.f) gore1183_fx(g.R, g.P, g.room, g_tanX, g_tanY, p[10] / w, p[14] / w, g_w, g_h); }
 namespace vrhands_scene {
 struct Context {
     const HostStereoEye* eye=nullptr;
@@ -12,6 +19,7 @@ struct Context {
 static Context context;
 static void (*original_stop_scene_fill)();
 static void stop_scene_fill(){
+    gore_scene1183();   /* MPVR_GORE_1183: before the hands */
     if(context.eye && !context.consumed && g_overrideOn && g_firstPerson>.5f){
         context.consumed=true;
         // P_Camera::prepare stores the LH projection row-major at +0x154.

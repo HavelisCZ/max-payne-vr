@@ -4054,7 +4054,7 @@ void gun_ammo_watch() {
         last[id] = p;
     }
     if (pendT > 0.0 && now - pendT < 1.5 && (fabs(g_sceneStripT - pendT) < 0.5 || pendCine)) {   // DEV823: a scene started with it: put back; DEV864: or a scene was on
-        for (int id = 0; id < 20; id++) { if (pendPrev[id] < 0) continue; void* inv = ammo_inv(id); const int c = ammo_pocket(inv); if (inv && c >= 0 && c < pendPrev[id]) { ammo_set_pocket(inv, pendPrev[id]); last[id] = ammo_pocket(inv); LOG("MPVR_AMMO_KEEP_DEV823: the scene's script took weapon id %d's pocket: %d -> back to %d", id, c, pendPrev[id]); } }
+        for (int id = 0; id < 20; id++) { if (pendPrev[id] < 0) continue; void* inv = ammo_inv(id); const int c = ammo_pocket(inv); if (inv && c >= 0 && c < pendPrev[id]) { ammo_set_pocket(inv, pendPrev[id]); { extern double g_pkGive1184; g_pkGive1184 = now; } /* MPVR_SCENE_POCKET_1184 */ last[id] = ammo_pocket(inv); LOG("MPVR_AMMO_KEEP_DEV823: the scene's script took weapon id %d's pocket: %d -> back to %d", id, c, pendPrev[id]); } }
         if (pendClipId >= 0 && pendClipId < 20) { clipKeep[pendClipId][0] = pendClip[0]; clipKeep[pendClipId][1] = pendClip[1]; keepT[pendClipId] = now; LOG("MPVR_AMMO_KEEP_DEV823: weapon id %d's clips %d / %d kept for after the scene", pendClipId, pendClip[0], pendClip[1]); }
         pendT = -100.0; }
     if (pendT > 0.0 && now - pendT >= 1.5) pendT = -100.0;

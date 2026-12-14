@@ -17,3 +17,7 @@ float rag1612_damage(const void*, float f) { return f; }
 void rag1599_kill(const void*) {}
 void rag1599_tick(const void*) {}
 void rag1599_reset() {}
+float g_gore1183 = 0.f;
+bool gore1183_draw(unsigned, int, unsigned, const void*) { return false; }
+void gore1183_eye() {}
+void gore1183_fx(const float*, const float*, const void*, float, float, float, float, int, int) {}

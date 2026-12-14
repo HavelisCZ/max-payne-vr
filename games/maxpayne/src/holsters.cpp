@@ -1988,6 +1988,7 @@ static void pockets_back1609() {   /* the pockets as they were in the save: the 
     if (t > 4.0) { g_ldState1609 = 0; } }
 static double g_newKey926[HOLSTER_KEY_COUNT];   /* DEV926: a new piece of that kind is coming into a hand */
 void holster_piece_new926(int key) { const int b = base925(key); if (b > 0 && b < HOLSTER_KEY_COUNT) { g_newKey926[b] = now_s(); LOG("MPVR_PIECE_ROUNDS_DEV926: a new %s (an enemy's / the level's): it keeps its own rounds", kKeyLabel[b]); } }
+double g_pkGive1184 = -100.0;   /* MPVR_SCENE_POCKET_1184: the pocket was given back after a scene (gun.cpp) */
 static void pieces925() {
     int gun_clip919(int key, int setTo); void gun_no_auto922(int id); void gun_auto_ok923(int id);
     if (g_pcReset925) { g_pcReset925 = false; for (auto& p : g_pcMain925) p = Piece925(); for (auto& p : g_pcSp925) p = Piece925(); for (auto& H : g_inHand925) { H.key = 0; H.sp = -1; H.clip = -1; H.pk = 0; } LOG("MPVR_PIECE_ROUNDS_DEV925: new player: the pieces start from the game's rounds"); for (int k = 0; k < HOLSTER_KEY_COUNT; k++) if (g_pcSeed1295[k] > 0) { g_pcMain925[k].clip = g_pcSeed1295[k] - 1; LOG("MPVR_CASE_POCKET_DEV1295: %s keeps its house clip %d", kKeyLabel[k], g_pcSeed1295[k] - 1); g_pcSeed1295[k] = 0; }
@@ -2019,6 +2020,7 @@ static void pieces925() {
         if (dual && (s_pend[0] >= 0 || s_pend[1] >= 0)) {
             if (tq > s_pendT) { LOG("MPVR_DUAL_KEEP_DEV1457: the pair's sets did not come within 1.5 s: hand 0 %d, hand 1 %d not set", s_pend[0], s_pend[1]); s_pend[0] = s_pend[1] = -1; }
             else for (int h = 0; h < 2; h++) if (s_pend[h] >= 0) { const int id = gun_hand_id1457(h); if (id == 4 || id == 9) { const int was = gun_hand_clip1131(h, s_pend[h]); LOG("MPVR_DUAL_KEEP_DEV1457: hand %d (weapon %d): clip %d -> %d", h, id, was, s_pend[h]); s_pend[h] = -1; } } }
+        if (g_pkGive1184 > 0.0) { if (tq - g_pkGive1184 < 1.0 && s_b > 0) { const int pg = holster_pocket_get(s_b); if (pg > s_pkRef) { LOG("MPVR_SCENE_POCKET_1184: the %s pocket given back after the scene stays: %d (the pair's guard had %d)", kKeyLabel[s_b], pg, s_pkRef); s_pkRef = pg; s_pkR[s_b] = pg; } } g_pkGive1184 = -100.0; }
         if (tq < s_guardT && s_pkRef >= 0 && s_b > 0) { const int p = holster_pocket_get(s_b); if (p >= 0 && p < s_pkRef) { s_pkRef = p; s_pkR[s_b] = p; } if (p > s_pkRef) { pocket_set916(s_b, s_pkRef); LOG("MPVR_DUAL_KEEP_DEV1457 MPVR_DUAL_POCKET_DEV1507: the game moved %d rounds of the %s into the pocket: back into the guns' count (%d -> %d)", p - s_pkRef, kKeyLabel[s_b], p, s_pkRef); } }
         else { for (int q = 0; q < HOLSTER_KEY_COUNT; q++) s_pkR[q] = -1; for (int h = 0; h < 2; h++) { const int k = base925(g_hold[h]); if (k > 0 && k < HOLSTER_KEY_COUNT) s_pkR[k] = holster_pocket_get(k); } }   /* MPVR_DUAL_POCKET_DEV1507: per key, only the held ones */
         if (dual) { for (int h = 0; h < 2; h++) { const int id = gun_hand_id1457(h); const int c = gun_hand_clip1131(h, -1); if (c >= 0 && (id == 4 || id == 9) && s_pend[h] < 0) s_dc[h] = c; s_dk[h] = g_hold[h]; } }

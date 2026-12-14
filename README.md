@@ -34,7 +34,7 @@ This repository holds the source code, the downloads ([Releases](../../releases)
 
 The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button: the app downloads only the parts that changed from [Releases](../../releases) (or the whole APK when that is not possible), checks the result and hands it to the headset's installer. You confirm the installation once, then start MP:N again. The first time, the headset asks you to allow MP:N to install apps.
 
-Version 1.0.4 and older have no update check, so install 1.0.5 once by hand. Install the new version over the old one. Your saves and settings stay in place.
+Version 1.0.4 and older have no update check, so install the newest version once by hand. Install the new version over the old one. Your saves and settings stay in place.
 
 See the [changelog](CHANGELOG.md).
 
@@ -64,7 +64,7 @@ Please do not post game files or links to them.
 | `tools/` | `mpn_delta.py`, which makes the small update files |
 | `toolchain/` | Script that fetches the Android NDK and the OpenXR loader (macOS) |
 
-**What is not here.** Some parts are private or still in development. They are replaced by small stand-ins so the native library compiles without them: the enemy ragdoll and hit reactions, object physics and throwing, the character and level editors, the in-headset editor window and the PC editor link. With this source, enemies use the game's own death animations, a released object goes straight to the surface below and a thrown weapon returns to its holster. The packaged 3D models, textures and sounds, the signing key and the packaging scripts are not published either, so this source does not produce the release APK by itself. The released APK contains the complete version.
+**What is not here.** Some parts are private or still in development. They are replaced by small stand-ins so the native library compiles without them: the enemy ragdoll, blood and torn limbs and hit reactions, object physics and throwing, the character and level editors, the in-headset editor window and the PC editor link. With this source, enemies use the game's own death animations, a released object goes straight to the surface below and a thrown weapon returns to its holster. The packaged 3D models, textures and sounds, the signing key and the packaging scripts are not published either, so this source does not produce the release APK by itself. The released APK contains the complete version.
 
 Building the native library (Android NDK r28, CMake 3.22, Ninja, and the [Khronos OpenXR loader 1.1.63](https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.1.63/) AAR unpacked into `toolchain/openxr`):
 

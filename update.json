@@ -1,25 +1,30 @@
 {
-  "versionCode": 1182,
-  "versionName": "1.0.5",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.5",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_HaveliSkywalker_1.0.5.apk",
-  "size": 1003825978,
-  "sha256": "462bf8916d7fd7b86e8fc5dc5dba228b7c7493208952e2c368e11bafceb28ef8",
+  "versionCode": 1188,
+  "versionName": "1.0.6",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.6",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.6/MP_N_HaveliSkywalker_1.0.6.apk",
+  "size": 1004022586,
+  "sha256": "f2efc2072a49d894338356650359d0c1f970d08836930908f0d2c31ba5bc1cf8",
   "news": [
-    "Both rooms are drawn on every doorstep: no more black picture or seeing through walls",
-    "After an update MP:N opens again by itself (allow it once when asked)",
-    "REPORT A PROBLEM in the setup window: tick what went wrong and send the log to the author",
-    "No more black floor or missing body when you stand in a doorway",
-    "Max's body and arms no longer disappear when you walk through a doorway",
-    "Updates inside the app: UPDATE downloads only what changed and installs it",
-    "Your version is shown in the first row"
+    "GORE: shotguns tear off arms, legs and heads and rip flesh out of the body down to the ribs (with ENEMY RAGDOLL)",
+    "Head shots leave a hole in the front and an open wound where the bullet comes out",
+    "Blood sprays, runs down, soaks the clothes and makes pools on the floor",
+    "Turn it on in SETTINGS > REALISM: ENEMY RAGDOLL (GORE is on with it, GORE OFF takes the blood away)",
+    "The sawed-off shotgun keeps its shells after a cutscene",
+    "The 12 gauge shell sits right in the hand again"
   ],
   "patches": [
     {
-      "from": 1180,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1180_to_1182.mpnd",
-      "size": 13506013,
-      "sha256": "2514a7dab9fc3bf60ad94d774a8e1115c5d6ebd3709d3b712d7cc008616826fb"
+      "from": 1182,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.6/MP_N_1182_to_1188.mpnd",
+      "size": 13604975,
+      "sha256": "4d28b9854779c93d97688f1bece02f7e4e1dd884e6b03e8f78ec36b3ff066794"
+    },
+    {
+      "from": 1187,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.6/MP_N_1187_to_1188.mpnd",
+      "size": 125952,
+      "sha256": "eb2f5d276fdf5b492944050da2b4b8b2cc99bb58f7b04d73104043216dc97f5c"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

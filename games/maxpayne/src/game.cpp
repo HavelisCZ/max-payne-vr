@@ -2546,6 +2546,7 @@ static uintptr_t cine_render(void* self, const HostStereoFrame& sf, uint8_t* lrc
         g_cineRender = true;
         g_redirectFbo = g_eyeFbo;
         vrhands_scene::context = {};   // no VR hands, guns, watch or Discman in a film shot
+        gore_eye_begin1183(lrc, (const uint8_t*)fn_getCamera(lrc));   /* MPVR_GORE_1183 */
         orig_gm_render(self);
         restore_hidden_prims();
         g_redirectFbo = 0;
@@ -2949,6 +2950,7 @@ static uintptr_t hk_gm_render(void* self) {
             if(!vr_scope::rendering)vrhands_scene::context={&eyePose,sf.hand,cam,false};else vrhands_scene::context={};
             geocap_eye_begin(e);   // MPVR_GEOCAP_DEV1046
             maxcap_eye_begin1358(e);   /* MPVR_MAXCAP_DEV1358 */
+            gore_eye_begin1183(lrc, cam);   /* MPVR_GORE_1183 */
             orig_gm_render(self);
             geocap_eye_end();
             maxcap_eye_end1358();
@@ -3723,6 +3725,7 @@ static void hk_glBlendFunc(GLenum sfactor, GLenum dfactor) { g_blendSrc = sfacto
 static void hk_glDepthMask(GLboolean f) { g_depthWrite = f; real_glDepthMask(f); }   // DEV319
 #include "capture_stub.h"
 
+bool gore1183_draw(unsigned mode, int count, unsigned type, const void* idx);   /* MPVR_GORE_1183 (gore_game1183.h) */
 static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const void* idx) {
     if (g_overrideOn) g_eyeDraws++;
     if (g_mdTrace > 0 && !g_overrideOn) { GLint vp[4]; glGetIntegerv(GL_VIEWPORT, vp); MDLOG("  draw n=%d fb=%u blend=%x/%x vp=%d,%d,%d,%d", (int)count, g_boundFbo_fwd, g_blendSrc, g_blendDst, vp[0], vp[1], vp[2], vp[3]); }
@@ -3736,6 +3739,7 @@ static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const voi
     // DEV319: in the club the game's blended surfaces (light beams, glows) do not write depth in the eyes' world: they hid the dancer and the guns
     const bool noDepth = g_overrideOn && g_depthWrite && real_glDepthMask && glIsEnabled(GL_BLEND) && ragna_in_club();
     if (noDepth) { static unsigned n; static double t; n++; if (now_s() - t > 10.0) { t = now_s(); LOG("MPVR_CLUB_BEAMS_DEV319: %u blended draws kept out of the depth (blend %x/%x)", n, g_blendSrc, g_blendDst); n = 0; } real_glDepthMask(GL_FALSE); }
+    if (!(g_overrideOn && gore1183_draw(mode, count, type, idx)))   /* MPVR_GORE_1183 */
     if (!(g_isInGame && *g_isInGame && fpsarms::maxmenu1360::outfit_game1595(mode, count, type, idx)))   /* MPVR_OUTFIT_GAME_DEV1595 */
     real_glDrawElements(mode, count, type, idx);
     if (noDepth) real_glDepthMask(GL_TRUE);
