@@ -40,11 +40,13 @@ See the [changelog](CHANGELOG.md).
 
 ## Privacy
 
-Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. If you select UPDATE, the update is downloaded from GitHub as well. This is the only reason the app has the internet permission and the permission to install apps. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. If you select UPDATE, the update is downloaded from GitHub as well. The app has the permission to install apps only for this. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+
+**REPORT A PROBLEM** sends a report to the author only when you select SEND: what you ticked and wrote, the game's log of your last two games (what the game did, the headset model and its system version) and the version of MP:N. It contains no name, account, pictures or sound. The reports are stored in the author's private Google Drive and are used only to fix the game. The setup window looks for problems in the log on your headset; nothing leaves it before SEND.
 
 ## Reporting a problem
 
-Open an [issue](../../issues) and write:
+In the setup window select **REPORT A PROBLEM**, tick what went wrong and select **SEND**. Or open a public [issue](../../issues) and write:
 
 - your headset and the version of MP:N shown in the setup window
 - what you did, what happened and what you expected

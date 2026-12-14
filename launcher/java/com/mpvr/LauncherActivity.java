@@ -142,6 +142,7 @@ public class LauncherActivity extends Activity {
                 if (c.getResponseCode() != 200) { log("Update check: the server answered " + c.getResponseCode()); ui.post(() -> updBar("The update check did not work. Try again later.", 1)); return; }
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int n; try (InputStream in = c.getInputStream()) { while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 65536) throw new Exception("the file is too big"); } }
                 org.json.JSONObject j = new org.json.JSONObject(new String(o.toByteArray(), "UTF-8")); final long have = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(), latest = j.getLong("versionCode");
+                final String rp = j.optString("report", ""); if (repHost(rp)) { repUrl = rp; getSharedPreferences("report", 0).edit().putString("url", rp).apply(); }   /* MPVR_REPORT_1179 */
                 if (latest <= have) { log("Update check: this is the newest version."); ui.post(() -> updBar("You have the newest version.", 2)); return; }
                 final String name = updText(j.opt("versionName"), 24), url = j.optString("url", ""); final StringBuilder news = new StringBuilder(); org.json.JSONArray a = j.optJSONArray("news");
                 for (int i = 0; a != null && i < a.length() && i < 4; i++) news.append(i > 0 ? "\n" : "").append("\u2022 ").append(updText(a.opt(i), 110));
@@ -258,6 +259,68 @@ public class LauncherActivity extends Activity {
     }
     void updEnd(String why) { updRun = false; busy = false; updLine = null; bar.setVisibility(View.GONE); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); log("Update: " + why); go.setEnabled(true); play.setEnabled(true); render(); showUpdate(why); }
     @Override protected void onDestroy() { updRun = false; if (updRecv != null) try { unregisterReceiver(updRecv); } catch (Exception e) {} super.onDestroy(); }
+    // ---------- REPORT A PROBLEM (MPVR_REPORT_1179): only what the player ticks and the game's own log, and only after SEND ----------
+    static final String[] REP_KEY = {"crash", "stereo", "body", "shaking", "weapons", "slow", "sound", "other"};
+    static final String[] REP_TEXT = {"The game crashed or froze", "The picture is wrong: double, different in each eye, or black parts", "Max's body, arms or hands are wrong or missing", "People or objects are shaking", "Weapons, reloading or grabbing do not work", "The game is slow or stutters", "Sound, music or voices are wrong", "Something else"};
+    LinearLayout repBox; boolean repView; volatile boolean repBusy; String repUrl = "", repNote = "", repState = ""; final boolean[] repTick = new boolean[8]; int repFound; String repWhat = "", repCounts = ""; long repStamp;
+    static boolean repHost(String u) { try { Uri q = Uri.parse(u); return "https".equals(q.getScheme()) && "script.google.com".equals(q.getHost()) && q.getUserInfo() == null && q.getPort() == -1 && u.matches("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec"); } catch (Exception e) { return false; } }
+    File repLog(boolean prev) { String n = prev ? "MaxPayneVR_log_previous.txt" : "MaxPayneVR_log.txt"; File a = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), n), b = new File(root, n); return a.canRead() && a.length() > 0 && (!b.exists() || a.lastModified() >= b.lastModified()) ? a : b; }
+    void repScan() {   // what went wrong in the last game, from its log and from Android
+        repUrl = getSharedPreferences("report", 0).getString("url", ""); final long done = getSharedPreferences("report", 0).getLong("done", 0);
+        new Thread(() -> {
+            int crash = 0, stereo = 0, body = 0, shake = 0, slow = 0, play = 0; File f = repLog(false); long stamp = f.lastModified(); StringBuilder ex = new StringBuilder();
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(f), "UTF-8"))) { String l; while ((l = r.readLine()) != null) {
+                if (l.contains("MPVR_CRASH_1160: THE GAME CRASHED")) crash++;
+                else if (l.contains("MPVR_PROBLEM_1179: stereo")) stereo++; else if (l.contains("MPVR_PROBLEM_1179: body")) body++; else if (l.contains("MPVR_PROBLEM_1179: shaking")) shake++;
+                else if (l.contains("MPVR_PERF_09543:") && l.endsWith("play")) { play++; java.util.regex.Matcher m = Pattern.compile("([0-9.]+) fps").matcher(l); if (m.find() && Double.parseDouble(m.group(1)) < 60.0) slow++; } } } catch (Exception e) {}
+            if (Build.VERSION.SDK_INT >= 30) try { for (android.app.ApplicationExitInfo x : ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(null, 0, 8)) { if (x.getProcessName() != null && x.getProcessName().endsWith(":launcher")) continue; int why = x.getReason();
+                ex.append(String.format(Locale.US, "exit %tF %<tT reason %d (4 crash, 5 native crash, 6 not responding, 3 low memory, 2 signal) status %d memory %d MB %s\n", x.getTimestamp(), why, x.getStatus(), x.getRss() / 1024, updText(x.getDescription(), 160)));
+                if ((why == 4 || why == 5 || why == 6 || why == 3) && Math.abs(x.getTimestamp() - stamp) < 120000) crash = Math.max(crash, 1); } } catch (Throwable t) { ex.append("no exit list: ").append(t.getClass().getSimpleName()).append('\n'); }
+            final boolean[] on = {crash > 0, stereo > 0, body > 0, shake > 1, false, slow > 5 && slow * 4 > play, false, false}; final String[] w = {"it crashed", "the picture was wrong", "Max's body was wrong", "something was shaking", "", "it was slow", "", ""}; StringBuilder s = new StringBuilder(); int n = 0; for (int i = 0; i < 8; i++) if (on[i]) { s.append(n++ > 0 ? ", " : "").append(w[i]); }
+            final int fn = n; final String fs = s.toString(), fc = "crash " + crash + ", stereo " + stereo + ", body " + body + ", shaking " + shake + ", slow " + slow + " of " + play + " (5 s parts)\n" + ex;
+            log("MPVR_REPORT_1179: the last game: crash " + crash + ", stereo " + stereo + ", body " + body + ", shaking " + shake + ", slow " + slow + " of " + play);
+            ui.post(() -> { repFound = stamp > done ? fn : 0; repWhat = fs; repCounts = fc; repStamp = stamp; for (int i = 0; i < 8; i++) repTick[i] = repFound > 0 && on[i]; repBar(); });
+        }, "report-scan").start();
+    }
+    void repBar() {   // the second row of the window
+        if (isFinishing() || repBox == null) return; repBox.removeAllViews(); GradientDrawable g = new GradientDrawable(); g.setColor(repFound > 0 ? Color.rgb(140, 84, 10) : Color.rgb(34, 36, 43)); g.setCornerRadius(14); repBox.setBackground(g);
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL);
+        if (repFound > 0) { t.addView(text("PROBLEM IN YOUR LAST GAME: " + repWhat, 18, Color.WHITE, true)); t.addView(text("Send a report, so it can be fixed. It takes two clicks.", 15, Color.rgb(255, 235, 205), false)); } else t.addView(text(repState.isEmpty() ? "Something went wrong in the game? Tell the author." : repState, 16, Color.rgb(215, 215, 220), false));
+        repBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button b = button(repView ? "Back" : "Report a problem", repFound > 0 ? Color.rgb(30, 120, 50) : Color.rgb(60, 62, 70)); b.setOnClickListener(v -> { repView = !repView; modsView = guideView = false; repBar(); render(); }); repBox.addView(b, lp(18, 0));
+        if (repFound > 0 && !repView) { Button n = button("No", Color.rgb(60, 62, 70)); n.setOnClickListener(v -> { repDone(); repBar(); }); repBox.addView(n, lp(0, 0)); }
+    }
+    void repDone() { repFound = 0; getSharedPreferences("report", 0).edit().putLong("done", repStamp).apply(); }
+    void renderReport() {
+        list.addView(text("WHAT WENT WRONG?", 22, Color.rgb(200, 40, 40), true)); list.addView(text("Tick everything that fits, then select SEND.", 16, Color.rgb(235, 230, 220), false));
+        for (int i = 0; i < REP_TEXT.length; i++) { final int k = i; CheckBox c = new CheckBox(this); c.setText(REP_TEXT[i]); c.setTextSize(18); c.setTextColor(Color.rgb(235, 230, 220)); c.setChecked(repTick[i]); c.setOnCheckedChangeListener((v, on) -> repTick[k] = on); list.addView(c); }
+        final android.widget.EditText e = new android.widget.EditText(this); e.setHint("Where and when did it happen? (you can leave this empty)"); e.setText(repNote); e.setTextSize(16); e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY); e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+        e.addTextChangedListener(new android.text.TextWatcher() { public void beforeTextChanged(CharSequence s, int a, int b, int c) {} public void onTextChanged(CharSequence s, int a, int b, int c) {} public void afterTextChanged(android.text.Editable s) { repNote = s.toString(); } }); list.addView(e);
+        Button b = button(repBusy ? "Sending..." : "Send", Color.rgb(30, 120, 50)); b.setEnabled(!repBusy); b.setOnClickListener(v -> repSend()); list.addView(b, lp(0, 14));
+        list.addView(text("Sent to the author of MP:N: what you ticked and wrote, the game's log of your last two games (what the game did, headset model, its system version), and the version of MP:N. No name, account, pictures or sound. Nothing is sent before you select SEND.", 14, Color.rgb(160, 160, 165), false));
+    }
+    static void repRead(File f, int max, StringBuilder o) {   // a long log: its beginning (the headset, the settings) and its end
+        o.append("\n===== ").append(f.getName()).append("  ").append(f.length()).append(" bytes =====\n"); if (!f.canRead()) { o.append("(not there)\n"); return; }
+        try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) { long n = r.length(); int head = (int) Math.min(n, max / 5); byte[] a = new byte[head]; r.readFully(a); StringBuilder t = new StringBuilder(new String(a, "UTF-8")); long from = Math.max(head, n - (max - head)); if (from > head) t.append("\n..... ").append(from - head).append(" bytes left out .....\n"); r.seek(from); a = new byte[(int) (n - from)]; r.readFully(a); t.append(new String(a, "UTF-8"));
+            for (String l : t.toString().split("\n")) if (!l.contains("MPVR_MUSIC") && !l.contains("/music/")) o.append(l).append('\n'); } catch (Exception e) { o.append("(cannot read: ").append(e.getClass().getSimpleName()).append(")\n"); }   // the player's own songs stay private
+    }
+    void repSend() {
+        if (repBusy) return; boolean any = !repNote.trim().isEmpty(); for (boolean q : repTick) any |= q; if (!any) { repState = "Tick what went wrong first."; repFound = 0; repBar(); return; }
+        if (!repHost(repUrl)) { repState = "No connection to the report service. Check the internet and select Check for update."; repFound = 0; repBar(); log("Report: no address of the service yet"); return; }
+        repBusy = true; repState = "Sending the report..."; repFound = 0; repBar(); render(); final StringBuilder kinds = new StringBuilder(); for (int i = 0; i < 8; i++) if (repTick[i]) kinds.append(kinds.length() > 0 ? "," : "").append(REP_KEY[i]); final String url = repUrl, note = repNote.trim(), ver = myVersion(), counts = repCounts;
+        new Thread(() -> { String bad = "", id = ""; java.net.HttpURLConnection c = null;
+            try {
+                StringBuilder o = new StringBuilder("MP:N REPORT\nversion: " + ver + "\nheadset: " + Build.MODEL + " (" + Build.DEVICE + "), Android " + Build.VERSION.RELEASE + ", " + Build.DISPLAY + "\nproblems: " + kinds + "\nplayer: " + note.replace('\n', ' ') + "\nfound in the log: " + counts + "free space: " + mb(new StatFs(files.getPath()).getAvailableBytes()) + "\n");
+                repRead(repLog(false), 6 << 20, o); repRead(repLog(true), 3 << 20, o); java.io.ByteArrayOutputStream z = new java.io.ByteArrayOutputStream(); try (java.util.zip.GZIPOutputStream g = new java.util.zip.GZIPOutputStream(z)) { g.write(o.toString().getBytes("UTF-8")); }
+                org.json.JSONObject j = new org.json.JSONObject(); j.put("app", "mpn"); j.put("version", ver); j.put("headset", Build.MODEL); j.put("kinds", kinds.toString()); j.put("note", note); j.put("found", counts.split("\n")[0]); j.put("log", android.util.Base64.encodeToString(z.toByteArray(), android.util.Base64.NO_WRAP)); byte[] d = j.toString().getBytes("UTF-8");
+                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setRequestMethod("POST"); c.setDoOutput(true); c.setInstanceFollowRedirects(false); c.setRequestProperty("User-Agent", "MPN-Launcher"); c.setRequestProperty("Content-Type", "application/json"); c.setFixedLengthStreamingMode(d.length); try (OutputStream w = c.getOutputStream()) { w.write(d); }
+                int code = c.getResponseCode(); if (code == 302 || code == 303) { String l = c.getHeaderField("Location"); Uri q = Uri.parse(l == null ? "" : l); if (!"https".equals(q.getScheme()) || !"script.googleusercontent.com".equals(q.getHost())) throw new java.io.IOException("answer from elsewhere"); c.disconnect(); c = (java.net.HttpURLConnection) new java.net.URL(l).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); code = c.getResponseCode(); }   // Google answers on its second address
+                if (code != 200) bad = "the service answered " + code; else { java.io.ByteArrayOutputStream r = new java.io.ByteArrayOutputStream(); byte[] b = new byte[2048]; int n; try (InputStream in = c.getInputStream()) { while ((n = in.read(b)) > 0 && r.size() < 8192) r.write(b, 0, n); } org.json.JSONObject a = new org.json.JSONObject(r.toString("UTF-8")); if (a.optBoolean("ok")) id = updText(a.opt("id"), 24); else bad = updText(a.opt("error"), 80); }
+                log("MPVR_REPORT_1179: " + (bad.isEmpty() ? "sent, " + (d.length >> 10) + " KB, number " + id : "not sent: " + bad));
+            } catch (Exception e) { bad = "no connection (" + e.getClass().getSimpleName() + ")"; log("MPVR_REPORT_1179: not sent: " + e); } finally { if (c != null) c.disconnect(); }
+            final String fb = bad, fi = id; ui.post(() -> { repBusy = false; if (fb.isEmpty()) { repDone(); repView = false; repNote = ""; java.util.Arrays.fill(repTick, false); repState = "The report was sent, thank you. Its number: " + fi; } else repState = "The report was not sent: " + fb + ". Try again."; repBar(); render(); });
+        }, "report-send").start();
+    }
     // ---------- layout ----------
     TextView text(String s, float sp, int color, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(color); if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 6, 0, 6); return t; }
     Button button(String s, int color) { Button b = new Button(this); b.setText(s); b.setTextSize(17); b.setSingleLine(true); b.setMinWidth(0); b.setMinimumWidth(0); b.setAllCaps(true);   /* MPVR_LAUNCHER_READ_DEV1492: one line */ b.setTextColor(Color.WHITE); GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(14); b.setBackground(g); b.setPadding(24, 16, 24, 16); return b; }
@@ -269,6 +332,7 @@ public class LauncherActivity extends Activity {
         files = getExternalFilesDir(null); root = new File(files, "maxpayne"); obbDir = getObbDir(); loc = new File(root, "localization");
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(48, 36, 48, 36); page.setBackgroundColor(Color.rgb(18, 19, 23));
         updBox = new LinearLayout(this); updBox.setOrientation(LinearLayout.HORIZONTAL); updBox.setGravity(Gravity.CENTER_VERTICAL); updBox.setPadding(24, 10, 10, 10); page.addView(updBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); updBar("", 0);   /* MPVR_UPDATE_BAR_1172 */
+        repBox = new LinearLayout(this); repBox.setOrientation(LinearLayout.HORIZONTAL); repBox.setGravity(Gravity.CENTER_VERTICAL); repBox.setPadding(24, 6, 10, 6); LinearLayout.LayoutParams rq = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); rq.setMargins(0, 10, 0, 0); page.addView(repBox, rq); if (UPDATE_URL.isEmpty()) repBox.setVisibility(View.GONE); repBar();   /* MPVR_REPORT_1179 */
         head = text("MAX PAYNE VR  -  SETUP", 30, Color.rgb(235, 230, 220), true); page.addView(head);
         TextView sub = text("Your own copy of Max Payne Mobile 1.7 (64-bit) and, if you like, a PC language pack. Nothing of the game or of a language comes with this app.", 16, Color.rgb(160, 160, 165), false); page.addView(sub);
         status = text("", 20, Color.rgb(235, 230, 220), true); page.addView(status);
@@ -278,12 +342,12 @@ public class LauncherActivity extends Activity {
         Button pick = button("Choose files...", Color.rgb(60, 62, 70)); pick.setOnClickListener(v -> pickFiles());
         access = button("Allow access to Download", Color.rgb(60, 62, 70)); access.setOnClickListener(v -> askAccess());
         Button rescan = button("Search again", Color.rgb(60, 62, 70)); rescan.setOnClickListener(v -> scan());
-        modsBtn = button("Mods", Color.rgb(40, 70, 130)); modsBtn.setOnClickListener(v -> { modsView = !modsView; guideView = false; render(); });   /* MPVR_LAUNCHER_MODS_TAB_DEV1493 */
+        modsBtn = button("Mods", Color.rgb(40, 70, 130)); modsBtn.setOnClickListener(v -> { modsView = !modsView; guideView = false; repView = false; repBar(); render(); });   /* MPVR_LAUNCHER_MODS_TAB_DEV1493 */
         play = button("PLAY", Color.rgb(30, 120, 50)); play.setOnClickListener(v -> startGame());
         stop = button("Stay here", Color.rgb(60, 62, 70)); stop.setOnClickListener(v -> cancelCountdown()); stop.setVisibility(View.GONE);
         LinearLayout row2 = new LinearLayout(this); row2.setOrientation(LinearLayout.HORIZONTAL);   /* MPVR_LAUNCHER_READ_DEV1492: two rows, every button on one line */
         row.addView(play, lw(1f)); row.addView(stop, lw(1f)); row.addView(go, lw(1f));
-        row2.addView(pick, lw(1f)); row2.addView(rescan, lw(1f)); row2.addView(modsBtn, lw(1f)); guideBtn = button("Get 1.7", Color.rgb(40, 70, 130)); guideBtn.setOnClickListener(v -> { guideView = !guideView; modsView = false; render(); }); row2.addView(guideBtn, lw(1f));   /* MPVR_LAUNCHER_GUIDE_1135 */ if (needsAccess()) row2.addView(access, lw(1.4f));
+        row2.addView(pick, lw(1f)); row2.addView(rescan, lw(1f)); row2.addView(modsBtn, lw(1f)); guideBtn = button("Get 1.7", Color.rgb(40, 70, 130)); guideBtn.setOnClickListener(v -> { guideView = !guideView; modsView = false; repView = false; repBar(); render(); }); row2.addView(guideBtn, lw(1f));   /* MPVR_LAUNCHER_GUIDE_1135 */ if (needsAccess()) row2.addView(access, lw(1.4f));
         page.addView(row); page.addView(row2);
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE); page.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 28));
@@ -299,7 +363,7 @@ public class LauncherActivity extends Activity {
         try { head.setText("MAX PAYNE VR  -  SETUP   (" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName + ")"); } catch (Exception e) {}
         log("MPVR launcher: game folder " + root.getPath());
         log("OBB folder " + obbDir.getPath());
-        scan(); checkUpdate();
+        scan(); checkUpdate(); repScan();
     }
 
     @Override protected void onResume() { super.onResume(); if (updWait) { updWait = false; if (getPackageManager().canRequestPackageInstalls()) ui.postDelayed(this::updStart, 400); }   /* MPVR_UPDATE_SELF_1173 */ if (access != null && !needsAccess()) access.setVisibility(View.GONE); if (!busy && list != null && items.isEmpty()) scan(); }
@@ -449,6 +513,7 @@ public class LauncherActivity extends Activity {
         list.removeAllViews();
         if (modsBtn != null) modsBtn.setText(modsView ? "Setup" : "Mods");
         if (guideBtn != null) guideBtn.setText(guideView ? "Setup" : "Get 1.7");
+        if (repView) { renderReport(); buttons(); return; }   /* MPVR_REPORT_1179 */
         if (guideView) { renderGuide(); buttons(); return; }   /* MPVR_LAUNCHER_GUIDE_1135 */
         if (modsView) { renderMods(); buttons(); return; }   /* MPVR_LAUNCHER_MODS_TAB_DEV1493 */
         boolean inst = gameInstalled();
