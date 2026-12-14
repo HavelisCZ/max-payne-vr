@@ -331,7 +331,7 @@ static void maxcap_eye_begin1358(int eye); static void maxcap_eye_end1358();   /
 bool g_handWorldValid[2]={false,false};
 float g_handWorld[2][3], g_handWorldRot[2][9]; double g_handWorldT;   // MPVR_HAND_PICKUP_0910: the controllers in the game world (rows right, up, forward)
 float g_vrHeadWorld[3]; double g_vrHeadT;   // MPVR_VR_COVER_0900: the last VR eye placed in the game world (gun.cpp: cover)
-void maxbody_reapply1038(); float g_mbR1035[9], g_mbF1035[3], g_mbBase1037[3], g_mbCam1041[12], g_mbLatch1041[2][12], g_mbHandRoom1041[2][3]; double g_mbPlaced1035;   /* DEV1035: the camera's base rows, the head's forward in the room */
+void maxbody_reapply1038(); float g_mbR1035[9], g_mbF1035[3], g_mbBase1037[3], g_mbCam1041[12], g_mbLatch1041[2][12], g_mbHandRoom1041[2][3]; double g_mbPlaced1035; static bool g_eyeInMax1177, g_mbInMax1177;   /* MPVR_BODY_DOOR_1177: the view point is given in Max's room already */   /* DEV1035: the camera's base rows, the head's forward in the room */
 static void place_camera_for_eye(uint8_t* obj, const CamSave& base, const HostStereoEye& eye) {
     const float* R0 = &base.rot[0];
     const float* R1 = &base.rot[3];
@@ -349,7 +349,7 @@ static void place_camera_for_eye(uint8_t* obj, const CamSave& base, const HostSt
         v[2] = -v[2];  // OpenXR (z back) -> engine camera space (z forward)
         for (int k = 0; k < 3; k++) axes[i][k] = v[0] * R0[k] + v[1] * R1[k] + v[2] * R2[k];  // -> game world
     }
-    memcpy(g_mbR1035, base.rot, 36); memcpy(g_mbBase1037, base.pos, 12); memcpy(g_mbF1035, axes[2], 12); g_mbPlaced1035 = now_s();
+    memcpy(g_mbR1035, base.rot, 36); memcpy(g_mbBase1037, base.pos, 12); g_mbInMax1177 = g_eyeInMax1177; memcpy(g_mbF1035, axes[2], 12); g_mbPlaced1035 = now_s();
     float rig[3] = {(rel[0] + g_leanCorr[0]) * g_worldScale, (rel[1] + g_leanCorr[1]) * g_worldScale, (-rel[2] + g_leanCorr[2]) * g_worldScale};
     float pos[3];
     for (int k = 0; k < 3; k++) pos[k] = base.pos[k] + rig[0] * R0[k] + rig[1] * R1[k] + rig[2] * R2[k];
@@ -2652,6 +2652,7 @@ static uintptr_t hk_gm_render(void* self) {
     const float* camR2 = (const float*)(lrc + 0x70);
     dodge_poll(player);   // MPVR_DODGE_09539: before the body heading and the eye
     // positions are room-relative: bring Max into the camera's room (and keep the way back for the aim ray)
+    g_eyeInMax1177 = false;
     g_roomOk = player && room_transform(lrc, player, 1, g_toCam) && room_transform(lrc, player, 0, g_toPlayer);
 
     vr_scope::refresh(player);
@@ -2825,7 +2826,8 @@ static uintptr_t hk_gm_render(void* self) {
         maxRoom = holdOn ? nullptr : pr;   // held: no per-eye room search from the moved player
         if (pr && pr != origRoom) {
             float eyeP[3];
-            if (holdOn ? (memcpy(eyeP, holdEye, 12), true) : player_eye_position(eyeP)) { memcpy(base.pos, eyeP, 12); *(const void**)(lrc + 0x88) = pr; movedRoom = true; }
+            if (holdOn ? (memcpy(eyeP, holdEye, 12), true) : player_eye_position(eyeP)) { memcpy(base.pos, eyeP, 12); *(const void**)(lrc + 0x88) = pr; movedRoom = true; g_eyeInMax1177 = !holdOn; }
+            static double l1177; const double t1177 = now_s(); if (g_eyeInMax1177 && t1177 - l1177 > 2.0) { l1177 = t1177; LOG("MPVR_BODY_DOOR_1177: the game's camera is still in another room (%.1f %.1f %.1f away): the body stays with the head", g_toCam[9], g_toCam[10], g_toCam[11]); }
         }
     }
 
@@ -3092,7 +3094,7 @@ void maxbody_points1041(int s, const float* xr, float* b, float* c) {
     const float d[3] = {xr[0] - g_refPos[0], xr[1] - g_refPos[1], xr[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale};
     auto toEye = [&](const float* w, float* o) { const float v[3] = {w[0] - cam[9], w[1] - cam[10], w[2] - cam[11]}; const float sc = g_worldScale > 1e-4f ? 1.f / g_worldScale : 1.f; o[0] = (v[0] * cam[0] + v[1] * cam[1] + v[2] * cam[2]) * sc; o[1] = (v[0] * cam[3] + v[1] * cam[4] + v[2] * cam[5]) * sc; o[2] = -(v[0] * cam[6] + v[1] * cam[7] + v[2] * cam[8]) * sc; };
     float w[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; toEye(w, b);
-    float u[3]; if (g_roomOk) apply_m43(g_toCam, g_mbHandRoom1041[s], u); else memcpy(u, g_mbHandRoom1041[s], 12); toEye(u, c);
+    float u[3]; if (g_roomOk && !g_mbInMax1177) apply_m43(g_toCam, g_mbHandRoom1041[s], u); else memcpy(u, g_mbHandRoom1041[s], 12); toEye(u, c);
 }
 static float fit1361(float hNow, float hMax, double tn, float* ref, double* tp) {   /* MPVR_MAXBODY_FIT_DEV1361: standing eye-to-floor reference: up fast, down slowly, a crouch (below 85 %) ignored */
     const float dt = *tp > 0.0 ? fminf(0.2f, (float)(tn - *tp)) : 0.f; *tp = tn; if (hMax < 0.5f || hNow < 0.3f || hNow > 3.f) return *ref > 0.f ? *ref / hMax : 1.f;
@@ -3148,7 +3150,7 @@ static void maxbody_apply1035(void* s) {
     walkrec1510(X, Rb, Ub, Fb, (const float*)(pl + 0x34 + 0x7c), r, tn);   /* MPVR_MAXWALK_DEV1510 */
     /* DEV1037: the camera's own formula */
     static float maxLast[3], maxBase[3]; static double placedSeen; const float* mpn = (const float*)(pl + 0x34 + 0x7c); if (placedSeen != g_mbPlaced1035) { placedSeen = g_mbPlaced1035; memcpy(maxBase, first ? mpn : maxLast, 12); } memcpy(maxLast, mpn, 12);
-    auto skinOf = [&](const float* p, float* o) { const float d[3] = {p[0] - g_refPos[0], p[1] - g_refPos[1], p[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale}; float w[3], u[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; if (g_roomOk) apply_m43(g_toPlayer, w, u); else memcpy(u, w, 12); for (int k = 0; k < 3; k++) o[k] = u[0] * inv[k] + u[1] * inv[3 + k] + u[2] * inv[6 + k] + ip[k]; };
+    auto skinOf = [&](const float* p, float* o) { const float d[3] = {p[0] - g_refPos[0], p[1] - g_refPos[1], p[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale}; float w[3], u[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; if (g_roomOk && !g_mbInMax1177) apply_m43(g_toPlayer, w, u); else memcpy(u, w, 12); for (int k = 0; k < 3; k++) o[k] = u[0] * inv[k] + u[1] * inv[3 + k] + u[2] * inv[6 + k] + ip[k]; };
     /* the heading: the head's, 25 degrees of slack */
     { static unsigned hf; const bool once = hf != g_gmFrame; hf = g_gmFrame; const float fr = mb_dot(g_mbF1035, r), fz = mb_dot(g_mbF1035, r + 6); if (once && fr * fr + fz * fz > 0.04f) { const float want = atan2f(fr, fz); float df = want - psi; while (df > 3.14159f) df -= 6.28318f; while (df < -3.14159f) df += 6.28318f; if (first) psi = want; else { const float sl = 0.436f; const float go = df > sl ? df - sl : df < -sl ? df + sl : 0.f; psi += go * (1.f - expf(-0.0139f / 0.12f)); } } }
     const float* c = g_mbCal; const float th = psi + c[3] * 0.0174533f, cs = cosf(th), sn = sinf(th), sz0 = c[4] * 0.01f, cp = cosf(psi), sp = sinf(psi);
@@ -3157,7 +3159,8 @@ static void maxbody_apply1035(void* s) {
     float HU1537[3], HF1537[3]; { auto qrot1537 = [](const float* q, const float* v, float* o) { const float x = q[0], y = q[1], z = q[2], w = q[3]; const float t[3] = {2.f * (y * v[2] - z * v[1]), 2.f * (z * v[0] - x * v[2]), 2.f * (x * v[1] - y * v[0])}; o[0] = v[0] + w * t[0] + (y * t[2] - z * t[1]); o[1] = v[1] + w * t[1] + (z * t[0] - x * t[2]); o[2] = v[2] + w * t[2] + (x * t[1] - y * t[0]); }; const float u0[3] = {0.f, 1.f, 0.f}, f0[3] = {0.f, 0.f, -1.f}; float ut[3], ft[3]; qrot1537(sf.eye[0].quat, u0, ut); qrot1537(sf.eye[0].quat, f0, ft); vec(ut, HU1537); vec(ft, HF1537); mb_norm(HU1537); mb_norm(HF1537);
         static double tl1537; if (tn - tl1537 > 5.0) { tl1537 = tn; LOG("MPVR_HEAD_PIVOT_DEV1537: game: the neck under the head's pivot (head up %.2f %.2f %.2f, body up %.2f %.2f %.2f, look %.0f deg down)", HU1537[0], HU1537[1], HU1537[2], Ub[0], Ub[1], Ub[2], -asinf(fmaxf(-1.f, fminf(1.f, mb_dot(HF1537, Ub)))) * 57.3f); } }   /* MPVR_HEAD_PIVOT_DEV1537 */
     float P1541[3]; { const float hu = g_headUp + g_eyeTweak; for (int k = 0; k < 3; k++) P1541[k] = hu * HU1537[k] + g_headFwd * HF1537[k]; const float pu = mb_dot(P1541, Ub); for (int k = 0; k < 3; k++) P1541[k] += (hu - pu) * Ub[k]; }   /* MPVR_HEAD_PIVOT_DEV1541: the head moves the neck sideways / forward only, the height as calibrated */
-    float eyeS[3]; skinOf(mid, eyeS); float off[3]; for (int k = 0; k < 3; k++) off[k] = eyeS[k] - P1541[k] - NL[k] + 0.01f * (c[0] * Rt[k] + c[1] * Ub[k] + (c[2] - 14.f) * Fh[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: 14 cm behind as before, along the head: centred left/right */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head (was 14 cm behind, along the body) */
+    float eyeS[3]; skinOf(mid, eyeS);
+    { float e2 = 0.f; for (int k = 0; k < 3; k++) { const float e = eyeS[k] - NL[k]; e2 += e * e; } static double l1177; if (e2 > 2.25f * g_worldScale * g_worldScale && tn - l1177 > 1.0) { l1177 = tn; LOG("MPVR_BODY_DOOR_1177: WRONG PLACE: the head is %.1f m from Max's own neck (view in Max's room %d, rooms connected %d)", sqrtf(e2) / g_worldScale, (int)g_mbInMax1177, (int)g_roomOk); } } float off[3]; for (int k = 0; k < 3; k++) off[k] = eyeS[k] - P1541[k] - NL[k] + 0.01f * (c[0] * Rt[k] + c[1] * Ub[k] + (c[2] - 14.f) * Fh[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: 14 cm behind as before, along the head: centred left/right */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head (was 14 cm behind, along the body) */
     const float sz = sz0;   /* MPVR_MAXBODY_ORIG_DEV1363: his size as before (BODY SIZE), no height fit */
     { static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_MAXBODY_ORIG_DEV1363: game: original body (size %.2f, 14 cm behind along the head %.2f %.2f %.2f), original arms, FPS palms on his wrists", sz, Fh[0], Fh[1], Fh[2]); } }
     auto place = [&](float* m) { for (int q = 0; q < 3; q++) { mb_turn(Ub, cs, sn, m + q * 3); for (int k = 0; k < 3; k++) m[q * 3 + k] *= sz; } float d[3] = {m[9] - NL[0], m[10] - NL[1], m[11] - NL[2]}; mb_turn(Ub, cs, sn, d); for (int k = 0; k < 3; k++) m[9 + k] = NL[k] + d[k] * sz + off[k]; };
