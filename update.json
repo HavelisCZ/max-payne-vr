@@ -1,10 +1,10 @@
 {
-  "versionCode": 1180,
+  "versionCode": 1181,
   "versionName": "1.0.5",
   "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.5",
   "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_HaveliSkywalker_1.0.5.apk",
   "size": 1003825978,
-  "sha256": "f63fec3d3cf2507d3b5af1b803ce03e7199ce976758eb7acd8e787d6f5df5c7a",
+  "sha256": "5bf328fc071212fbcc0261bd1fea69400108543c92de0aa43e77e6813b206474",
   "news": [
     "After an update MP:N opens again by itself (allow it once when asked)",
     "REPORT A PROBLEM in the setup window: tick what went wrong and send the log to the author",
@@ -15,10 +15,10 @@
   ],
   "patches": [
     {
-      "from": 1179,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1179_to_1180.mpnd",
-      "size": 127928,
-      "sha256": "6fb237b6f90978344adc6a5a322a88909961eab9793241d874a5eaf0b8275791"
+      "from": 1180,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1180_to_1181.mpnd",
+      "size": 81252,
+      "sha256": "8769e1d3ced8a037a41321b44ca748a9bc7a98d125cee94d9059a87f9740ecf2"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

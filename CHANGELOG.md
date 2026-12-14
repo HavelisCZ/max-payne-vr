@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.5 (build 1180)
+## 1.0.5 (build 1181)
 
 - After an update MP:N opens again by itself (allow it once when asked)
 - REPORT A PROBLEM in the setup window: tick what went wrong and send the log to the author
