@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work in MP:N
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: MP:N version, placeholder: "1.0.4 (build 1170)"}
+    validations: {required: true}
+  - type: dropdown
+    id: headset
+    attributes: {label: Headset, options: [Quest 3, Quest 3S, Quest 2, Quest Pro, Other]}
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "What you did, what happened and what you expected. Please do not post game files."}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Log, description: "Attach Download/MaxPayneVR_log.txt from the headset."}

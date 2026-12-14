@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MPVR_LAUNCHER_DEV1442: = the 10.441 manifest + the setup window (com.mpvr.LauncherActivity, own process) as the app's launcher entry, + all files access (to read the player's files in Download). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.MPQ.HaveliSkywalker.dev" android:installLocation="auto">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="32" />
+    <uses-feature android:glEsVersion="0x00030001" android:required="true" />
+    <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" />
+    <uses-feature android:name="oculus.software.handtracking" android:required="false" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <queries>
+        <package android:name="com.MPQ.HaveliSkywalker" />
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
+    </queries>
+    <application android:label="MPVR MISSION SANDBOX" android:hasCode="true" android:allowBackup="false" android:requestLegacyExternalStorage="true">
+        <meta-data android:name="com.oculus.supportedDevices" android:value="all" />
+        <activity android:name="com.mpvr.LauncherActivity" android:exported="true" android:process=":launcher" android:label="MAX PAYNE VR SETUP"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:screenOrientation="landscape" android:excludeFromRecents="false">
+            <layout android:defaultWidth="1280dp" android:defaultHeight="768dp" android:gravity="center" />   <!-- MPVR_LAUNCHER_SIZE_DEV1493: the window size the player chose -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="com.mpvr.MissionSandboxActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape"
+            android:resizeableActivity="false" android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode">
+            <meta-data android:name="android.app.lib_name" android:value="mpvr_host" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="com.oculus.intent.category.VR" />
+            </intent-filter>
+        </activity>
+        <activity-alias android:name="android.app.NativeActivity" android:targetActivity="com.mpvr.MissionSandboxActivity" android:exported="true">
+            <meta-data android:name="android.app.lib_name" android:value="mpvr_host" />
+        </activity-alias>
+    </application>
+</manifest>

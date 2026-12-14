@@ -1,0 +1,96 @@
+# MP:N – HaveliSkywalker Edition
+
+![MP:N](images/banner.jpg)
+
+**MP:N** is a free, unofficial, fan-made VR mod for Meta Quest. It lets you play **your own copy** of *Max Payne Mobile* in full VR, with your hands, real reloading and room-scale movement.
+
+This repository holds the source code, the downloads ([Releases](../../releases)), the changelog, the credits and the licences. The launcher can read [`update.json`](update.json) from here to tell players when a new version is out.
+
+[Česky](#česky)
+
+## Features
+
+- Full 6DoF first-person VR: you aim with your hands and see your own arms or Max's body
+- Manual reloading: magazines, slides, pumps, shells and revolver cylinders
+- Holsters on your body, two-handed aiming, a weapon in each hand, throwing
+- Max's house as the menu: weapon rack, workbench, settings board and calibration of every grip
+- Cutscenes in VR, bullet time, left-handed play, comfort options
+- Language packs: the launcher converts PC localisations you download yourself
+
+## What you need
+
+- A Meta Quest headset that can install apps from SideQuest
+- Your own, legally obtained copy of **Max Payne Mobile 1.7 (64-bit, Android)**: [how to install and back it up](INSTALL_MAX_PAYNE_1.7.md)
+
+**No game files are included.** The app contains no models, sounds, textures or code of the original game. Without your own copy it will not start the game.
+
+## Installation
+
+1. Download the APK from [Releases](../../releases) and install it with SideQuest.
+2. Copy your own game files (APK and OBB) to the headset's `Download` folder. Step by step: [INSTALL_MAX_PAYNE_1.7.md](INSTALL_MAX_PAYNE_1.7.md).
+3. Start MP:N. The setup window finds the files, then select **Install selected** and **PLAY**.
+
+## Updates
+
+From the first version with the update check switched on, the setup window shows **NEW VERSION** with an **UPDATE** button that opens the download page. Until then, watch [Releases](../../releases). Install the new version over the old one. Your saves and settings stay in place.
+
+See the [changelog](CHANGELOG.md).
+
+## Privacy
+
+The update check is being introduced; version 1.0.4 (1170) and older make no such request. Once it is on, opening the setup window downloads one small text file (`update.json`) from GitHub. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+
+## Reporting a problem
+
+Open an [issue](../../issues) and write:
+
+- your headset and the version of MP:N shown in the setup window
+- what you did, what happened and what you expected
+- the log from your headset: `Download/MaxPayneVR_log.txt`
+
+Please do not post game files or links to them.
+
+## Source code
+
+| Folder | Contents |
+| --- | --- |
+| `core/` | OpenXR host, hooks, audio, options panel, first-run setup |
+| `games/maxpayne/` | Everything specific to Max Payne: stereo rendering, hands, weapons, reloading, holsters, house, menus |
+| `launcher/` | The Android setup window (Java) and its manifest |
+| `toolchain/` | Script that fetches the Android NDK and the OpenXR loader (macOS) |
+
+**What is not here.** Some parts are private or still in development. They are replaced by small stand-ins so the native library compiles without them: the enemy ragdoll and hit reactions, object physics and throwing, the character and level editors, the in-headset editor window and the PC editor link. With this source, enemies use the game's own death animations, a released object goes straight to the surface below and a thrown weapon returns to its holster. The packaged 3D models, textures and sounds, the signing key and the packaging scripts are not published either, so this source does not produce the release APK by itself. The released APK contains the complete version.
+
+Building the native library (Android NDK r28, CMake 3.22, Ninja, and the [Khronos OpenXR loader 1.1.63](https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.1.63/) AAR unpacked into `toolchain/openxr`):
+
+```sh
+cmake -S games/maxpayne -B build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_CXX_FLAGS="-DMPVR_DEV_PACKAGE=1 -DMPVR_RELEASE=1" \
+  -DTOOLCHAIN="$PWD/toolchain"
+cmake --build build
+```
+
+## Credits and licences
+
+- The source code is under the [MIT License](LICENSE). Assets by other authors keep their own licences
+- Based on the original **mpvr** project by Gandork vonWowerstein, MIT License: [licence text](licenses/MPVR_LICENSE.txt), [gitlab.com/gandork/mpvr](https://gitlab.com/gandork/mpvr)
+- All authors of models, sounds and effects: [CREDITS.txt](CREDITS.txt)
+
+MP:N is free and must stay free. Some of the assets are licensed for non-commercial use only. Please do not sell it.
+
+## Disclaimer
+
+MP:N is not affiliated with, endorsed by or sponsored by Rockstar Games, Take-Two Interactive, Remedy Entertainment or Meta. *Max Payne* is a trademark of its respective owner and is mentioned only to say which game the mod works with. All rights to the original game belong to their owners.
+
+## Česky
+
+**MP:N** je neoficiální fanouškovský VR mod pro Meta Quest, zdarma. Spustí **vaši vlastní kopii** hry *Max Payne Mobile 1.7* (64-bit) ve VR: vlastní ruce, ruční přebíjení, pouzdra na těle a dům Maxe Paynea jako menu.
+
+1. Stáhněte APK ze stránky [Releases](../../releases) a nainstalujte ho přes SideQuest.
+2. Zkopírujte APK a OBB své vlastní hry do složky `Download` v headsetu ([návod anglicky](INSTALL_MAX_PAYNE_1.7.md)).
+3. Spusťte MP:N, zvolte **Install selected** a pak **PLAY**.
+
+Nová verze se instaluje přes starou, uložené pozice a nastavení zůstanou. Chybu nahlaste přes [Issues](../../issues) a přiložte `Download/MaxPayneVR_log.txt` z headsetu. Herní soubory nejsou součástí a prosíme, nesdílejte je.

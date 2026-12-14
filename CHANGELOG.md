@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.4 (build 1170)
+
+- The pump shotgun can be racked right after a cutscene, even if your other hand never let go of it
+- The pump shotgun shoots along its barrel
+- The house runs without MSAA, which is lighter on the Quest 3S; the game itself keeps its setting
+- The headset's display rate is checked and asked for again if it stays wrong
+- The wrist HUD is attached to the visible sleeve and can be moved only in the menu
+- WEAPON PULL: weapons and magazines fly to your hand
+- WEAPON GRIP: hold the grip, or press once to take and once to let go
+
+## 1.0
+
+- First public release

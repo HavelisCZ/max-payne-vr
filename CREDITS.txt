@@ -1,0 +1,132 @@
+Max Payne VR (mpvr) - third-party assets in this APK and their authors
+Every asset listed here is used with its author's permission or under its free licence (CC BY 4.0 where the author asks for attribution).
+Nothing of the original game (Max Payne / Max Payne Mobile, Remedy Entertainment, Rockstar Games) is shipped: what comes from the game
+(its weapons, sounds, textures) is made on the device from the player's own copy of the game.
+
+UnRAR 7.3.2 source (launcher: unpacking .rar language packs, extraction only)
+  Author: Alexander Roshal (RARLAB), https://www.rarlab.com/rar_add.htm
+  License: the UnRAR license (freeware; may be used for extracting RAR archives only, not to re-create the RAR algorithm):
+
+  ******    *****   ******   UnRAR - free utility for RAR archives
+   **   **  **   **  **   **  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   ******   *******  ******    License for use and distribution of
+   **   **  **   **  **   **   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   **   **  **   **  **   **         FREE portable version
+                                     ~~~~~~~~~~~~~~~~~~~~~
+  
+        The source code of UnRAR utility is freeware. This means:
+  
+     1. All copyrights to RAR and the utility UnRAR are exclusively
+        owned by the author - Alexander Roshal.
+  
+     2. UnRAR source code may be used in any software to handle
+        RAR archives without limitations free of charge, but cannot be
+        used to develop RAR (WinRAR) compatible archiver and to
+        re-create RAR compression algorithm, which is proprietary.
+        Distribution of modified UnRAR source code in separate form
+        or as a part of other software is permitted, provided that
+        full text of this paragraph, starting from "UnRAR source code"
+        words, is included in license, or in documentation if license
+        is not available, and in source code comments of resulting package.
+  
+     3. The UnRAR utility may be freely distributed. It is allowed
+        to distribute UnRAR inside of other software packages.
+  
+     4. THE RAR ARCHIVER AND THE UnRAR UTILITY ARE DISTRIBUTED "AS IS".
+        NO WARRANTY OF ANY KIND IS EXPRESSED OR IMPLIED.  YOU USE AT 
+        YOUR OWN RISK. THE AUTHOR WILL NOT BE LIABLE FOR DATA LOSS, 
+        DAMAGES, LOSS OF PROFITS OR ANY OTHER KIND OF LOSS WHILE USING
+        OR MISUSING THIS SOFTWARE.
+  
+     5. Installing and using the UnRAR utility signifies acceptance of
+        these terms and conditions of the license.
+  
+     6. If you don't agree with terms of the license you must remove
+        UnRAR files from your storage devices and cease to use the
+        utility.
+  
+        Thank you for your interest in RAR and UnRAR.
+  
+  
+                                              Alexander L. Roshal
+
+SPECIAL THANKS
+Original Max Payne VR project (mpvr) : Gandork vonWowerstein (gitlab.com/gandork) - without it this project would never have existed
+Max Payne House : Neo_minigan (sketchfab)
+
+            THANKS            
+
+Shotgun Mossberg - Servaretur (sketchfab)
+FPS ARMS - BAMEN (sketchlab)
+Grenade-launcher M79 - balaganila (sketchfab)
+Uzi - Gintoki1234 (sketchlab)
+Molotov Cocktail - Shaggy6736 (sketchfab)
+Russian F1 grenade - Oak12384 (sketchfab)
+Trash Can - AmongModels
+Molotov Cocktail animated - LiliumLetifer (sketchfab)
+lighter - AlbisLunar
+Bottle glass liquid shake handle - ValentinPetiteau (freesound.org)
+Lumoize - Ammo Box
+SNIPER - BURNER (sketchfab)
+put_item sound -  j1987 (Freesound)
+Holster Pistol - nioczkus
+Sound: holster pistol - Pixabay (pixabay.com/sound-effects/film-special-effects-holster-pistol-7132/), Pixabay Content License
+Sound: pistol draw / unholster - Pixabay (pixabay.com/sound-effects/film-special-effects-pistol-draw-unholster-80799/), Pixabay Content License
+FPS M4 - BarcodeGames (sketchfab)
+Beretta M9 - emran.bayati
+weapons attachments - Made by Rotten Design
+Revolver .357 Magnum : -Arthur-
+mosin nagant - Arthur Nicaise (sketchfab)
+Table and Chairs by Graham - Modified and converted by AiZity.
+Animated fire - Yannick Deharo (sketchfab)
+AKM Assault Rifle | Game Ready Model - kennethtzh - CC BY 4.0 - sketchfab.com/3d-models/8b6ce77441f8446786e0680d61d327db
+Sony Discman D-181 - yanix - CC BY 4.0 - sketchfab.com/3d-models/aa7c1ad9b6de4a44857b3f2d1ff35d30 (brand marks removed)
+Desert Eagle - ELIZION - CC BY 4.0 - sketchfab.com/3d-models/cabde59f5cf24effaf80536e35d04e95
+M1014 - Automatic Shotgun (the Jackhammer) - ElliotGriffiths24 - CC BY 4.0 - sketchfab.com/3d-models/393e3f029d434cc68c12f86e66d0824a
+
+LICENCES (checked on sketchfab.com, 10. 12. 2026)
+MAX PAYNE house map REMAKE - neominigan - CC BY 4.0 - sketchfab.com/3d-models/79e3a51e8ef04c40906b86edb6f9d161
+Shotgun Mossberg 590A1 - Servaretur - CC BY 4.0 - sketchfab.com/3d-models/afede3b8476f46cc8542a9457778f7aa
+FREE [FPS Arms] GameReady - RIGGED - bamenwo05 - CC BY 4.0
+Grenade-launcher M79 - balaganila - CC BY 4.0 - sketchfab.com/3d-models/ea54d16860c14dffaede1e50a4f19a36
+UZI - Gintoki1234 - CC BY 4.0 - sketchfab.com/3d-models/6d997976cf5845b48c6e8b7495b3551b
+Molotov Cocktail - LiliumLetifer - CC BY 4.0 - sketchfab.com/3d-models/e57a0fd669974a3dab7d3919bda9032c
+Trash Can with animations - amongmodels - CC BY 4.0
+Ammo Box - lumoize - CC BY 4.0 - sketchfab.com/3d-models/b5a5d71e477e430ab32002b4e6610a64
+Beretta M9 - emran.bayati - CC BY 4.0 - sketchfab.com/3d-models/d1200d9aa28f466484f7d3fdd7724e76
+Free weapon accessories - RottenDesign3D - CC BY 4.0
+Low Poly Revolver .357 magnum - .arthur - CC BY 4.0
+Mosin Nagant M91/30 - Arthur Nicaise - CC BY-NC 4.0 (non-commercial: mpvr is free) - sketchfab.com/3d-models/6581c829b4b44666948b0637dac69e01
+Table and Chairs - Graham.Jolliffe - CC BY 4.0 - sketchfab.com/3d-models/3d89401bfcdc482c990d2b9536dc3c6d
+Animated fire - Yannick Deharo - CC BY 4.0 - sketchfab.com/3d-models/ebb16a3df22247dd990a04585de64741
+Molotov Cocktail - cjsavage56 (credited as Shaggy6736) - CC BY 4.0 (the hand-held Molotov; 6 976 triangles, textures packed into one atlas) - sketchfab.com/3d-models/ed00b521c7cb48ec930e42d9adf5ff17
+Russian F1 grenade (GAME READY) - Oak12384 - CC BY 4.0 - sketchfab.com/3d-models/7f43e31f5f764738b79c5e8757ef153e (the hand grenade; real size, textures packed into one atlas)
+SNIPER FPS ANIMATION - Alexander_Ovelar (credited as BURNER) - CC BY 4.0 - sketchfab.com/3d-models/f5174e499bff4d96b528c891b08c2015
+Holster Pistol (sound) - nioczkus (freesound.org) - CC0 1.0 - freesound.org/people/nioczkus/sounds/388819/
+Shotgun Shell Insert 05 and 07 (shell into a chamber, the last shell) - sfxmint.com - CC0 1.0 - sfxmint.com/sounds/shotgun-shell-insert
+Handgun Magazine Reload (Beretta / Desert Eagle magazine out, in, slide) - GFL7 (SFX Free) - CC0 1.0 - sfxfree.com/sound/fs-276959-handgun-magazine-reload
+Uzi submachine gun being reloaded while empty. Full sequence (Uzi magazine out, in, charging handle) - serøutōnin--deprivəd (freesound.org) - CC0 1.0 - freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/677160/
+Revolver Cocking (the revolver's hammer cocked) - ajoyce86 (freesound.org) - CC0 1.0 - freesound.org/people/ajoyce86/sounds/240698/
+Handgun Pistol Slide Manipulation (Beretta / Desert Eagle magazine out, in, slide back and forward) - jackthemurray (Freesound, via SFX Free) - CC0 1.0 - sfxfree.com/sound/fs-393734-handgun-pistol-slide-manipulation
+"Revolver Cylinder Click" by BudgetPixel AI (https://budgetpixel.com/sfx/revolver-cylinder-click-bc34776e) - CC BY 4.0 (the revolver's cylinder opened and shut; cut in two)
+"Shotgun Pump Rack" by BudgetPixel AI (https://budgetpixel.com/sfx/shotgun-pump-rack-ef05ed12) - CC BY 4.0 (the sawed-off / double-barrel shotguns broken open and shut; cut in two)
+M4 - FPS Weapon Animations Pack (v.1) - BarcodeGames - CC BY 4.0 - sketchfab.com/3d-models/662fc74dda2646cfb48fc610705768ef
+Stylish Lighter [+Animation] - AlbisLunar - free download on VRCMods (no licence stated; credited with thanks, removed on the author's request) - vrcmods.com/item?id=5183
+Subtitle font: DejaVu Sans - DejaVu fonts team (Bitstream Vera derivative) - free licence (Bitstream Vera / DejaVu licence) - dejavu-fonts.github.io
+Mode choice pictures: CLASSIC drawn from the Desert Eagle model above; NIGHTMARE made by the author of mpvr (his own picture).
+
+Other sounds (weapons, Molotov, grenade, lighter, painkillers, case, ammo, rain, thunder, intro): free sound effects downloaded under free licences
+(Pixabay Content License / Freesound), none from the game.
+
+Own models (made by the author of mpvr with Meshy): the Wildey pistol, the Desperado guitar case and the small shotgun in it,
+the drum shotgun and its drum magazine, the Anton shotgun, the flintlock pistol, the double-barrel shotgun, the dancer with his hair and beards,
+the brown manual pump shotgun (wooden stock and forend), the book (model and cover), the weapon racks, the workbench (table).
+
+Visual effects (fire, smoke, sparks, explosions, flames of the lighter and the Molotov, flashes, blood: the vfx_*.vfx sheets) - Brackeys VFX Bundle
+(Picster, Kenney, Thomas Iche, CodeManu) - CC0 1.0 (public domain).
+Painkillers bottle - "Pill bottle and blister pack" - Innerscene - CC0 1.0 (only the bottle used).
+Gun Cabinet (FREE) - Brandon Westlake (dr.badass2142) - Sketchfab Free Standard licence (used inside the app only, the model file is not redistributed) - sketchfab.com/3d-models/27dd41060e8b4c9dae8590b0f47cf855
+
+stb_image - Sean Barrett (public domain / MIT)
+
+Controls posters in the house (two pictures, the figure and the city drawn) - Gamega, signed in the pictures; texts and layout added by the author of mpvr.

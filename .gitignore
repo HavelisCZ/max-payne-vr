@@ -1,0 +1,10 @@
+build/
+toolchain/*
+!toolchain/fetch.sh
+*.apk
+*.obb
+*.so
+*.keystore
+*.jks
+*.bak*
+.DS_Store

@@ -1,0 +1,19 @@
+// Stand-in: this module is still in development and is not part of the public source. The entry points do nothing, so the rest builds and runs.
+float g_ragdoll1599 = 0.f; float g_ragTune1601[6] = {100.f, 100.f, 100.f, 100.f, 100.f, 0.f};
+bool rag1611_noshoot(const void*) { return false; }
+void rag1611_install() {}
+float rag1621_near(const void*, const float*) { return 0.f; }
+bool rag1616_gun(const void*, const void*, float*, float*) { return false; }
+void rag1599_seen(const void*) {}
+void rag1601_placed(const void*, void*) {}
+int rag1601_replay() { return 0; }
+void rag1599_skin(void*) {}
+void rag1607_pre(void*) {}
+void rag1607_moved(const void*) {}
+void rag1612_shot(const void*, const void*, const void*, const void*, const void*, bool) {}
+void rag1612_done() {}
+int rag1613_aim(const void*, const void*, const void*, const void*, const void*, float*, float*, float*) { return 0; }
+float rag1612_damage(const void*, float f) { return f; }
+void rag1599_kill(const void*) {}
+void rag1599_tick(const void*) {}
+void rag1599_reset() {}

@@ -1,0 +1,30 @@
+#pragma once
+struct MissionEntry{const char* id;const char* label;const char* path;int part;};
+static constexpr MissionEntry kMissions[]={
+{"part0_level1","Part I, Prologue","data/database/levels/part1/part0_level1.ldb",1},
+{"part1_level1","Part I, Chapter One","data/database/levels/part1/part1_level1.ldb",1},
+{"part1_level1b","Part I, Chapter Two","data/database/levels/part1/part1_level1b.ldb",1},
+{"part1_level2","Part I, Chapter Three","data/database/levels/part1/part1_level2.ldb",1},
+{"part1_level2b","Part I, Chapter Four","data/database/levels/part1/part1_level2b.ldb",1},
+{"part1_level3","Part I, Chapter Five","data/database/levels/part1/part1_level3.ldb",1},
+{"part1_level3b","Part I, Chapter Six","data/database/levels/part1/part1_level3b.ldb",1},
+{"part1_level4","Part I, Chapter Seven","data/database/levels/part1/part1_level4.ldb",1},
+{"part1_level5","Part I, Chapter Eight","data/database/levels/part1/part1_level5.ldb",1},
+{"part1_level6","Part I, Chapter Nine","data/database/levels/part1/part1_level6.ldb",1},
+{"part2_level0","Part II, Prologue","data/database/levels/part2/part2_level0.ldb",2},
+{"part2_level1","Part II, Chapter One","data/database/levels/part2/part2_level1.ldb",2},
+{"part2_level2","Part II, Chapter Two","data/database/levels/part2/part2_level2.ldb",2},
+{"part2_level2b","Part II, Chapter Three","data/database/levels/part2/part2_level2b.ldb",2},
+{"part2_level3","Part II, Chapter Four","data/database/levels/part2/part2_level3.ldb",2},
+{"part2_level4","Part II, Chapter Five","data/database/levels/part2/part2_level4.ldb",2},
+{"part3_level1","Part III, Prologue","data/database/levels/part3/part3_level1.ldb",3},
+{"part3_level2","Part III, Chapter One","data/database/levels/part3/part3_level2.ldb",3},
+{"part3_level2b","Part III, Chapter Two","data/database/levels/part3/part3_level2b.ldb",3},
+{"part3_level3","Part III, Chapter Three","data/database/levels/part3/part3_level3.ldb",3},
+{"part3_level4","Part III, Chapter Four","data/database/levels/part3/part3_level4.ldb",3},
+{"part3_level5","Part III, Chapter Five","data/database/levels/part3/part3_level5.ldb",3},
+{"part3_level5b","Part III, Chapter Six","data/database/levels/part3/part3_level5b.ldb",3},
+{"part3_level6","Part III, Chapter Seven","data/database/levels/part3/part3_level6.ldb",3},
+{"part3_level7","Part III, Chapter Eight","data/database/levels/part3/part3_level7.ldb",3},
+};
+static constexpr unsigned kMissionCount=sizeof(kMissions)/sizeof(kMissions[0]);
