@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.0.5 (build 1174)
+## 1.0.5 (build 1176)
 
 - The setup window shows your version in its first row and tells you when a new version is out
-- UPDATE downloads the new version inside the app, checks it and installs it; you confirm once
+- UPDATE downloads only what changed, right inside the app, and installs it; you confirm once
 - The app now has the permissions for the internet and for installing apps, used only for updates
 - The game itself is the same as in 1.0.4
 

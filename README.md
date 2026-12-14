@@ -32,7 +32,7 @@ This repository holds the source code, the downloads ([Releases](../../releases)
 
 ## Updates
 
-The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button: the app downloads the new version from [Releases](../../releases), checks it and hands it to the headset's installer. You confirm the installation once, then start MP:N again. The first time, the headset asks you to allow MP:N to install apps.
+The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button: the app downloads only the parts that changed from [Releases](../../releases) (or the whole APK when that is not possible), checks the result and hands it to the headset's installer. You confirm the installation once, then start MP:N again. The first time, the headset asks you to allow MP:N to install apps.
 
 Version 1.0.4 and older have no update check, so install 1.0.5 once by hand. Install the new version over the old one. Your saves and settings stay in place.
 
@@ -40,7 +40,7 @@ See the [changelog](CHANGELOG.md).
 
 ## Privacy
 
-Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. If you select UPDATE, the new APK is downloaded from GitHub as well. This is the only reason the app has the internet permission and the permission to install apps. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. If you select UPDATE, the update is downloaded from GitHub as well. This is the only reason the app has the internet permission and the permission to install apps. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
 
 ## Reporting a problem
 
@@ -59,6 +59,7 @@ Please do not post game files or links to them.
 | `core/` | OpenXR host, hooks, audio, options panel, first-run setup |
 | `games/maxpayne/` | Everything specific to Max Payne: stereo rendering, hands, weapons, reloading, holsters, house, menus |
 | `launcher/` | The Android setup window (Java) and its manifest |
+| `tools/` | `mpn_delta.py`, which makes the small update files |
 | `toolchain/` | Script that fetches the Android NDK and the OpenXR loader (macOS) |
 
 **What is not here.** Some parts are private or still in development. They are replaced by small stand-ins so the native library compiles without them: the enemy ragdoll and hit reactions, object physics and throwing, the character and level editors, the in-headset editor window and the PC editor link. With this source, enemies use the game's own death animations, a released object goes straight to the surface below and a thrown weapon returns to its holster. The packaged 3D models, textures and sounds, the signing key and the packaging scripts are not published either, so this source does not produce the release APK by itself. The released APK contains the complete version.

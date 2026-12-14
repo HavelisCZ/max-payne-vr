@@ -149,7 +149,10 @@ public class LauncherActivity extends Activity {
                 log("Update check: version " + name + " is out (build " + latest + ", here " + have + ")."); 
                 final String apk = j.optString("apk", ""), hash = j.optString("sha256", "").toLowerCase(Locale.US); final long size = j.optLong("size", 0);   /* MPVR_UPDATE_SELF_1173 */
                 final boolean self = updHost(apk) && apk.endsWith(".apk") && hash.matches("[0-9a-f]{64}") && size > 0;
-                ui.post(() -> { updName = name; updPage = url; updNews = news.toString(); updApk = self ? apk : ""; updHash = hash; updSize = size; showUpdate(null); });
+                String pu = "", ph = ""; long ps = 0; org.json.JSONArray pa = j.optJSONArray("patches");   /* MPVR_UPDATE_DELTA_1175: only the changes from the installed build */
+                for (int i = 0; self && pa != null && i < pa.length(); i++) { org.json.JSONObject q = pa.optJSONObject(i); if (q == null || q.optLong("from", -1) != have) continue; String u1 = q.optString("url", ""), h1 = q.optString("sha256", "").toLowerCase(Locale.US); long s1 = q.optLong("size", 0); if (updHost(u1) && h1.matches("[0-9a-f]{64}") && s1 > 0 && s1 < size) { pu = u1; ph = h1; ps = s1; } }
+                final String pu1 = pu, ph1 = ph; final long ps1 = ps;
+                ui.post(() -> { updPat = pu1; updPatHash = ph1; updPatSize = ps1; updName = name; updPage = url; updNews = news.toString(); updApk = self ? apk : ""; updHash = hash; updSize = size; showUpdate(null); });
             } catch (Exception e) { log("Update check skipped (no internet?): " + e.getClass().getSimpleName()); ui.post(() -> updBar("Could not check for updates (no internet?).", 1)); }
             finally { if (c != null) c.disconnect(); updBusy = false; }
         }, "update").start();
@@ -162,11 +165,11 @@ public class LauncherActivity extends Activity {
         updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (!UPDATE_URL.isEmpty()) { Button u = button("Check for update", Color.rgb(60, 62, 70)); u.setOnClickListener(v -> checkUpdate()); updBox.addView(u, lp(18, 0)); }
     }
-    String updName = "", updPage = "", updNews = "", updApk = "", updHash = ""; long updSize; boolean updWait; volatile boolean updRun; android.content.BroadcastReceiver updRecv; TextView updLine;
+    String updName = "", updPage = "", updNews = "", updApk = "", updHash = "", updPat = "", updPatHash = ""; long updSize, updPatSize; boolean updWait; volatile boolean updRun; android.content.BroadcastReceiver updRecv; TextView updLine;
     void showUpdate(String problem) {
         if (isFinishing() || updBox == null) return; updBox.removeAllViews(); updColor(Color.rgb(120, 24, 20));
         LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("NEW VERSION " + updName + " IS OUT", 20, Color.WHITE, true)); if (problem != null) t.addView(text(problem, 15, Color.rgb(255, 225, 120), true)); else if (!updNews.isEmpty()) t.addView(text(updNews, 15, Color.rgb(245, 225, 215), false));
-        t.addView(text("You have " + myVersion() + ". " + (updApk.isEmpty() ? "UPDATE opens the download page." : "UPDATE downloads " + mb(updSize) + " and installs it.") + " Your saves and settings stay.", 14, Color.rgb(235, 200, 190), false));
+        t.addView(text("You have " + myVersion() + ". " + (updApk.isEmpty() ? "UPDATE opens the download page." : "UPDATE downloads " + mb(updPat.isEmpty() ? updSize : updPatSize) + " and installs it.") + " Your saves and settings stay.", 14, Color.rgb(235, 200, 190), false));
         updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Button u = button("Update", Color.rgb(30, 120, 50)); u.setOnClickListener(v -> { if (updApk.isEmpty()) openUrl(updPage); else updStart(); }); updBox.addView(u, lp(18, 0));
         if (problem != null && !updApk.isEmpty()) { Button w = button("Open page", Color.rgb(60, 62, 70)); w.setOnClickListener(v -> openUrl(updPage)); updBox.addView(w, lp(0, 0)); }
@@ -183,45 +186,65 @@ public class LauncherActivity extends Activity {
         cancelCountdown(); busy = updRun = true; go.setEnabled(false); play.setEnabled(false); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         updBox.removeAllViews(); updColor(Color.rgb(30, 60, 110)); LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.addView(text("UPDATING TO " + updName, 20, Color.WHITE, true)); updLine = text("Connecting...", 15, Color.rgb(215, 225, 240), false); t.addView(updLine); updBox.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Button x = button("Cancel", Color.rgb(60, 62, 70)); x.setOnClickListener(v -> updRun = false); updBox.addView(x, lp(18, 0)); bar.setProgress(0); bar.setVisibility(View.VISIBLE);
-        final String apk = updApk, hash = updHash; final long size = updSize; new Thread(() -> updLoad(apk, hash, size), "update-load").start();
+        final String apk = updApk, hash = updHash, pat = updPat, patHash = updPatHash; final long size = updSize, patSize = updPatSize;
+        new Thread(() -> { String f = pat.isEmpty() ? "" : updLoad(apk, hash, size, pat, patHash, patSize); if (f != null && updRun) { if (!pat.isEmpty()) log("Update: the small update did not work (" + f + "), downloading the whole APK"); f = updLoad(apk, hash, size, null, null, 0); }
+            if (f != null) { final String e = f.isEmpty() ? "The update was cancelled." : f; ui.post(() -> updEnd(e)); } }, "update-load").start();
     }
     void updSay(String m, long have, long size) { ui.post(() -> { if (updLine != null) updLine.setText(m); if (size > 0) bar.setProgress((int) (have * 1000 / size)); }); }
-    void updLoad(String apk, String hash, long size) {
-        android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller(); int id = -1; String fail = null;
+    void updFetch(String url, long size, OutputStream out, MessageDigest md) throws Exception {   // a dropped connection goes on where it stopped
+        long have = 0, shown = 0; byte[] b = new byte[1 << 18];
+        for (int tries = 0; have < size && updRun; ) {
+            java.net.HttpURLConnection c = null; final long from = have;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent", "MPN-Launcher"); c.setRequestProperty("Accept-Encoding", "identity"); if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
+                int code = c.getResponseCode(); if (code != (have > 0 ? 206 : 200)) throw new java.io.IOException("the server answered " + code);
+                try (InputStream in = c.getInputStream()) { int n; while (updRun && have < size && (n = in.read(b, 0, (int) Math.min(b.length, size - have))) > 0) { out.write(b, 0, n); md.update(b, 0, n); have += n;
+                    long now = System.currentTimeMillis(); if (now - shown > 300) { shown = now; updSay("Downloading: " + mb(have) + " of " + mb(size) + "  (" + have * 100 / size + " %). Keep the headset on.", have, size); } } }
+            } catch (java.io.IOException e) { log("Update: connection lost at " + mb(have) + ": " + e); }
+            finally { if (c != null) c.disconnect(); }
+            if (have < size && updRun) { if (have > from) tries = 0; if (++tries > 6) throw new java.io.IOException("no connection"); updSay("Waiting for the internet... " + mb(have) + " of " + mb(size), have, size); Thread.sleep(2500); }
+        }
+    }
+    static String hex(byte[] h) { StringBuilder x = new StringBuilder(); for (byte q : h) x.append(String.format("%02x", q)); return x.toString(); }
+    interface Step { boolean at(long have); }
+    static final class Delta {   // tools: mpn_delta.py. gzip of "MPND1", old size, new size, then 1 = copy (offset, length) from the old APK, 2 = new bytes (length, data), 0 = end
+        static long apply(File old, InputStream patch, OutputStream out, MessageDigest md, Step st) throws java.io.IOException {
+            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.BufferedInputStream(new java.util.zip.GZIPInputStream(patch, 1 << 16), 1 << 16)); byte[] m = new byte[5], b = new byte[1 << 18]; in.readFully(m); if (!"MPND1".equals(new String(m, "US-ASCII"))) throw new java.io.IOException("not a patch");
+            long oldSize = in.readLong(), newSize = in.readLong(), have = 0; if (old.length() != oldSize) throw new java.io.IOException("the installed APK is another file (" + old.length() + ")");
+            try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(old, "r")) {
+                for (;;) { int op = in.readByte(); if (op == 0) break; long off = op == 1 ? in.readLong() : 0, len = in.readLong(); if (op != 1 && op != 2 || len < 0 || have + len > newSize || off < 0 || off + (op == 1 ? len : 0) > oldSize) throw new java.io.IOException("a damaged patch"); if (op == 1) f.seek(off);
+                    while (len > 0) { int n = (int) Math.min(b.length, len); if (op == 1) f.readFully(b, 0, n); else in.readFully(b, 0, n); out.write(b, 0, n); md.update(b, 0, n); len -= n; have += n; if (!st.at(have)) return have; } }
+            }
+            if (have != newSize) throw new java.io.IOException("a short patch"); return have;
+        }
+    }
+    String updLoad(String apk, String hash, long size, String pat, String patHash, long patSize) {   // null = handed to the installer, otherwise what went wrong
+        android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller(); int id = -1; String fail = null; final long t0 = System.currentTimeMillis(); File pf = new File(getCacheDir(), "update.mpnd");
         try {
             for (android.content.pm.PackageInstaller.SessionInfo o : pi.getMySessions()) try { pi.abandonSession(o.getSessionId()); } catch (Exception e) {}   // a download left unfinished
+            if (pat != null) { log("Update: downloading the changes " + pat + " (" + mb(patSize) + ")"); MessageDigest pm = MessageDigest.getInstance("SHA-256"); try (OutputStream o = new FileOutputStream(pf)) { updFetch(pat, patSize, o, pm); } if (!updRun) return "The update was cancelled."; if (!hex(pm.digest()).equals(patHash)) return "the patch is damaged"; }
             android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL); sp.setAppPackageName(getPackageName()); sp.setSize(size); id = pi.createSession(sp);
-            log("Update: downloading " + apk + " (" + mb(size) + ")"); final long t0 = System.currentTimeMillis();
             try (android.content.pm.PackageInstaller.Session se = pi.openSession(id)) {
-                MessageDigest md = MessageDigest.getInstance("SHA-256"); long have = 0, shown = 0; byte[] b = new byte[1 << 18];
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
                 try (OutputStream out = se.openWrite("base.apk", 0, size)) {
-                    for (int tries = 0; have < size && updRun; ) {   // a dropped connection goes on where it stopped
-                        java.net.HttpURLConnection c = null; final long from = have;
-                        try {
-                            c = (java.net.HttpURLConnection) new java.net.URL(apk).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent", "MPN-Launcher"); c.setRequestProperty("Accept-Encoding", "identity"); if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
-                            int code = c.getResponseCode(); if (code != (have > 0 ? 206 : 200)) throw new java.io.IOException("the server answered " + code);
-                            try (InputStream in = c.getInputStream()) { int n; while (updRun && have < size && (n = in.read(b, 0, (int) Math.min(b.length, size - have))) > 0) { out.write(b, 0, n); md.update(b, 0, n); have += n;
-                                long now = System.currentTimeMillis(); if (now - shown > 300) { shown = now; updSay("Downloading: " + mb(have) + " of " + mb(size) + "  (" + have * 100 / size + " %). Keep the headset on.", have, size); } } }
-                        } catch (java.io.IOException e) { log("Update: connection lost at " + mb(have) + ": " + e); }
-                        finally { if (c != null) c.disconnect(); }
-                        if (have < size && updRun) { if (have > from) tries = 0; if (++tries > 6) throw new java.io.IOException("no connection"); updSay("Waiting for the internet... " + mb(have) + " of " + mb(size), have, size); Thread.sleep(2500); }
-                    }
-                    if (updRun) { updSay("Checking the download...", size, size); se.fsync(out); }
+                    if (pat == null) { log("Update: downloading " + apk + " (" + mb(size) + ")"); updFetch(apk, size, out, md); }
+                    else { final long[] shown = {0}; try (InputStream in = new FileInputStream(pf)) { Delta.apply(new File(getApplicationInfo().sourceDir), in, out, md, have -> { long now = System.currentTimeMillis(); if (now - shown[0] > 300) { shown[0] = now; updSay("Preparing the new version: " + have * 100 / size + " %. Keep the headset on.", have, size); } return updRun; }); } }
+                    if (updRun) { updSay("Checking the new version...", size, size); se.fsync(out); }
                 }
+                String got = updRun ? hex(md.digest()) : "";
                 if (!updRun) fail = "The update was cancelled.";
+                else if (!got.equals(hash)) { log("Update: checksum " + got + ", expected " + hash); fail = "The downloaded file is damaged. Try again."; }
                 else {
-                    StringBuilder hx = new StringBuilder(); for (byte q : md.digest()) hx.append(String.format("%02x", q));
-                    if (!hx.toString().equals(hash)) { log("Update: checksum " + hx + ", expected " + hash); fail = "The downloaded file is damaged. Try again."; }
-                    else {
-                        log("Update: downloaded and checked in " + (System.currentTimeMillis() - t0) / 1000 + " s, handing it to the installer"); updSay("Confirm the installation. MP:N closes, then start it again.", size, size);
-                        final String act = getPackageName() + ".UPDATE_1173"; ui.post(() -> updListen(act)); Thread.sleep(200);
-                        android.app.PendingIntent w = android.app.PendingIntent.getBroadcast(this, 1173, new Intent(act).setPackage(getPackageName()), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE: the installer adds its answer */ : 0));
-                        se.commit(w.getIntentSender()); id = -1;
-                    }
+                    log("Update: ready and checked in " + (System.currentTimeMillis() - t0) / 1000 + " s" + (pat == null ? "" : " (MPVR_UPDATE_DELTA_1175)") + ", handing it to the installer"); updSay("Confirm the installation. MP:N closes, then start it again.", size, size);
+                    final String act = getPackageName() + ".UPDATE_1173"; ui.post(() -> updListen(act)); Thread.sleep(200);
+                    android.app.PendingIntent w = android.app.PendingIntent.getBroadcast(this, 1173, new Intent(act).setPackage(getPackageName()), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE: the installer adds its answer */ : 0));
+                    se.commit(w.getIntentSender()); id = -1;
                 }
             }
         } catch (Exception e) { log("Update failed: " + e); fail = "The update did not finish (" + e.getClass().getSimpleName() + "). Try again."; }
-        if (fail != null) { if (id >= 0) try { pi.abandonSession(id); } catch (Exception e) {} final String f = fail; ui.post(() -> updEnd(f)); }
+        finally { pf.delete(); }
+        if (fail != null && id >= 0) try { pi.abandonSession(id); } catch (Exception e) {}
+        return fail;
     }
     void updListen(String act) {   // the installer's answer: first "ask the user", later the result
         if (updRecv != null) return;

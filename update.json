@@ -1,13 +1,21 @@
 {
-  "versionCode": 1174,
+  "versionCode": 1176,
   "versionName": "1.0.5",
   "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.0.5",
   "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_HaveliSkywalker_1.0.5.apk",
   "size": 1003817786,
-  "sha256": "ff0efe55e96599509aca6e9fccaac98d56f7af6e9951ff8b4c445b91e76bebaf",
+  "sha256": "d76df9da1ea0afa47763f72e868c8e9115c7d353efaa6f6c16ceda3e22bc1ecc",
   "news": [
-    "Updates inside the app: UPDATE downloads and installs the new version",
+    "Updates inside the app: UPDATE downloads only what changed and installs it",
     "Your version is shown in the first row",
     "The game itself is the same as in 1.0.4"
+  ],
+  "patches": [
+    {
+      "from": 1175,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.0.5/MP_N_1175_to_1176.mpnd",
+      "size": 119708,
+      "sha256": "c5b5ddd9a395cde014a97cd4cad82fa17ae69d03e8c65c0be0102da34fc51786"
+    }
   ]
 }
