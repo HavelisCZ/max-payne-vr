@@ -32,7 +32,7 @@ This repository holds the source code, the downloads ([Releases](../../releases)
 
 ## Updates
 
-The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button that opens the download page. Nothing is installed by itself.
+The first row of the setup window shows your version and a **CHECK FOR UPDATE** button. When a new version is out, the row shows **NEW VERSION** with an **UPDATE** button: the app downloads only the parts that changed from [Releases](../../releases) (or the whole APK when that is not possible), checks the result and hands it to the headset's installer. You confirm the installation once, then start MP:N again. The first time, the headset asks you to allow MP:N to install apps.
 
 Version 1.0.4 and older have no update check, so install 1.0.5 once by hand. Install the new version over the old one. Your saves and settings stay in place.
 
@@ -40,11 +40,13 @@ See the [changelog](CHANGELOG.md).
 
 ## Privacy
 
-Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. This is the only reason the app has the internet permission. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+Opening the setup window (version 1.0.5 and newer) downloads one small text file, [`update.json`](update.json), from GitHub. If you select UPDATE, the update is downloaded from GitHub as well. The app has the permission to install apps only for this, and the permission to appear on top (asked once, optional) only to open again by itself after an update. The app adds no identifier, account, settings or gameplay data to that request. As with any web request, GitHub sees the IP address it comes from; see the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement). Without an internet connection the check is skipped and the game works as usual.
+
+**REPORT A PROBLEM** sends a report to the author only when you select SEND: what you ticked and wrote, the game's log of your last two games (what the game did, the headset model and its system version) and the version of MP:N. It contains no name, account, pictures or sound. The reports go through a Google Apps Script to the author's private e-mail or Google Drive and are used only to fix the game. The setup window looks for problems in the log on your headset; nothing leaves it before SEND.
 
 ## Reporting a problem
 
-Open an [issue](../../issues) and write:
+In the setup window select **REPORT A PROBLEM**, tick what went wrong and select **SEND**. Or open a public [issue](../../issues) and write:
 
 - your headset and the version of MP:N shown in the setup window
 - what you did, what happened and what you expected
@@ -59,6 +61,7 @@ Please do not post game files or links to them.
 | `core/` | OpenXR host, hooks, audio, options panel, first-run setup |
 | `games/maxpayne/` | Everything specific to Max Payne: stereo rendering, hands, weapons, reloading, holsters, house, menus |
 | `launcher/` | The Android setup window (Java) and its manifest |
+| `tools/` | `mpn_delta.py`, which makes the small update files |
 | `toolchain/` | Script that fetches the Android NDK and the OpenXR loader (macOS) |
 
 **What is not here.** Some parts are private or still in development. They are replaced by small stand-ins so the native library compiles without them: the enemy ragdoll and hit reactions, object physics and throwing, the character and level editors, the in-headset editor window and the PC editor link. With this source, enemies use the game's own death animations, a released object goes straight to the surface below and a thrown weapon returns to its holster. The packaged 3D models, textures and sounds, the signing key and the packaging scripts are not published either, so this source does not produce the release APK by itself. The released APK contains the complete version.
@@ -95,4 +98,4 @@ MP:N is not affiliated with, endorsed by or sponsored by Rockstar Games, Take-Tw
 2. Zkopírujte APK a OBB své vlastní hry do složky `Download` v headsetu ([návod anglicky](INSTALL_MAX_PAYNE_1.7.md)).
 3. Spusťte MP:N, zvolte **Install selected** a pak **PLAY**.
 
-Úplně nahoře v úvodním okně je číslo verze a tlačítko **CHECK FOR UPDATE** (od verze 1.0.5). Nová verze se instaluje přes starou, uložené pozice a nastavení zůstanou. Chybu nahlaste přes [Issues](../../issues) a přiložte `Download/MaxPayneVR_log.txt` z headsetu. Herní soubory nejsou součástí a prosíme, nesdílejte je.
+Úplně nahoře v úvodním okně je číslo verze a tlačítko **CHECK FOR UPDATE** (od verze 1.0.5). Když vyjde nová verze, tlačítko **UPDATE** ji stáhne a nainstaluje, instalaci jednou potvrdíte. Nová verze se instaluje přes starou, uložené pozice a nastavení zůstanou. Chybu nahlaste přes [Issues](../../issues) a přiložte `Download/MaxPayneVR_log.txt` z headsetu. Herní soubory nejsou součástí a prosíme, nesdílejte je.

@@ -331,7 +331,8 @@ static void maxcap_eye_begin1358(int eye); static void maxcap_eye_end1358();   /
 bool g_handWorldValid[2]={false,false};
 float g_handWorld[2][3], g_handWorldRot[2][9]; double g_handWorldT;   // MPVR_HAND_PICKUP_0910: the controllers in the game world (rows right, up, forward)
 float g_vrHeadWorld[3]; double g_vrHeadT;   // MPVR_VR_COVER_0900: the last VR eye placed in the game world (gun.cpp: cover)
-void maxbody_reapply1038(); float g_mbR1035[9], g_mbF1035[3], g_mbBase1037[3], g_mbCam1041[12], g_mbLatch1041[2][12], g_mbHandRoom1041[2][3]; double g_mbPlaced1035;   /* DEV1035: the camera's base rows, the head's forward in the room */
+void maxbody_reapply1038(); float g_mbR1035[9], g_mbF1035[3], g_mbBase1037[3], g_mbCam1041[12], g_mbLatch1041[2][12], g_mbHandRoom1041[2][3]; double g_mbPlaced1035; static bool g_eyeInMax1177, g_mbInMax1177; static bool g_mbMoved1178; static float g_mbRoomM1178[12];   /* MPVR_BODY_DOOR_1178: the view point moved into the neighbouring room by this */   /* MPVR_BODY_DOOR_1177: the view point is given in Max's room already */   /* DEV1035: the camera's base rows, the head's forward in the room */
+static void prob_eyes1179(int e, const float* at, const HostStereoFrame& sf);
 static void place_camera_for_eye(uint8_t* obj, const CamSave& base, const HostStereoEye& eye) {
     const float* R0 = &base.rot[0];
     const float* R1 = &base.rot[3];
@@ -349,7 +350,7 @@ static void place_camera_for_eye(uint8_t* obj, const CamSave& base, const HostSt
         v[2] = -v[2];  // OpenXR (z back) -> engine camera space (z forward)
         for (int k = 0; k < 3; k++) axes[i][k] = v[0] * R0[k] + v[1] * R1[k] + v[2] * R2[k];  // -> game world
     }
-    memcpy(g_mbR1035, base.rot, 36); memcpy(g_mbBase1037, base.pos, 12); memcpy(g_mbF1035, axes[2], 12); g_mbPlaced1035 = now_s();
+    memcpy(g_mbR1035, base.rot, 36); memcpy(g_mbBase1037, base.pos, 12); g_mbInMax1177 = g_eyeInMax1177; g_mbMoved1178 = false; memcpy(g_mbF1035, axes[2], 12); g_mbPlaced1035 = now_s();
     float rig[3] = {(rel[0] + g_leanCorr[0]) * g_worldScale, (rel[1] + g_leanCorr[1]) * g_worldScale, (-rel[2] + g_leanCorr[2]) * g_worldScale};
     float pos[3];
     for (int k = 0; k < 3; k++) pos[k] = base.pos[k] + rig[0] * R0[k] + rig[1] * R1[k] + rig[2] * R2[k];
@@ -950,6 +951,51 @@ void ragna_dancer_frame(const HostStereoFrame& sf, const CamSave& base);
 void roscoe_draw(const HostStereoEye& e, float depthA, float depthB);   /* DEV1019 */
 #include "vr_hands_scene.h"
 static uintptr_t (*orig_gm_render)(void*);
+
+/* MPVR_DOOR_BOTH_1182: see patch_doorboth1182_apply.py */
+struct Door1182Go { uint64_t x0, pc; };
+static uint8_t* s_door1182;   /* the game library's base */
+extern "C" __attribute__((visibility("hidden"), used)) Door1182Go door1182_decide(const uint8_t* cam, int64_t off, const uint8_t* ex, float side) {
+    uint8_t* const B = s_door1182;
+    const Door1182Go normal = {(uint64_t)(B + 0xe16000), (uint64_t)(B + (side <= 0.f ? 0x824d50 : 0x824434))};
+    if (!g_overrideOn) return normal;
+    const uint8_t* ent0 = *(uint8_t* const*)(cam + 0x740); const uint8_t* entE = *(uint8_t* const*)(cam + 0x748); const uint8_t* ent = ent0 + off;
+    static const void* done[16]; static int nDone;   /* rooms drawn over the whole picture in this view */
+    if (off == 0 && entE - ent0 == 0x80) { nDone = 0; done[nDone++] = *(const void* const*)(ent0 + 0x70); }
+    const float* M = (const float*)(ent + 0x20);   /* room -> camera */
+    const uint8_t* hull = ((const uint8_t* (*)(const void*))(B + 0x9d00ac))(ex);
+    const float* hb = *(const float* const*)(hull + 8); const float* he = *(const float* const*)(hull + 16);
+    const int n = hb ? (int)((he - hb) / 3) : 0; if (n < 3 || n > 32) return normal;
+    float P[32][3], len[3]; for (int k = 0; k < 3; k++) { len[k] = sqrtf(M[k] * M[k] + M[3 + k] * M[3 + k] + M[6 + k] * M[6 + k]); if (!(len[k] > 1e-6f)) return normal; }
+    for (int i = 0; i < n; i++) { float q[3]; apply_m43(M, hb + i * 3, q); for (int k = 0; k < 3; k++) P[i][k] = q[k] / len[k]; }
+    float N[3] = {0, 0, 0}; for (int i = 0; i < n; i++) { const float *a = P[i], *b = P[(i + 1) % n]; N[0] += (a[1] - b[1]) * (a[2] + b[2]); N[1] += (a[2] - b[2]) * (a[0] + b[0]); N[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+    const float nl = sqrtf(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]); if (!(nl > 1e-6f)) return normal; for (float& v : N) v /= nl;
+    const float near = 0.35f * g_worldScale, plane = P[0][0] * N[0] + P[0][1] * N[1] + P[0][2] * N[2]; if (fabsf(plane) > near) return normal;
+    bool inside = true; float best = 1e30f;   /* the eye is the origin: how far is the opening itself */
+    for (int i = 0; i < n; i++) { const float *a = P[i], *b = P[(i + 1) % n]; const float e[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, w[3] = {plane * N[0] - a[0], plane * N[1] - a[1], plane * N[2] - a[2]};
+        if ((e[1] * w[2] - e[2] * w[1]) * N[0] + (e[2] * w[0] - e[0] * w[2]) * N[1] + (e[0] * w[1] - e[1] * w[0]) * N[2] < 0.f) inside = false;
+        const float ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2]; float t = ee > 1e-9f ? -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]) / ee : 0.f; t = fminf(1.f, fmaxf(0.f, t));
+        const float c[3] = {a[0] + e[0] * t, a[1] + e[1] * t, a[2] + e[2] * t}; best = fminf(best, sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2])); }
+    const float dist = inside ? fabsf(plane) : best; if (dist > near) return normal;
+    const uint8_t* db = ((const uint8_t* (*)(const void*))(B + 0xa13fec))(ex); if (!db) return normal;
+    const void* R = ((const void* (*)(const void*, int))(B + 0xa5cb88))(*(const void* const*)(ent + 0x70), *(const int*)(db + 0x308)); if (!R) return normal;
+    for (int i = 0; i < nDone; i++) if (done[i] == R) return {normal.x0, (uint64_t)(B + 0x824d48)};
+    const int v0 = *(const int*)(ent + 0x50), v1 = *(const int*)(ent + 0x54); const uint8_t* vb = *(uint8_t* const*)(cam + 0x7b0);
+    if (nDone >= 16 || v1 - v0 < 3 || !vb || !(B[0xe16e60 + 0x550] & 1)) return normal;   /* the game's own polygon list is not set up yet */
+    const void* whole[4] = {nullptr, vb + (int64_t)v0 * 12, vb + (int64_t)v1 * 12, vb + (int64_t)v1 * 12};   /* the picture of the room this exit is in */
+    ((void* (*)(void*, const void*))(B + 0x794698))(B + 0xe16e60 + 0x558, whole);
+    done[nDone++] = R;
+    static double l1182; const double tn = now_s(); if (tn - l1182 > 1.0) { l1182 = tn; LOG("MPVR_DOOR_BOTH_1182: a threshold: the eye is %.0f cm from the exit (%s its plane), both rooms are drawn whole, room %p, depth %d", 100.f * dist / g_worldScale, side > 0.f ? "in front of" : "BEHIND", R, *(const int*)(ent + 0x78)); }
+    return {normal.x0, (uint64_t)(B + 0x824e68)};
+}
+extern "C" __attribute__((visibility("hidden"))) void door1182_stub();
+__asm__(".text\n.p2align 2\n.hidden door1182_stub\n.globl door1182_stub\n.type door1182_stub,%function\ndoor1182_stub:\n"
+        "fmadd s0, s5, s0, s6\nmov x0, x28\nmov x1, x19\nmov x2, x20\nbl door1182_decide\nbr x1\n.size door1182_stub, .-door1182_stub\n");
+static void door1182_install() {
+    uint8_t* f = (uint8_t*)dlsym(g_lib, "_ZN20X_LevelRuntimeCamera13exitRecursionEii"); static const uint32_t was[4] = {0x1f0018a0u, 0x1e202018u, 0x5400492du, 0xd0002f80u};
+    if (!f || memcmp(f - 0x825ac8 + 0x824424, was, 16)) { LOG("MPVR_DOOR_BOTH_1182: OFF, the game's exit code is not the known one"); return; }
+    s_door1182 = f - 0x825ac8; LOG("MPVR_DOOR_BOTH_1182: both rooms on every threshold: %d", (int)hook_inline(s_door1182 + 0x824424, (void*)door1182_stub));
+}
 // Developer trace (`debug.mpvr.gltrace`): the camera, the player and the camera target for this stereo frame.
 static void log_stereo_frame(const uint8_t* lrc, const uint8_t* cam) {
     if (g_traceFrames > 0) {
@@ -2652,6 +2698,7 @@ static uintptr_t hk_gm_render(void* self) {
     const float* camR2 = (const float*)(lrc + 0x70);
     dodge_poll(player);   // MPVR_DODGE_09539: before the body heading and the eye
     // positions are room-relative: bring Max into the camera's room (and keep the way back for the aim ray)
+    g_eyeInMax1177 = false;
     g_roomOk = player && room_transform(lrc, player, 1, g_toCam) && room_transform(lrc, player, 0, g_toPlayer);
 
     vr_scope::refresh(player);
@@ -2825,7 +2872,8 @@ static uintptr_t hk_gm_render(void* self) {
         maxRoom = holdOn ? nullptr : pr;   // held: no per-eye room search from the moved player
         if (pr && pr != origRoom) {
             float eyeP[3];
-            if (holdOn ? (memcpy(eyeP, holdEye, 12), true) : player_eye_position(eyeP)) { memcpy(base.pos, eyeP, 12); *(const void**)(lrc + 0x88) = pr; movedRoom = true; }
+            if (holdOn ? (memcpy(eyeP, holdEye, 12), true) : player_eye_position(eyeP)) { memcpy(base.pos, eyeP, 12); *(const void**)(lrc + 0x88) = pr; movedRoom = true; g_eyeInMax1177 = !holdOn; }
+            static double l1177; const double t1177 = now_s(); if (g_eyeInMax1177 && t1177 - l1177 > 2.0) { l1177 = t1177; LOG("MPVR_BODY_DOOR_1177: the game's camera is still in another room (%.1f %.1f %.1f away): the body stays with the head", g_toCam[9], g_toCam[10], g_toCam[11]); }
         }
     }
 
@@ -2873,7 +2921,11 @@ static uintptr_t hk_gm_render(void* self) {
                 const uint8_t* pb = player + 0x34;
                 const float* pp = (const float*)(pb + 0x7c);
                 float from[3] = {pp[0], pp[1] + 0.3f, pp[2]};   // a point inside Max's own room
-                float qd1153[3]; const void* R = room_for_point(maxRoom, pb, from, base.pos, qd1153, M); apply_m43(M, p, q);   /* MPVR_EYES_ONE_ROOM_1153: one room for both eyes, from the middle of the head */
+                float head1178[3]; { const float yc = cosf(-g_refYaw), ys = sinf(-g_refYaw), d[3] = {0.5f * (sf.eye[0].pos[0] + sf.eye[1].pos[0]) - g_refPos[0], 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]) - g_refPos[1], 0.5f * (sf.eye[0].pos[2] + sf.eye[1].pos[2]) - g_refPos[2]};
+                    const float q3[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale}; for (int k = 0; k < 3; k++) head1178[k] = base.pos[k] + q3[0] * g_mbR1035[k] + q3[1] * g_mbR1035[3 + k] + q3[2] * g_mbR1035[6 + k]; }
+                float qd1153[3]; const void* R = room_for_point(maxRoom, pb, from, head1178, qd1153, M);
+                { static double l1178; const double t1178 = now_s(); if (t1178 - l1178 > 1.0) { float qe[3], Me[12]; const void* Rb0 = room_for_point(maxRoom, pb, from, base.pos, qe, Me); const void* Re = room_for_point(maxRoom, pb, from, p, qe, Me); if (Rb0 != R || Re != R) { l1178 = t1178; LOG("MPVR_BODY_DOOR_1178: threshold: room of the head %p, of the base point %p, of eye %d alone %p (Max's %p), head %.0f cm from the base point", R, Rb0, e, Re, maxRoom, 100.f * sqrtf((head1178[0] - base.pos[0]) * (head1178[0] - base.pos[0]) + (head1178[2] - base.pos[2]) * (head1178[2] - base.pos[2]))); } } }
+                g_mbMoved1178 = R != maxRoom; memcpy(g_mbRoomM1178, M, 48); apply_m43(M, p, q);   /* MPVR_EYES_ONE_ROOM_1153: one room for both eyes, from the middle of the head */
                 { static double l1153; const double t1153 = now_s(); if (R != maxRoom && t1153 - l1153 > 2.0) { l1153 = t1153; LOG("MPVR_EYES_ONE_ROOM_1153: both eyes in the neighbouring room %p (the head's middle is there)", R); } }
                 *(const void**)(lrc + 0x88) = R;
                 roomTouched = true;
@@ -2953,6 +3005,7 @@ static uintptr_t hk_gm_render(void* self) {
                 if (!logged) { logged=true; LOG("MPVR_WALL_0911: empty-eye retry keeps tracked stereo pose; no per-eye camera relocation"); }
             }
         }
+        if (g_firstPerson > 0.5f) prob_eyes1179(e, g_mbCam1041 + 9, sf);   /* MPVR_PROBLEM_1179 */
         // Only one additional scene render for the physical optic, and only while
         // the equipped sniper is raised and either eye is within its eye box.
         if(e==0&&vr_scope::haveLens&&vr_scope::enabled&&
@@ -3092,7 +3145,7 @@ void maxbody_points1041(int s, const float* xr, float* b, float* c) {
     const float d[3] = {xr[0] - g_refPos[0], xr[1] - g_refPos[1], xr[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale};
     auto toEye = [&](const float* w, float* o) { const float v[3] = {w[0] - cam[9], w[1] - cam[10], w[2] - cam[11]}; const float sc = g_worldScale > 1e-4f ? 1.f / g_worldScale : 1.f; o[0] = (v[0] * cam[0] + v[1] * cam[1] + v[2] * cam[2]) * sc; o[1] = (v[0] * cam[3] + v[1] * cam[4] + v[2] * cam[5]) * sc; o[2] = -(v[0] * cam[6] + v[1] * cam[7] + v[2] * cam[8]) * sc; };
     float w[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; toEye(w, b);
-    float u[3]; if (g_roomOk) apply_m43(g_toCam, g_mbHandRoom1041[s], u); else memcpy(u, g_mbHandRoom1041[s], 12); toEye(u, c);
+    float u[3]; if (g_mbMoved1178) { const float* M = g_mbRoomM1178; const float* h = g_mbHandRoom1041[s]; const float d[3] = {h[0] - M[9], h[1] - M[10], h[2] - M[11]}; for (int k = 0; k < 3; k++) u[k] = d[0] * M[k * 3] + d[1] * M[k * 3 + 1] + d[2] * M[k * 3 + 2]; } else memcpy(u, g_mbHandRoom1041[s], 12); toEye(u, c);
 }
 static float fit1361(float hNow, float hMax, double tn, float* ref, double* tp) {   /* MPVR_MAXBODY_FIT_DEV1361: standing eye-to-floor reference: up fast, down slowly, a crouch (below 85 %) ignored */
     const float dt = *tp > 0.0 ? fminf(0.2f, (float)(tn - *tp)) : 0.f; *tp = tn; if (hMax < 0.5f || hNow < 0.3f || hNow > 3.f) return *ref > 0.f ? *ref / hMax : 1.f;
@@ -3125,6 +3178,7 @@ static void walkrec1510(float (*X)[12], const float* R, const float* U, const fl
         LOG("MPVR_MAXWALK_DEV1510: the game's walk recorded for the menu: %d samples, one loop %.2f m (pose error %.5f), %.1f m walked at the end", best, loop, be, dist); state = 1; }
     else { LOG("MPVR_MAXWALK_DEV1510: %s not writable", path); state = 1; } }
 namespace fpsarms { bool maxrest1592(const float (**x)[12], const float** r, const float** u, const float** f); } using fpsarms::maxrest1592;   /* MPVR_ARM_STEADY_DEV1592 */
+static bool prob_due1179(int type);
 static void maxbody_apply1035(void* s) {
     const double tn = now_s(); if (tn - g_mbPlaced1035 > 0.3) return;
     static auto getSkin = (void* (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation7getSkinEv"); static auto getSkel = (void* (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation11getSkeletonEv"); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv");
@@ -3133,12 +3187,13 @@ static void maxbody_apply1035(void* s) {
     const uint8_t* mo = (const uint8_t*)((void* (*)(void*, int))(*(void***)skin)[0xd8 / 8])(skin, 0); if (!mo) return; auto bone = (const uint8_t* (*)(void*, int))(*(void***)sk)[0xd8 / 8];
     const float* inv = (const float*)(mo + 0xb8); const float* ip = (const float*)(mo + 0xdc); const float* r = (const float*)(pl + 0x34 + 0x58);
     HostStereoFrame sf{}; if (!host_stereo_frame(&sf)) return;
+    float rs[9]; memcpy(rs, r, 36); if (g_mbMoved1178) for (int q = 0; q < 3; q++) for (int k = 0; k < 3; k++) rs[q * 3 + k] = r[q * 3] * g_mbRoomM1178[k] + r[q * 3 + 1] * g_mbRoomM1178[3 + k] + r[q * 3 + 2] * g_mbRoomM1178[6 + k];   /* MPVR_BODY_DOOR_1178 */
     const uint8_t* bn[28]; float X[28][12]; for (int i = 0; i < 28; i++) { bn[i] = bone(sk, i); if (!bn[i]) return; const float* w = (const float*)(bn[i] + 0x88); const float* wp = (const float*)(bn[i] + 0xac); for (int q = 0; q < 3; q++) for (int k = 0; k < 3; k++) X[i][q * 3 + k] = w[q * 3] * inv[k] + w[q * 3 + 1] * inv[3 + k] + w[q * 3 + 2] * inv[6 + k]; for (int k = 0; k < 3; k++) X[i][9 + k] = wp[0] * inv[k] + wp[1] * inv[3 + k] + wp[2] * inv[6 + k] + ip[k]; }
     /* Max's axes in the skin's frame, from his hips and neck, without the walk's swing; the neck without its bob */
     static const void* bk; static float Rb[3], Ub[3], NL[3], psi; static double tp; const bool first = bk != s || tn - tp > 0.5; const float dt = first ? 0.f : fminf(0.1f, (float)(tn - tp)); tp = tn; bk = s;
     float Rn[3], Un[3]; for (int k = 0; k < 3; k++) { Rn[k] = X[20][9 + k] - X[24][9 + k]; Un[k] = X[2][9 + k] - X[0][9 + k]; } mb_norm(Rn); mb_norm(Un);
     const float a1 = first ? 1.f : 1.f - expf(-dt / 0.5f), a2 = first ? 1.f : 1.f - expf(-dt / 0.2f); for (int k = 0; k < 3; k++) { Rb[k] += (Rn[k] - Rb[k]) * a1; Ub[k] += (Un[k] - Ub[k]) * a1; NL[k] = X[2][9 + k]; }
-    mb_norm(Rb); { const float d = mb_dot(Ub, Rb); for (int k = 0; k < 3; k++) Ub[k] -= d * Rb[k]; } mb_norm(Ub); float Fb[3]; mb_cross(Rb, Ub, Fb); for (int k = 0; k < 3; k++) { Rb[k] = r[0] * inv[k] + r[1] * inv[3 + k] + r[2] * inv[6 + k]; Ub[k] = r[3] * inv[k] + r[4] * inv[3 + k] + r[5] * inv[6 + k]; Fb[k] = r[6] * inv[k] + r[7] * inv[3 + k] + r[8] * inv[6 + k]; }   /* DEV1036: exact, the hips swing */
+    mb_norm(Rb); { const float d = mb_dot(Ub, Rb); for (int k = 0; k < 3; k++) Ub[k] -= d * Rb[k]; } mb_norm(Ub); float Fb[3]; mb_cross(Rb, Ub, Fb); for (int k = 0; k < 3; k++) { Rb[k] = rs[0] * inv[k] + rs[1] * inv[3 + k] + rs[2] * inv[6 + k]; Ub[k] = rs[3] * inv[k] + rs[4] * inv[3 + k] + rs[5] * inv[6 + k]; Fb[k] = rs[6] * inv[k] + rs[7] * inv[3 + k] + rs[8] * inv[6 + k]; }   /* DEV1036: exact, the hips swing */
     /* from the headset's space to Max's right, up, forward, and on to the skin's frame */
     float C[3][3]; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) C[i][j] = g_mbR1035[i * 3] * r[j * 3] + g_mbR1035[i * 3 + 1] * r[j * 3 + 1] + g_mbR1035[i * 3 + 2] * r[j * 3 + 2];
     const float yc = cosf(-g_refYaw), ys = sinf(-g_refYaw);
@@ -3148,7 +3203,7 @@ static void maxbody_apply1035(void* s) {
     walkrec1510(X, Rb, Ub, Fb, (const float*)(pl + 0x34 + 0x7c), r, tn);   /* MPVR_MAXWALK_DEV1510 */
     /* DEV1037: the camera's own formula */
     static float maxLast[3], maxBase[3]; static double placedSeen; const float* mpn = (const float*)(pl + 0x34 + 0x7c); if (placedSeen != g_mbPlaced1035) { placedSeen = g_mbPlaced1035; memcpy(maxBase, first ? mpn : maxLast, 12); } memcpy(maxLast, mpn, 12);
-    auto skinOf = [&](const float* p, float* o) { const float d[3] = {p[0] - g_refPos[0], p[1] - g_refPos[1], p[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale}; float w[3], u[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; if (g_roomOk) apply_m43(g_toPlayer, w, u); else memcpy(u, w, 12); for (int k = 0; k < 3; k++) o[k] = u[0] * inv[k] + u[1] * inv[3 + k] + u[2] * inv[6 + k] + ip[k]; };
+    auto skinOf = [&](const float* p, float* o) { const float d[3] = {p[0] - g_refPos[0], p[1] - g_refPos[1], p[2] - g_refPos[2]}; const float q[3] = {(d[0] * yc + d[2] * ys + g_leanCorr[0]) * g_worldScale, (d[1] + g_leanCorr[1]) * g_worldScale, (-(-d[0] * ys + d[2] * yc) + g_leanCorr[2]) * g_worldScale}; float w[3], u[3]; for (int k = 0; k < 3; k++) w[k] = g_mbBase1037[k] + q[0] * g_mbR1035[k] + q[1] * g_mbR1035[3 + k] + q[2] * g_mbR1035[6 + k]; if (g_mbMoved1178) apply_m43(g_mbRoomM1178, w, u); else memcpy(u, w, 12); for (int k = 0; k < 3; k++) o[k] = u[0] * inv[k] + u[1] * inv[3 + k] + u[2] * inv[6 + k] + ip[k]; };
     /* the heading: the head's, 25 degrees of slack */
     { static unsigned hf; const bool once = hf != g_gmFrame; hf = g_gmFrame; const float fr = mb_dot(g_mbF1035, r), fz = mb_dot(g_mbF1035, r + 6); if (once && fr * fr + fz * fz > 0.04f) { const float want = atan2f(fr, fz); float df = want - psi; while (df > 3.14159f) df -= 6.28318f; while (df < -3.14159f) df += 6.28318f; if (first) psi = want; else { const float sl = 0.436f; const float go = df > sl ? df - sl : df < -sl ? df + sl : 0.f; psi += go * (1.f - expf(-0.0139f / 0.12f)); } } }
     const float* c = g_mbCal; const float th = psi + c[3] * 0.0174533f, cs = cosf(th), sn = sinf(th), sz0 = c[4] * 0.01f, cp = cosf(psi), sp = sinf(psi);
@@ -3157,7 +3212,8 @@ static void maxbody_apply1035(void* s) {
     float HU1537[3], HF1537[3]; { auto qrot1537 = [](const float* q, const float* v, float* o) { const float x = q[0], y = q[1], z = q[2], w = q[3]; const float t[3] = {2.f * (y * v[2] - z * v[1]), 2.f * (z * v[0] - x * v[2]), 2.f * (x * v[1] - y * v[0])}; o[0] = v[0] + w * t[0] + (y * t[2] - z * t[1]); o[1] = v[1] + w * t[1] + (z * t[0] - x * t[2]); o[2] = v[2] + w * t[2] + (x * t[1] - y * t[0]); }; const float u0[3] = {0.f, 1.f, 0.f}, f0[3] = {0.f, 0.f, -1.f}; float ut[3], ft[3]; qrot1537(sf.eye[0].quat, u0, ut); qrot1537(sf.eye[0].quat, f0, ft); vec(ut, HU1537); vec(ft, HF1537); mb_norm(HU1537); mb_norm(HF1537);
         static double tl1537; if (tn - tl1537 > 5.0) { tl1537 = tn; LOG("MPVR_HEAD_PIVOT_DEV1537: game: the neck under the head's pivot (head up %.2f %.2f %.2f, body up %.2f %.2f %.2f, look %.0f deg down)", HU1537[0], HU1537[1], HU1537[2], Ub[0], Ub[1], Ub[2], -asinf(fmaxf(-1.f, fminf(1.f, mb_dot(HF1537, Ub)))) * 57.3f); } }   /* MPVR_HEAD_PIVOT_DEV1537 */
     float P1541[3]; { const float hu = g_headUp + g_eyeTweak; for (int k = 0; k < 3; k++) P1541[k] = hu * HU1537[k] + g_headFwd * HF1537[k]; const float pu = mb_dot(P1541, Ub); for (int k = 0; k < 3; k++) P1541[k] += (hu - pu) * Ub[k]; }   /* MPVR_HEAD_PIVOT_DEV1541: the head moves the neck sideways / forward only, the height as calibrated */
-    float eyeS[3]; skinOf(mid, eyeS); float off[3]; for (int k = 0; k < 3; k++) off[k] = eyeS[k] - P1541[k] - NL[k] + 0.01f * (c[0] * Rt[k] + c[1] * Ub[k] + (c[2] - 14.f) * Fh[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: 14 cm behind as before, along the head: centred left/right */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head (was 14 cm behind, along the body) */
+    float eyeS[3]; skinOf(mid, eyeS);
+    { float e2 = 0.f; for (int k = 0; k < 3; k++) { const float e = eyeS[k] - NL[k]; e2 += e * e; } static double l1177; if (e2 > 2.25f * g_worldScale * g_worldScale && tn - l1177 > 1.0) { l1177 = tn; LOG("MPVR_BODY_DOOR_1177: WRONG PLACE: the head is %.1f m from Max's own neck (the camera in another room %d, the head in the neighbouring room %d)", sqrtf(e2) / g_worldScale, (int)g_mbInMax1177, (int)g_mbMoved1178); if (prob_due1179(2)) LOG("MPVR_PROBLEM_1179: body: Max's body is %.1f m from the head", sqrtf(e2) / g_worldScale); } } float off[3]; for (int k = 0; k < 3; k++) off[k] = eyeS[k] - P1541[k] - NL[k] + 0.01f * (c[0] * Rt[k] + c[1] * Ub[k] + (c[2] - 14.f) * Fh[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: 14 cm behind as before, along the head: centred left/right */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head (was 14 cm behind, along the body) */
     const float sz = sz0;   /* MPVR_MAXBODY_ORIG_DEV1363: his size as before (BODY SIZE), no height fit */
     { static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_MAXBODY_ORIG_DEV1363: game: original body (size %.2f, 14 cm behind along the head %.2f %.2f %.2f), original arms, FPS palms on his wrists", sz, Fh[0], Fh[1], Fh[2]); } }
     auto place = [&](float* m) { for (int q = 0; q < 3; q++) { mb_turn(Ub, cs, sn, m + q * 3); for (int k = 0; k < 3; k++) m[q * 3 + k] *= sz; } float d[3] = {m[9] - NL[0], m[10] - NL[1], m[11] - NL[2]}; mb_turn(Ub, cs, sn, d); for (int k = 0; k < 3; k++) m[9 + k] = NL[k] + d[k] * sz + off[k]; };
@@ -3219,7 +3275,27 @@ void rag1599_skin(void* s);   /* MPVR_RAGDOLL_DEV1599 */
 void rag1607_pre(void* s); void rag1607_moved(const void* o);   /* MPVR_RAGDOLL_KEEP_DEV1607 */
 static uintptr_t (*orig_ea1607)(void*); static uintptr_t hk_ea1607(void* s) { rag1607_pre(s); return orig_ea1607(s); }
 static uintptr_t (*orig_sr1607)(void*); static uintptr_t hk_sr1607(void* o) { const uintptr_t r = orig_sr1607(o); rag1607_moved(o); return r; }
-static uintptr_t hk_as1033(void* s) { rag1599_skin(s); if (g_handsModel > 1.5f && is_player_part(s)) { const uintptr_t r = orig_as1033(s); g_mbCalls1038++; { float* Ms = *(float**)((uint8_t*)s + 0x194); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv"); if (Ms && cnt && cnt(s) == 28) { memcpy(g_mbRaw1038, Ms, sizeof g_mbRaw1038); g_mbS1038 = s; g_mbRawT1038 = now_s(); } } maxbody_apply1035(s); return r; } return orig_as1033(s); }
+/* MPVR_PROBLEM_1179 */
+static bool prob_due1179(int type) { static double l[8]; const double t = now_s(); if (t - l[type] < 3.0) return false; l[type] = t; return true; }
+static void prob_shake1179(void* s) {   /* once a frame for each skinned body: a hip that turns back nearly every frame is shaking; walking, falling and hits never do that */
+    struct Sh { void* s; unsigned f; double t, win; float p[2][3], v[2][3]; int rev; float amp; }; static Sh tb[48]; const double tn = now_s(); Sh* e = nullptr; Sh* old = &tb[0];
+    for (Sh& q : tb) { if (q.s == s) { e = &q; break; } if (q.t < old->t) old = &q; }
+    if (e && e->f == g_gmFrame) return;
+    static auto getSkel = (void* (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation11getSkeletonEv"); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv");
+    if (!getSkel || !cnt) return; const int nb = cnt(s); if (nb < 20 || nb > 64) return; const float* Ms = *(float* const*)((const uint8_t*)s + 0x194); void* sk = getSkel(s); if (!Ms || !sk) return;
+    const uint8_t* b0 = ((const uint8_t* (*)(void*, int))(*(void***)sk)[0xd8 / 8])(sk, 0); if (!b0) return; const float* now[2] = {(const float*)(b0 + 0xac), Ms + 9};
+    const bool fresh = !e || tn - e->t > 0.2; if (!e) { e = old; e->s = s; }
+    if (fresh) { e->win = tn; e->rev = 0; e->amp = 0.f; memset(e->v, 0, sizeof e->v); for (int i = 0; i < 2; i++) memcpy(e->p[i], now[i], 12); }
+    else { bool r = false; for (int i = 0; i < 2; i++) { float v[3], d = 0.f, a2 = 0.f, b2 = 0.f; for (int k = 0; k < 3; k++) { v[k] = now[i][k] - e->p[i][k]; d += v[k] * e->v[i][k]; a2 += v[k] * v[k]; b2 += e->v[i][k] * e->v[i][k]; } if (a2 > 6.4e-5f && b2 > 6.4e-5f && a2 < 1.f && d < -0.5f * sqrtf(a2 * b2)) { r = true; e->amp = fmaxf(e->amp, sqrtf(a2)); } memcpy(e->v[i], v, 12); memcpy(e->p[i], now[i], 12); }
+        if (r) e->rev++; if (tn - e->win > 1.0) { if (e->rev >= 12 && prob_due1179(1)) LOG("MPVR_PROBLEM_1179: shaking: %s went back and forth %d times in a second (up to %.1f cm a frame), hip at %.2f %.2f %.2f", is_player_part(s) ? "Max's own body" : "a character", e->rev, 100.f * e->amp, now[0][0], now[0][1], now[0][2]); e->win = tn; e->rev = 0; e->amp = 0.f; } }
+    e->f = g_gmFrame; e->t = tn; }
+static void prob_eyes1179(int e, const float* at, const HostStereoFrame& sf) {   /* after each eye: did both eyes see the same world */
+    static int dr[2]; static float pos[2][3]; dr[e] = g_eyeDraws; memcpy(pos[e], at, 12); if (e == 0) return; static double since; const double tn = now_s();
+    float d2 = 0.f, h2 = 0.f; for (int k = 0; k < 3; k++) { const float a = pos[1][k] - pos[0][k], b = sf.eye[1].pos[k] - sf.eye[0].pos[k]; d2 += a * a; h2 += b * b; } const float got = sqrtf(d2), want = sqrtf(h2) * g_worldScale;
+    const int lo = dr[0] < dr[1] ? dr[0] : dr[1], hi = dr[0] < dr[1] ? dr[1] : dr[0]; const bool far1 = fabsf(got - want) > 0.02f * fmaxf(1.f, g_worldScale), less = hi > 60 && lo * 2 < hi;
+    if (!far1 && !less) { since = 0.0; return; } if (since == 0.0) since = tn; if (tn - since > 0.3 && prob_due1179(0)) LOG("MPVR_PROBLEM_1179: stereo: %s for %.1f s: left eye %d objects, right eye %d, eyes %.1f cm apart (headset %.1f)", far1 ? "the eyes are in wrong places" : "one eye sees much less", tn - since, dr[0], dr[1], 100.f * got, 100.f * want); }
+static uintptr_t as_inner1179(void* s); static uintptr_t hk_as1033(void* s) { const uintptr_t r = as_inner1179(s); if (g_overrideOn) prob_shake1179(s); return r; }
+static uintptr_t as_inner1179(void* s) { rag1599_skin(s); if (g_handsModel > 1.5f && is_player_part(s)) { const uintptr_t r = orig_as1033(s); g_mbCalls1038++; { float* Ms = *(float**)((uint8_t*)s + 0x194); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv"); if (Ms && cnt && cnt(s) == 28) { memcpy(g_mbRaw1038, Ms, sizeof g_mbRaw1038); g_mbS1038 = s; g_mbRawT1038 = now_s(); } } maxbody_apply1035(s); return r; } return orig_as1033(s); }
 static void* hk_get_prim(void* self, int i) {
     void* r = orig_get_prim(self, i);
     { int gun_live_bullets(); bool gun_near_live_bullet(const void*, float); void gun_note_bullet_mesh(const void*); if (r && i == 0 && gun_live_bullets() > 0 && gun_near_live_bullet(self, 0.15f)) gun_note_bullet_mesh(self); }   /* DEV911 / DEV912: 9.10 measurement off */
@@ -3395,6 +3471,7 @@ static void install_stereo() {
     if (void* r = dlsym(g_lib, "_ZN3KF218KF_VertexAnimation13executeAlwaysEv")) LOG("MPVR_RAGDOLL_KEEP_DEV1607: the picture test hook %d", (int)hook_trampoline(r, (void*)hk_ea1607, (void**)&orig_ea1607));
     if (void* r = dlsym(g_lib, "_ZN24X_LevelRuntimeObjectBase20updateSecondaryRoomsEv")) LOG("MPVR_RAGDOLL_KEEP_DEV1607: the rooms hook %d", (int)hook_trampoline(r, (void*)hk_sr1607, (void**)&orig_sr1607));
     if (void* r = dlsym(g_lib, "_ZN3KF218KF_VertexAnimation11animateSkinEv")) { const bool ok1033 = hook_trampoline(r, (void*)hk_as1033, (void**)&orig_as1033); LOG("MPVR_MAXBODY_DEV1035: animateSkin hook %d", (int)ok1033); }
+    door1182_install();   /* MPVR_DOOR_BOTH_1182 */
     if (void* r = sym("_ZN17MaxPayne_GameMode10renderModeEv")) all &= hook_trampoline(r, (void*)hk_gm_render, (void**)&orig_gm_render);
     else all = false;
     if (void* r = dlsym(g_lib, "_ZN8P_Driver10swapScreenEv")) hook_trampoline(r, (void*)hk_swap_screen, (void**)&orig_swap_screen);

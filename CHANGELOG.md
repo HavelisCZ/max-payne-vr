@@ -1,11 +1,15 @@
 # Changelog
 
-## 1.0.5 (build 1172)
+## 1.0.5 (build 1182)
 
+- Both rooms are drawn on every doorstep: no more black picture or seeing through walls
+- After an update MP:N opens again by itself (allow it once when asked)
+- REPORT A PROBLEM in the setup window: tick what went wrong and send the log to the author
+- No more black floor or missing body when you stand in a doorway
+- Max's body and arms no longer disappear when you walk through a doorway
 - The setup window shows your version in its first row and tells you when a new version is out
-- CHECK FOR UPDATE and UPDATE buttons; UPDATE opens the download page
-- The app now has the internet permission, used only for this check
-- The game itself is the same as in 1.0.4
+- UPDATE downloads only what changed, right inside the app, and installs it; you confirm once
+- The app now has the permissions for the internet, for installing apps and (optional) for appearing on top, used only for updates and for the reports you send
 
 ## 1.0.4 (build 1170)
 
