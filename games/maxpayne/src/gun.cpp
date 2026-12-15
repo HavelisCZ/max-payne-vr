@@ -4350,6 +4350,10 @@ int gun_mag_pocket(int key, int delta) {   /* DEV1092: the game's pocket of that
       if (inv && p >= 0) { int n = delta; if (delta < 0) { n = -delta < p ? -delta : p; ammo_set_pocket(inv, p - n); } else ammo_set_pocket(inv, p + n); LOG("MPVR_CASE_POCKET_DEV1295: pocket of key %d (weapon %d, no set yet): %d -> %d", key, id, p, delta < 0 ? p - n : p + n); return n; } }
     LOG("MPVR_POCKET_TRACE_DEV1115: key %d: no such weapon of the player (%d sets)", key, g_nPlayerWs); return 0; }
 
+void sword1226_w2t(const float* W, bool dir, float* out) { world_to_track(g_bNow1204, W, dir, out); }   /* MPVR_SWORD_THROW_1226 */
+float sword1226_floor(float x, float y, float z) { const void* r = vr_max_room(); return r ? floor_y(r, x, y, z, g_worldScale) : NAN; }
+bool sword1226_blocked(const float* a, const float* b) { const void* r = vr_max_room(); return r && vr_level_blocked(r, a, b); }
+float sword1226_tmul() { extern float g_vrTimeMul; return g_vrTimeMul; }
 void gun_base_push1204(const CamSave& b) { g_bPrev1204 = g_bSeq1204 ? g_bNow1204 : b; g_bNow1204 = b; g_bSeq1204++; g_bT1204 = now_s(); }   /* DEV1204 */
 static const char* particle_name1256(const void* msg) { return msg_particle_name ? msg_particle_name(msg) : nullptr; }   /* DEV1256 */
 int gun_recent_shot_hand1256(int key, double win) { const double t = now_s(); for (int i = 0; i < 2; i++) { if (!g_gun[i].valid) continue; const int h = g_gun[i].left ? 0 : 1; if (t - g_gunShotAt[i] < win && gun_hand_key(h) == key) return h; } return -1; }   /* DEV1256: the hand whose gun of that key just fired */

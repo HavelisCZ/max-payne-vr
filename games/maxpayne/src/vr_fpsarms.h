@@ -1,5 +1,7 @@
+#include <string>
+bool bundle_asset1227(const char* name, std::string* out); void sword1227_fist_restore(const char* t);   /* MPVR_FINGER_WINDOW_1227 (global) */
 bool log_hand_g1195(int h); void log_nudge1196(int h, bool turn, float wx, float wy, float fx, float fy, float dt); void log_save1196();   /* MPVR_LOG_GRIP_1196 (logs1195.h) */
-bool sword1210_hand_frame(int s, const float* O, const float* X, const float* Y, const float* Z, float (*out)[3]); int sword1210_key(int h); void sword1210_nudge(int h, bool turn, float wx, float wy, float fx, float fy, float dt); void sword1210_save(); void sword1210_nudge2(int h, bool turn, float wx, float wy, float fx, float fy, float dt); void sword1210_save2();   /* MPVR_SWORD_GRIP_1210 */
+bool sword1210_hand_frame(int s, const float* O, const float* X, const float* Y, const float* Z, float (*out)[3]); void sword1210_fist(int s, const float* D, const float (*ho)[3], const float* const* hc); int sword1210_key(int h); void sword1210_nudge(int h, bool turn, float wx, float wy, float fx, float fy, float dt); void sword1210_save(); void sword1210_nudge2(int h, bool turn, float wx, float wy, float fx, float fy, float dt); void sword1210_save2();   /* MPVR_SWORD_GRIP_1210 */
 #define FP_KEYS 109 /* MPVR_SWORD_GRIP_1210: + 107 NIGHTWALKER, 108 NIGHTWALKER OTHER HAND */ /* MPVR_LOG_GRIP_1196: + 106 FIREWOOD LOG */ /* MPVR_WARDROBE_GRIP_DEV1596: + 105 WARDROBE HANDLE */   /* MPVR_MOSSBERG_DEV1472: + 104 MOSSBERG 590A1 */   /* MPVR_MAG_PALM_SLOT_DEV1407: + 102 MOSIN CHARGER, 103 AKM MAGAZINE */   /* MPVR_GAME_MAG_OWN_DEV1406: + 98 GAME DEAGLE MAG, 99 GAME INGRAM MAG, 100 GAME COLT MAG, 101 GAME SNIPER MAG */   /* MPVR_GAME_PUMP_DEV1374: + 93 GAME PUMP, 94 GAME SAWED-OFF, 95 GAME M79, 96 GAME JACKHAMMER, 97 its handle (the forend) */   /* MPVR_GAME_INGRAM_DEV1373: + 87 / 88 GAME INGRAM (+ knob), 89 / 90 GAME COLT (+ handle), 91 / 92 GAME SNIPER (+ bolt) */   /* MPVR_GAME_DEAGLE_DEV1372: + 85 GAME DEAGLE, 86 its SLIDE (its magazine: the Deagle magazine's 16) */   /* MPVR_GAME_BERETTA_DEV1371: + 82 GAME BERETTA, 83 its MAGAZINE, 84 its SLIDE */   /* MPVR_PU_DEV1347: + 81 PU SCOPE */   /* MPVR_MOSIN_DEV1346: + 79 MOSIN, 80 MOSIN BOLT */   /* MPVR_WILDEY_DEV1324: + 76 WILDEY, 77 WILDEY MAGAZINE, 78 WILDEY SLIDE */   /* MPVR_STRIKER_DEV1311: + 75 DRUM SHOTGUN */   /* MPVR_DBL_DEV1299: + 73 DOUBLE BARREL, 74 its shells */   /* DEV1276: + 72 MARIACHI LID */   /* DEV1267: + 71 MARIACHI CASE */   /* MPVR_FP_KEYS_DEV1248: THE size of every finger / hand / foregrip / bend table and every key bound: a new key = this one number */
 float* armory_muz_of(int r, int h); bool armory_akm_hand(int h);   /* DEV1210 (armory.h) */
 bool armory_akm_hand(int h); float* armory_akm_cal();   /* DEV1200 (armory.h) */
@@ -495,6 +497,10 @@ static bool ready() {
             if (fr < 0) { int sm = -1; for (int k = 0; k < 4; k++) if (k != hs && (sm < 0 || Wt[k] < Wt[sm])) sm = k; Wt[hs] = (uint8_t)(Wt[hs] + Wt[sm]); Wt[sm] = 0; fr = sm; }
             const int m2 = std::min<int>(mv, Wt[hs]); Wt[hs] = (uint8_t)(Wt[hs] - m2); Wt[fr] = (uint8_t)m2; J[fr] = (uint8_t)(bf == 1 ? 48 + s2 : 42 + s2 * 3 + bf - 2); } }
     if ((int)(::g_gloves1546 + 0.5f) == 1) { const std::vector<uint8_t> vb0_1571(vb.begin(), vb.end()); bare1551(vb.data(), (int)h[0], ib.data(), (int)h[1], tx.data(), (int)h[2], (int)h[3]); weld1571(vb0_1571.data(), vb.data(), (int)h[0]); }   /* MPVR_BARE_HANDS_DEV1551 + MPVR_FINGER_WELD_DEV1571 */
+    {   /* MPVR_KNUCKLE_1222: sharp knuckles: every finger / thumb vertex's weights to the power 2.6 (the blend over a few mm, not the whole bone) */
+        int nS = 0; for (size_t v = 0; v < h[0]; v++) { uint8_t* J = &vb[v * 40 + 32]; uint8_t* Wt = &vb[v * 40 + 36]; bool fg = false; for (int k = 0; k < 4; k++) { const int b = J[k] % 20; if (Wt[k] && J[k] < 40 && b >= 4) fg = true; if (Wt[k] && J[k] >= 40) fg = true; } if (!fg) continue;
+            float w[4], t = 0; for (int k = 0; k < 4; k++) { w[k] = powf(Wt[k] / 255.f, 2.6f); t += w[k]; } if (t <= 0) continue; int sum = 0, big = 0; for (int k = 0; k < 4; k++) { Wt[k] = (uint8_t)lrintf(w[k] / t * 255.f); sum += Wt[k]; if (Wt[k] > Wt[big]) big = k; } Wt[big] = (uint8_t)(Wt[big] + 255 - sum); nS++; }
+        LOG("MPVR_KNUCKLE_1222: %d finger places sharpened at the knuckles", nS); }
     for (int b = 40; b < 50; b++) m_id(D[b]);
     if (!prog) {
         const char* vs = "#version 300 es\nlayout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aJ; layout(location=4) in vec4 aW;\n"
@@ -881,6 +887,54 @@ static void fed_say1195(const char* m) { snprintf(s_fedMsg1195, sizeof s_fedMsg1
 static void fp_reset_finger1195(FPose& P, const FPose& d, int fi) { if (fi < 0 || fi > 4) return;   /* the whole finger: every joint, twist, root */
     P.curl[fi] = d.curl[fi]; P.spread[fi] = d.spread[fi]; for (int j = 0; j < 4; j++) { P.jc[fi][j] = d.jc[fi][j]; P.jf[fi][j] = d.jf[fi][j]; } for (int j = 0; j < 3; j++) { P.fr[fi][j] = d.fr[fi][j]; P.mc[fi][j] = d.mc[fi][j]; } P.mf[fi] = d.mf[fi];
     if (fi == 0) { P.opp = d.opp; P.rot = d.rot; P.cup = d.cup; P.swing = d.swing; for (int j = 0; j < 3; j++) P.tb[j] = d.tb[j]; P.pc = d.pc; P.tt = d.tt; P.tt2 = d.tt2; P.tt3 = d.tt3; for (int j = 0; j < 4; j++) P.thr[j] = d.thr[j]; } }
+/* ---- MPVR_FINGER_WINDOW_1227: the FINGER CALIBRATION window ---- */
+static char s_cwMsg1227[64], s_cwWhy1227[64]; static double s_cwMsgT1227 = -10, s_cwDefT1227 = -10, s_cwRstT1227 = -10, s_cwWhyT1227 = -10;
+static void cw_msg1227(const char* m) { snprintf(s_cwMsg1227, 64, "%s", m); s_cwMsgT1227 = now_s(); }
+static bool cw_on1227() { return fe.act && fe.wk >= 0 && rk_hand1525() < 0 && fgw1534() < 0; }   /* MPVR_FINGER_WINDOW_1228: every grip */
+static bool s_cwPin1228;   /* MPVR_FINGER_WINDOW_1228: PIN: the window stays still in the air */
+static void cw_anchor1227() { if (s_cwPin1228) return; const Quat q = {feQ[0], feQ[1], feQ[2], feQ[3]}; const float ex[3] = {1, 0, 0}, ey[3] = {0, 1, 0}, ez[3] = {0, 0, -1}; float r[3], u[3], f[3]; qrot(q, ex, r); qrot(q, ey, u); qrot(q, ez, f);
+    for (int k = 0; k < 3; k++) { const float tg = feHead[k] + f[k] * 0.55f - r[k] * 0.16f - u[k] * 0.10f; fe.anc[k] += (tg - fe.anc[k]) * 0.2f; fe.ax[0][k] = r[k]; fe.ax[1][k] = u[k]; } }
+static bool cw_rect1227(int b, int& x0, int& y0, int& x1, int& y1) {   /* MPVR_FINGER_WINDOW_1228: + grip / hand row, PIN */
+    if (b == 18) { x0 = 258; x1 = 316; y0 = 2; y1 = 18; return true; } if (b >= 21 && b < 26) { x0 = 6 + (b - 21) * 62; x1 = x0 + 58; y0 = 21; y1 = 39; return true; }
+    if (b >= 0 && b < 4) { x0 = 6 + b * 78; x1 = x0 + 74; y0 = 42; y1 = 60; return true; } if (b >= 4 && b < 9) { x0 = 6 + (b - 4) * 62; x1 = x0 + 58; y0 = 63; y1 = 81; return true; }
+    if (b == 9) { x0 = 6; x1 = 46; y0 = 84; y1 = 102; return true; } if (b == 11) { x0 = 274; x1 = 314; y0 = 84; y1 = 102; return true; }
+    if (b >= 12 && b < 16) { x0 = 6 + (b - 12) * 78; x1 = x0 + 74; y0 = 206; y1 = 226; return true; } if (b == 16 || b == 17) { x0 = b == 16 ? 6 : 162; x1 = x0 + 152; y0 = 229; y1 = 249; return true; }
+    if (b >= 30 && b < 40) { const int r = (b - 30) / 2; x0 = (b & 1) ? 262 : 150; x1 = x0 + 40; y0 = 106 + r * 19; y1 = y0 + 17; return true; } return false; }
+static int cw_btn1227(float px, float py) { for (int b = 0; b < 40; b++) { if (b == 10 || b == 19 || b == 20 || (b >= 26 && b < 30)) continue; if (b >= 30 && !fe.smode) break; int x0, y0, x1, y1; if (cw_rect1227(b, x0, y0, x1, y1) && px >= x0 && px < x1 && py >= y0 && py < y1) return b; } return 20; }
+static void cw_parse1227(const char* c, FPose& fp) { float a[120] = {}; int n = 0, k; float v; while (n < 120 && sscanf(c, "%f%n", &v, &k) == 1) { a[n++] = v; c += k; }
+    fp = FPose{}; fp.set = a[0]; for (int i = 0; i < 5; i++) { fp.curl[i] = a[1 + i]; fp.spread[i] = a[6 + i]; } fp.opp = a[11]; fp.rot = a[12]; fp.cup = n > 13 ? a[13] : .6f; fp.swing = n > 14 ? a[14] : 0;
+    if (n >= 35) for (int i = 0; i < 20; i++) fp.jc[i / 4][i % 4] = a[15 + i]; if (n >= 38) for (int i = 0; i < 3; i++) fp.tb[i] = a[35 + i]; if (n >= 39) fp.pc = a[38]; if (n >= 40) fp.tt = a[39]; if (n >= 42) { fp.tt2 = a[40]; fp.tt3 = a[41]; }
+    if (n >= 46) for (int i = 0; i < 4; i++) fp.thr[i] = a[42 + i]; if (n >= 58) for (int i = 0; i < 12; i++) fp.fr[1 + i / 3][i % 3] = a[46 + i]; if (n >= 67) for (int i = 0; i < 9; i++) fp.mc[2 + i / 3][i % 3] = a[58 + i]; if (n >= 70) for (int i = 0; i < 3; i++) fp.mc[1][i] = a[67 + i];
+    if (n >= 75) for (int i = 0; i < 5; i++) fp.mf[i] = a[70 + i]; if (n >= 95) for (int i = 0; i < 20; i++) fp.jf[i / 4][i % 4] = a[75 + i]; }
+static void cw_restore1227() {   /* MPVR_FINGER_WINDOW_1227: the held item as delivered: both hands' fingers of this grip, the finger sizes, the sword's place in the fist */
+    const int key = fp_key1192(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh)); if (key < 0 || key >= FP_KEYS) return; fp_push(); std::string t; int got = 0, gz = 0;
+    if (::bundle_asset1227("mpvr_fingerpose.txt", &t)) { size_t q = 0; while (q < t.size()) { size_t e = t.find('\n', q); if (e == std::string::npos) e = t.size(); const std::string ln = t.substr(q, e - q); q = e + 1; int k, h, g, n;
+            if (sscanf(ln.c_str(), "%d %d %d%n", &k, &h, &g, &n) == 3 && k == key && g == fe.grip && (h == 0 || h == 1)) { cw_parse1227(ln.c_str() + n, fpTab[key][h][g]); got++; } } }
+    if (!got) { FPose d = fp_default(fe.wk, fe.grip); fpTab[key][0][fe.grip] = fpTab[key][1][fe.grip] = d; }
+    auto& WZ = fe.grip == 2 ? wszS : wsz; for (int h = 0; h < 2; h++) for (int i = 0; i < 5; i++) WZ[key][h][i] = 1.f;
+    if (::bundle_asset1227("mpvr_fingersize.txt", &t)) { size_t q = 0; const char tag = fe.grip == 2 ? 'S' : 'W'; while (q < t.size()) { size_t e = t.find('\n', q); if (e == std::string::npos) e = t.size(); const std::string ln = t.substr(q, e - q); q = e + 1; char c; int k, h; float v[5];
+            if (sscanf(ln.c_str(), " %c %d %d %f %f %f %f %f", &c, &k, &h, v, v + 1, v + 2, v + 3, v + 4) == 8 && c == tag && k == key && (h == 0 || h == 1)) { for (int i = 0; i < 5; i++) WZ[key][h][i] = v[i]; gz++; } } }
+    if ((fe.wk == 107 || fe.wk == 108) && ::bundle_asset1227("mpvr_sword_fist1225.txt", &t)) ::sword1227_fist_restore(t.c_str());
+    fpSave = fszSave = 0; fp_io(true); host_haptic(90); cw_msg1227(got ? "RESTORED AS DELIVERED" : "RESTORED (BASIC POSE)");
+    LOG("MPVR_FINGER_WINDOW_1227: RESTORE DEFAULT: item %d (key %d) grip %d: %d pose lines, %d size lines from the APK%s", fe.wk, key, fe.grip, got, gz, fe.wk == 107 || fe.wk == 108 ? ", the sword's place in the fist too" : ""); }
+static void cw_press1227(int b) { const int key = fp_key1192(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh)); if (key < 0 || key >= FP_KEYS) return;   /* MPVR_FINGER_WINDOW_1228 */ FPose& P = fpTab[key][fe.eh][fe.grip]; const double t = now_s();
+    if (b == 0) { fe.wmode = fe.hmode = fe.smode = fe.mmode = false; cw_msg1227("FINGERS: BEND THE JOINTS"); }
+    else if (b == 1) { fe.hmode = !fe.hmode; fe.wmode = fe.smode = fe.mmode = false; cw_msg1227(fe.hmode ? "PALM MODE ON" : "PALM MODE OFF"); }
+    else if (b == 2) { fe.wmode = true; fe.hmode = fe.smode = fe.mmode = false; cw_msg1227(fe.grip == 2 ? "SPIN PIVOT: WHERE IT TURNS ON THE FINGER" : fe.grip == 1 ? "HAND PLACE ON THE FOREGRIP" : "ITEM PLACE: MOVE / TURN IT IN THE HAND"); }
+    else if (b == 18) { s_cwPin1228 = !s_cwPin1228; cw_msg1227(s_cwPin1228 ? "PINNED: THE WINDOW STAYS HERE" : "UNPINNED: IT FOLLOWS THE HEAD"); }
+    else if (b >= 21 && b <= 23) { g_fedGrip = (float)(b - 21); fe.lock = false; fe.wmode = fe.hmode = fe.smode = fe.mmode = false; fe.seg = 0; cw_msg1227(b == 21 ? "MAIN GRIP" : b == 22 ? "FOREGRIP: HOLD IT WITH BOTH HANDS" : "SPIN: THE GRIP FOR SPINNING"); }
+    else if (b == 24 || b == 25) { g_fedHand = b == 24 ? 1.f : 2.f; fe.lock = false; cw_msg1227(b == 24 ? "LEFT HAND" : "RIGHT HAND"); }
+    else if (b == 3) { fe.smode = !fe.smode; fe.wmode = fe.hmode = fe.mmode = false; cw_msg1227(fe.smode ? "FINGER SIZE" : "FINGERS"); }
+    else if (b >= 4 && b < 9) { fe.fin = b - 4; fe.seg = 0; fe.wmode = fe.hmode = fe.smode = fe.mmode = false; }
+    else if (b == 9 || b == 11) { const int n = fe.fin == 0 ? 11 : 7; fe.seg = (fe.seg + (b == 11 ? 1 : n - 1)) % n; fe.wmode = fe.hmode = fe.smode = fe.mmode = false; }
+    else if (b == 12) { if (undoN > 0) { const int i = --undoN % 32; const int k = fp_key1192(undoK[i][0], undoK[i][1]); fpTab[k][0][undoK[i][2]] = fpTab[k][1][undoK[i][2]] = undoP[i]; fpSave = 10; cw_msg1227("UNDONE"); } else cw_msg1227("NOTHING TO UNDO"); }
+    else if (b == 13) { fpTab[key][1 - fe.eh][fe.grip] = P; for (int i = 0; i < 5; i++) (fe.grip == 2 ? wszS : wsz)[key][1 - fe.eh][i] = (fe.grip == 2 ? wszS : wsz)[key][fe.eh][i]; fpSave = fszSave = 10; cw_msg1227("THE OTHER HAND IS THE SAME NOW"); }
+    else if (b == 14) { fp_push(); const FPose d0 = fp_default(fe.wk, fe.grip); P.opp = d0.opp; P.rot = d0.rot; P.swing = d0.swing; for (int j = 0; j < 4; j++) P.jc[0][j] = d0.jc[0][j]; for (float& v : P.tb) v = 0.f; P.pc = P.tt = P.tt2 = P.tt3 = 0.f; P.set = 1.f; fpTab[key][1 - fe.eh][fe.grip] = P; fpSave = 10; cw_msg1227("THE THUMB IS BASIC AGAIN"); }
+    else if (b == 15) { if (t - s_cwDefT1227 > 3.0) { s_cwDefT1227 = t; cw_msg1227("PRESS BASIC POSE AGAIN"); return; } s_cwDefT1227 = -10; fp_push(); P = fp_default(fe.wk, fe.grip); P.set = 1.f; fpTab[key][1 - fe.eh][fe.grip] = P; fpSave = 10; cw_msg1227("BASIC POSE (UNDO GOES BACK)"); }
+    else if (b == 16) { fpSave = fszSave = 0; fp_io(true); cw_msg1227("SAVED"); }
+    else if (b == 17) { if (t - s_cwRstT1227 > 3.0) { s_cwRstT1227 = t; cw_msg1227("PRESS RESTORE DEFAULT AGAIN"); host_haptic(60); return; } s_cwRstT1227 = -10; cw_restore1227(); return; }
+    else if (b >= 30 && b < 40) { float& zz = fsz[0][(b - 30) / 2]; zz = fmaxf(50.f, fminf(160.f, zz + ((b & 1) ? 5.f : -5.f))); fszSave = 10; }
+    else return; host_haptic(30); LOG("MPVR_FINGER_WINDOW_1227: button %d: item %d (key %d) hand %d: finger %d joint %d, mode %s: %s", b, fe.wk, key, fe.eh, fe.fin, fe.seg, fe.wmode ? "ITEM" : fe.hmode ? "PALM" : fe.smode ? "SIZE" : "FINGERS", now_s() - s_cwMsgT1227 < .1 ? s_cwMsg1227 : ""); }
 static void fe_tick() {
     if (!fpLoaded) { fpLoaded = true; fp_io(false); }
     if (fpSave > 0 && --fpSave == 0) fp_io(true);
@@ -924,6 +978,8 @@ static void fe_tick() {
     if (g_fedOn < 0.5f || (g_fedGrip > 2.5f && rk1525 < 0) || ::g_hndCap || g_panelOpen || !active() || (gun < 0 && !fe.lock)) {   /* MPVR_SLIDE_RACK_TAB_DEV1524: no finger editing in SLIDE RACK */
         if (fe.act) { LOG("MPVR_FINGER_EDITOR_DEV411: off"); if (fpSave > 0 || fszSave > 0) { fp_io(true); fpSave = fszSave = 0; } }   /* DEV435: saved at once when the editor stops */
         if (fpSave > 0 || fszSave > 0) { fpSave = fszSave = 0; fp_io(true); } if (fgSave > 0) { fgSave = 0; fg_io(true); } if (feWSave > 0) { feWSave = 0; armory_save_cal(); }   // DEV463: written at once when the editor turns off
+        if (g_fedOn > 0.5f) { const char* why = (g_fedGrip > 2.5f && rk1525 < 0) ? "SLIDE RACK: A HAND ON THE SLIDE" : ::g_hndCap ? "HAND CAPTURE IS ON" : g_panelOpen ? "CLOSE THE MENU (B)" : !active() ? "FPS ARMS ON (VR BODY)" : "A WEAPON / ITEM IN A HAND";   /* MPVR_FINGER_WINDOW_1227 */
+            snprintf(s_cwWhy1227, 64, "%s", why); s_cwWhyT1227 = now_s(); cw_anchor1227(); static double lw; if (now_s() - lw > 5.0) { lw = now_s(); LOG("MPVR_FINGER_WINDOW_1227: waiting: %s", why); } }
         fe.act = fe.lock = false; g_fedMuzH = -1;
         static double tw; if (g_fedOn > 0.5f && now_s() - tw > 3.0) { tw = now_s(); LOG("MPVR_FINGER_EDITOR_DEV413: waiting (menu %d, fps arms %d, weapon L %d R %d)", (int)g_panelOpen, (int)active(), held_key(0), held_key(1)); }
         return; }
@@ -933,7 +989,7 @@ static void fe_tick() {
     const int grip = g_fedGrip > 2.5f ? 0 : g_fedGrip > 1.5f ? 2 : g_fedGrip > 0.5f ? 1 : 0; int eh = rk_hand1525() >= 0 ? rk_hand1525() : grip == 1 ? 1 - fe.gun : g_fedHand < 0.5f ? fe.gun : g_fedHand < 1.5f ? 0 : 1;
     if (grip != 1 && held_key(eh) < 0) eh = fe.gun;
     if (grip != fe.grip || eh != fe.eh) fe.lock = false;
-    fe.grip = grip; fe.eh = eh; const int wk = held_key(grip == 1 ? fe.gun : eh); if (wk >= 0) fe.wk = wk; if (fe.wk < 0) return;
+    fe.grip = grip; fe.eh = eh; const int wk = held_key(grip == 1 ? fe.gun : eh); if (wk >= 0) fe.wk = wk; if (fe.wk < 0) { snprintf(s_cwWhy1227, 64, "A WEAPON / ITEM IN A HAND"); s_cwWhyT1227 = now_s(); cw_anchor1227(); return; }   /* MPVR_FINGER_WINDOW_1227 */
     { static int itemK = -1; if (fe.wk != itemK) { itemK = fe.wk; if (itemK >= 14 && grip == 0) { fe.wmode = true; fe.mmode = false; fe.smode = false; LOG("MPVR_FINGER_EDITOR_DEV629: item %d: its place and size first", itemK); } } }   // DEV629
     if (grip == 1 && !fe.lock && ((!fMenu && g_vrTwoHandAttached && g_vrTwoHandSupport == eh) || sup_house(eh) || sup_near(eh)) && lastOk[0] && lastOk[1]) {   /* DEV462: + the house */   // lock the support hand on the weapon (in the gun hand's frame)
         const float (*G)[3] = gun_frame(fe.gun); const float (*S)[3] = lastF[eh]; bool raw1585 = false; { const int ow = own1210(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh)); if (fe.gun == 0 && ow >= 42 && ow < FP_KEYS && !fgRSet1583[ow] && now_s() - s_rawT1313[eh] < 0.3) { S = s_raw1313[eh]; raw1585 = true; LOG("MPVR_FG_LOCK_RAW_DEV1584: weapon %d (own key %d) in the left hand: the support hand locks where the controller really is (no own left-side place yet)", fe.wk, ow); } }
@@ -955,7 +1011,12 @@ static void fe_tick() {
                 memcpy(fe.L, L, 48); fg_put(fe.wk, fe.gun, L); fgSave = 0; fg_io(true); ::armory_two_reseat1317(fe.gun); host_haptic(90);
                 LOG("MPVR_SUPPORT_CAL_DEV1395: hand %d: the grip on weapon %d (own key %d) SAVED where the free hand is put (%.1f %.1f %.1f cm, %.0f cm from the grip)", eh, fe.wk, own1210(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh)), L[0][0] * 100.f, L[0][1] * 100.f, L[0][2] * 100.f, d * 100.f); } }
         xp1395 = xb; }
-    if (grip == 1 && !fe.lock) return;
+    if (grip == 1 && !fe.lock) {   /* MPVR_FINGER_WINDOW_1228: the window works before the foregrip is locked */
+        cw_anchor1227(); HostInput in0; host_get_input(&in0); const int ws0 = 1 - eh; static bool a0 = true; fe.hov = -1; s_cx1529 = -1.f;
+        if (lastOk[ws0]) { const float* O2 = lastF[ws0][0]; const float* Z2 = lastF[ws0][3]; const float d2[3] = {-Z2[0], -Z2[1], -Z2[2]}; float n[3]; cross(fe.ax[0], fe.ax[1], n); const float dn = dot(d2, n);
+            if (fabsf(dn) > 1e-4f) { float q[3]; for (int k = 0; k < 3; k++) q[k] = fe.anc[k] - O2[k]; const float t = dot(q, n) / dn; if (t > 0.f && t < 3.f) { float h[3]; for (int k = 0; k < 3; k++) h[k] = O2[k] + d2[k] * t - fe.anc[k];
+                const float px = (dot(h, fe.ax[0]) / 0.336f + 0.5f) * 320.f, py = (0.5f - dot(h, fe.ax[1]) / 0.3024f) * 288.f; if (px >= 0.f && px < 320.f && py >= 0.f && py < 288.f) { s_cx1529 = px; s_cy1529 = py; fe.hov = cw_btn1227(px, py); } } } }
+        const float t0 = in0.axes[4 + ws0]; if (a0 && t0 > 0.6f) { a0 = false; if (fe.hov >= 0 && fe.hov < 40 && fe.hov != 20 && fe.hov != 10) cw_press1227(fe.hov); } if (t0 < 0.3f) a0 = true; return; }
     // DEV422: the edited hand's stick click: FINGERS / WEAPON. FINGERS: either trigger takes the next joint (base, middle, tip; the thumb 4) and then the
     // next finger; the other stick up / down: the finger's direction (the thumb: up / down), left / right: that joint to / from the grip; the edited
     // hand's stick: the thumb round the grip (up / down) and its twist, a finger: left / right the whole finger, up / down the palm's cup. WEAPON: the
@@ -971,8 +1032,8 @@ static void fe_tick() {
         const bool raw1530 = (rk_hand1525() >= 0 || fgw1534() >= 0) && now_s() - s_rawAT1530[pw1528] < 0.3; const float* O2 = raw1530 ? s_rawO1530[pw1528] : lastF[pw1528][0]; const float* Z2 = raw1530 ? s_rawZ1530[pw1528] : lastF[pw1528][3]; const float d2[3] = {-Z2[0], -Z2[1], -Z2[2]}; float n[3]; cross(fe.ax[0], fe.ax[1], n); const float dn = dot(d2, n);
         if (fabsf(dn) > 1e-4f) { float q[3]; for (int k = 0; k < 3; k++) q[k] = fe.anc[k] - O2[k]; const float t = dot(q, n) / dn;
             if (t > 0.f && t < 3.f) { float h[3]; for (int k = 0; k < 3; k++) h[k] = O2[k] + d2[k] * t - fe.anc[k];
-                const float px = (dot(h, fe.ax[0]) / 0.24f + 0.5f) * 320.f, py = (0.5f - dot(h, fe.ax[1]) / 0.216f) * 288.f;
-                if (px >= 0.f && px < 320.f && py >= 0.f && py < 288.f) { s_cx1529 = px; s_cy1529 = py; fe.hov = 20; const int row = (int)((py - 162.f) / 24.f); if (rk_hand1525() >= 0) fe.hov = rk_btn1529(px, py); else if (fgw1534() >= 0) fe.hov = fg_btn1534(px, py); else
+                const float px = (dot(h, fe.ax[0]) / 0.336f + 0.5f) * 320.f, py = (0.5f - dot(h, fe.ax[1]) / 0.3024f) * 288.f;   /* MPVR_FINGER_WINDOW_1227: bigger */
+                if (px >= 0.f && px < 320.f && py >= 0.f && py < 288.f) { s_cx1529 = px; s_cy1529 = py; fe.hov = 20; const int row = (int)((py - 162.f) / 24.f); if (rk_hand1525() >= 0) fe.hov = rk_btn1529(px, py); else if (fgw1534() >= 0) fe.hov = fg_btn1534(px, py); else if (cw_on1227()) fe.hov = cw_btn1227(px, py); else
                     if (py >= 162.f && row < 5) { if (px >= 140.f && px < 190.f) fe.hov = row * 2; else if (px >= 260.f && px < 310.f) fe.hov = row * 2 + 1; } } } } }
     static bool a1 = true, a2 = true, fcp, cp, bp;
     auto next = [&]() { if (++fe.seg > (fe.fin == 0 ? 10 : 6)) { fe.seg = 0; fe.fin = (fe.fin + 1) % 5; } host_haptic(15); };
@@ -984,7 +1045,8 @@ static void fe_tick() {
             else if (b == 4 || b == 5 || b == 8) { if (fpSave > 0 || fszSave > 0) { fpSave = fszSave = 0; fp_io(true); } if (b == 4) ::magsys_rack_save1532(); else if (b == 5) ::magsys_rack_front1531(1); else ::magsys_rack_end1528(false); } else if (b == 6 || b == 7) ::magsys_rack_load1532(b - 6); else if (b == 9) ::magsys_rack_delete1532(); else if (!fe.wmode) next();   /* MPVR_SLIDE_RACK_FLOW_DEV1532 */   /* MPVR_SLIDE_RACK_WINDOW2_DEV1529 */
             if (b >= 0 && b < 10) { host_haptic(30); LOG("MPVR_SLIDE_RACK_WINDOW2_DEV1529: button %d (mode %s, grasp %d, palm %d)", b, fe.wmode ? "HAND" : "FINGERS", ::magsys_rack_pose1528() + 1, (int)fe.hmode); } }
         else if (!fe.wmode && !fe.mmode) next(); } if (t1 < 0.3f) a1 = true;
-    if (a2 && t2 > 0.6f && (rk_hand1525() >= 0 || fgw1534() >= 0)) a2 = false; else if (a2 && t2 > 0.6f) { a2 = false; if (fe.hov >= 0 && fe.hov < 10) { float& zz = fsz[0][fe.hov / 2]; zz = cl(zz + ((fe.hov & 1) ? 5.f : -5.f), 50.f, 160.f); fszSave = 10; host_haptic(25); }
+    if (a2 && t2 > 0.6f && (rk_hand1525() >= 0 || fgw1534() >= 0)) a2 = false; else if (a2 && t2 > 0.6f && cw_on1227()) { a2 = false; if (fe.hov >= 0 && fe.hov < 40 && fe.hov != 20 && fe.hov != 10) cw_press1227(fe.hov); else if (fe.hov < 0 && !fe.wmode && !fe.hmode && !fe.mmode) next(); }   /* MPVR_FINGER_WINDOW_1227 */
+    else if (a2 && t2 > 0.6f) { a2 = false; if (fe.hov >= 0 && fe.hov < 10) { float& zz = fsz[0][fe.hov / 2]; zz = cl(zz + ((fe.hov & 1) ? 5.f : -5.f), 50.f, 160.f); fszSave = 10; host_haptic(25); }
         else if (fe.hov < 0 && !fe.wmode && !fe.hmode && !fe.mmode) next(); } if (t2 < 0.3f) a2 = true;
     { static double r3T = -1.0; static bool r3Done, wm0, mm0; const bool r3 = (in.buttons & 0x20u) != 0;   // DEV532: the right stick held 1 s: the thumb and its base straight
       if (r3 && r3T < 0.0) { r3T = now_s(); r3Done = false; wm0 = fe.wmode; mm0 = fe.mmode; } else if (!r3) r3T = -1.0;
@@ -1092,7 +1154,7 @@ static void fe_tick() {
     fe.stroke = ch > 0; if (ch > 0) { P.set = 1.f; fpSave = 10; fpTab[fp_key1192(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh))][1 - eh][grip] = P; }   // DEV428: the other hand gets it too (one setting for both)
     {   // the panel's place: low left in front of the head, followed gently
         const Quat q = {feQ[0], feQ[1], feQ[2], feQ[3]}; const float ex[3] = {1, 0, 0}, ey[3] = {0, 1, 0}, ez[3] = {0, 0, -1}; float r[3], u[3], f[3]; qrot(q, ex, r); qrot(q, ey, u); qrot(q, ez, f);
-        for (int k = 0; k < 3; k++) { const float tg = feHead[k] + f[k] * 0.55f - r[k] * 0.20f - u[k] * 0.17f; if (dt > 0 && (rk_hand1525() >= 0 || fgw1534() >= 0)) continue;   /* MPVR_SLIDE_RACK_AIM_DEV1530: the SLIDE RACK window stays where it opened */ fe.anc[k] += (tg - fe.anc[k]) * (dt > 0 ? 0.2f : 1.f); fe.ax[0][k] = r[k]; fe.ax[1][k] = u[k]; }
+        for (int k = 0; k < 3; k++) { const float tg = feHead[k] + f[k] * 0.55f - r[k] * 0.16f - u[k] * 0.10f;   /* MPVR_FINGER_WINDOW_1227: nearer the middle */ if (s_cwPin1228 && dt > 0) continue;   /* MPVR_FINGER_WINDOW_1228: PIN */ if (dt > 0 && (rk_hand1525() >= 0 || fgw1534() >= 0)) continue;   /* MPVR_SLIDE_RACK_AIM_DEV1530: the SLIDE RACK window stays where it opened */ fe.anc[k] += (tg - fe.anc[k]) * (dt > 0 ? 0.2f : 1.f); fe.ax[0][k] = r[k]; fe.ax[1][k] = u[k]; }
     }
 }
 static const char* const kFeW[43] = {"OTHER / AMMO", "BERETTA", "BERETTA (2ND)", "DESERT EAGLE", "SAWED-OFF", "PUMP SHOTGUN", "JACKHAMMER / M1014", "INGRAM", "INGRAM (2ND)", "COLT COMMANDO", "SNIPER RIFLE", "M79", "BASEBALL BAT", "LEAD PIPE", "AMMO BERETTA", "AMMO INGRAM", "AMMO DESERT EAGLE", "AMMO PUMP SHOTGUN", "AMMO SAWED-OFF", "AMMO COLT", "AMMO JACKHAMMER", "AMMO SNIPER", "AMMO M79", "ITEM", "PAINKILLERS", "GRENADE", "MOLOTOV", "DISCMAN", "BOOK", "PAINKILLERS", "WHISKEY", "GLASS", "PHOTO", "CABINET KNOB", "SHELL (12 GAUGE)", "BERETTA SLIDE", "DEAGLE SLIDE", "JACKHAMMER HANDLE", "UZI HANDLE", "SNIPER BOLT", "M79 GRENADE", "COLT HANDLE", "ANTON SHOTGUN"};   /* DEV553 */
@@ -1153,10 +1215,11 @@ static void dm_disp_draw(const float* vp) {
     glDepthMask(dm); (cull ? glEnable : glDisable)(GL_CULL_FACE); (blend ? glEnable : glDisable)(GL_BLEND); (depth ? glEnable : glDisable)(GL_DEPTH_TEST); glUseProgram(pProg); glBindVertexArray(pVao); glBindBuffer(GL_ARRAY_BUFFER, pArr); glBindTexture(GL_TEXTURE_2D, pTx); glActiveTexture(pAct);
 }
 static void hud_draw(const float* vp) {
-    if (!fe.act || fe.wk < 0) return;
+    static FPose s_cwDummy1227; const bool wait1227 = !fe.act || fe.wk < 0; if (wait1227 && !(g_fedOn > 0.5f && now_s() - s_cwWhyT1227 < 0.5)) return;   /* MPVR_FINGER_WINDOW_1227 */
     static const char* const fn[5] = {"THUMB", "INDEX", "MIDDLE", "RING", "PINKY"}; static const char* const mn[4] = {"CURL", "SPREAD", "THUMB", "PALM"};
-    const FPose& P = fpTab[fp_key1192(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh))][fe.eh][fe.grip]; char l[7][64]; (void)mn;   // DEV422
+    const FPose& P = wait1227 ? s_cwDummy1227 : fpTab[fp_key1192(fe.wk, (fe.grip == 1 ? fe.gun : fe.eh))][fe.eh][fe.grip]; char l[7][64]; for (auto& x : l) x[0] = 0; (void)mn;   // DEV422
     const int pc = [](float v) { return (int)lroundf(v * 100.f); }(0.f); (void)pc; auto P1 = [](float v) { return (int)lroundf(v * 100.f); };
+    if (wait1227) { snprintf(l[0], 64, "FINGER CALIBRATION"); snprintf(l[1], 64, "%.40s", s_cwWhy1227); } else {   /* MPVR_FINGER_WINDOW_1227 */
     snprintf(l[0], 64, "FINGER CALIBRATION"); snprintf(l[1], 64, "%s  %s  %s", fe_name1218(fe.wk), fe.eh ? "RIGHT" : "LEFT", fe.grip == 2 ? "SPIN" : fe.grip ? "FOREGRIP" : "PRIMARY");
     if (fe.grip == 1 && !fe.lock) { snprintf(l[2], 64, "HOLD THE FOREGRIP"); snprintf(l[3], 64, "WITH BOTH HANDS TO LOCK"); }
     else if (fe.wmode) { snprintf(l[2], 64, "WEAPON: OTHER STICK MOVES IT"); snprintf(l[3], 64, "STICK ^v FORWARD/BACK  <> TURN"); }
@@ -1192,6 +1255,8 @@ static void hud_draw(const float* vp) {
         if (fe.wmode) { snprintf(l[2], 64, "OTHER STICK: MOVE THE HAND"); snprintf(l[3], 64, "STICK ^v FWD/BACK  <> TURN"); snprintf(l[4], 64, "GRIP + OTHER STICK: TILT"); snprintf(l[5], 64, "FINGER: %s", fn1528[fe.fin]); }
         snprintf(l[6], 64, "rk %d %d %d %.40s", (int)(s_cx1529 / 4.f), (int)(s_cy1529 / 4.f), ::magsys_rack_state1532(), ::magsys_rack_msg1532()); }   /* the window repaints when the dot moves */
     if (fgw1534() >= 0) snprintf(l[6], 64, "fg %d %d %d %d %d %.30s", (int)(s_cx1529 / 4.f), (int)(s_cy1529 / 4.f), fg_state1534(), (int)s_fgTurn1534, (int)fe.hmode, fg_msgs1534());   /* MPVR_FOREGRIP_ALONG_DEV1534: repaint */
+    }   /* MPVR_FINGER_WINDOW_1227 */
+    if (cw_on1227()) snprintf(l[6], 64, "cw %d %d %d%d%d%d %d %d %d %d %.20s", (int)(s_cx1529 / 4.f), (int)(s_cy1529 / 4.f), (int)s_cwPin1228 * 2 + (int)fe.lock, (int)fe.wmode, (int)fe.hmode, (int)fe.smode, fe.fin, fe.seg, (int)(now_s() - s_cwRstT1227 < 3.0), (int)(now_s() - s_cwDefT1227 < 3.0), now_s() - s_cwMsgT1227 < 4.0 ? s_cwMsg1227 : "");
     char all[600]; snprintf(all, sizeof all, "%s|%s|%s|%s|%s|%s|%s|%d|%g %g %g %g %g", l[0], l[1], l[2], l[3], l[4], l[5], l[6], fe.hov, fsz[0][0], fsz[0][1], fsz[0][2], fsz[0][3], fsz[0][4]);
     if (!hProg) {
         const char* vs = "#version 300 es\nlayout(location=0) in vec3 aP; layout(location=1) in vec2 aU; uniform mat4 uVP; out vec2 vU; void main(){ vU=aU; gl_Position=uVP*vec4(aP,1.0); }";
@@ -1210,6 +1275,31 @@ static void hud_draw(const float* vp) {
         snprintf(hLast, sizeof hLast, "%s", all); for (uint32_t& d : hPx) d = 0xff1a1412u;
         auto box = [](int x0, int y0, int x1, int y1, uint32_t c) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) hPx[y * 320 + x] = c; };
         box(0, 0, 320, 1, 0xff2fb4e6u); box(0, 287, 320, 288, 0xff2fb4e6u); box(0, 0, 1, 288, 0xff2fb4e6u); box(319, 0, 320, 288, 0xff2fb4e6u); box(0, 156, 320, 157, 0xff2fb4e6u);
+        if (wait1227) {   /* MPVR_FINGER_WINDOW_1227: not running yet: say why */
+            h_text(10.f, 12.f, 0.7f, 255, 200, 60, "FINGER CALIBRATION"); h_text(10.f, 70.f, 0.6f, 255, 140, 140, "WAITING FOR:"); h_text(10.f, 104.f, 0.6f, 255, 255, 255, l[1]);
+            h_text(10.f, 170.f, 0.5f, 230, 230, 230, "IT STARTS BY ITSELF WHEN THIS IS DONE"); h_text(10.f, 190.f, 0.5f, 230, 230, 230, "(SETTINGS: FINGER CALIBRATION OFF TO HIDE)");
+        } else if (cw_on1227()) {   /* MPVR_FINGER_WINDOW_1227: the FINGER CALIBRATION window */
+            static const char* const lb[26] = {"FINGERS", "PALM", "ITEM PLACE", "FINGER SIZE", "THUMB", "INDEX", "MIDDLE", "RING", "PINKY", "<", "", ">", "UNDO", "MIRROR L/R", "RESET THUMB", "BASIC POSE", "SAVE NOW", "RESTORE DEFAULT", "PIN", "", "", "MAIN GRIP", "FOREGRIP", "SPIN", "LEFT HAND", "RIGHT HAND"};
+            static const char* const jn[7] = {"BASE JOINT", "MIDDLE JOINT", "TIP JOINT", "BASE: TWIST", "MIDDLE: TWIST", "TIP: TWIST", "ROOT IN THE PALM"};
+            { char hd[64]; snprintf(hd, sizeof hd, "%.26s", fe_name1218(fe.wk)); h_text(8.f, 5.f, 0.5f, 255, 200, 60, hd); }
+            const bool fm = !fe.wmode && !fe.hmode && !fe.smode;
+            for (int b = 0; b < 26; b++) { if (b == 10 || b == 19 || b == 20) continue; int x0, y0, x1, y1; cw_rect1227(b, x0, y0, x1, y1);
+                const bool act = (b == 18 && s_cwPin1228) || (b >= 21 && b <= 23 && fe.grip == b - 21) || (b == 24 && fe.eh == 0) || (b == 25 && fe.eh == 1) || (b == 0 && fm) || (b == 1 && fe.hmode) || (b == 2 && fe.wmode) || (b == 3 && fe.smode) || (b >= 4 && b < 9 && fe.fin == b - 4 && fm);
+                const uint32_t c2 = fe.hov == b ? 0xff30a0e0u : act ? 0xff3c9a3cu : b == 16 ? 0xff2d5a2du : b == 17 ? 0xff20208au : 0xff3a3030u; box(x0, y0, x1, y1, c2);
+                const char* s = b == 17 && now_s() - s_cwRstT1227 < 3.0 ? "PRESS AGAIN" : b == 15 && now_s() - s_cwDefT1227 < 3.0 ? "AGAIN" : b == 18 && s_cwPin1228 ? "PINNED" : b == 2 && fe.grip == 2 ? "SPIN PIVOT" : b == 2 && fe.grip == 1 ? "HAND PLACE" : lb[b]; h_text((float)(x0 + (x1 - x0) / 2 - (int)strlen(s) * 3), (float)(y0 + (y1 - y0) / 2 - 5), 0.5f, 255, 255, 255, s); }
+            { char jl[64]; if (fe.fin == 0) snprintf(jl, sizeof jl, "THUMB %d/11: %s", fe.seg + 1, kTh1282[fe.seg < 0 ? 0 : fe.seg > 10 ? 10 : fe.seg].a); else snprintf(jl, sizeof jl, "%s %d/7: %s", fe.fin == 1 ? "INDEX" : fe.fin == 2 ? "MIDDLE" : fe.fin == 3 ? "RING" : "PINKY", fe.seg + 1, jn[fe.seg < 0 ? 0 : fe.seg > 6 ? 6 : fe.seg]);
+              h_text((float)(160 - (int)strlen(jl) * 3), 88.f, 0.5f, fm ? 255 : 150, fm ? 255 : 150, fm ? 120 : 150, jl); }
+            box(4, 103, 316, 104, 0xff2fb4e6u); box(4, 202, 316, 203, 0xff2fb4e6u);
+            if (fe.smode) { static const char* const sn[5] = {"THUMB", "INDEX", "MIDDLE", "RING", "PINKY"}; for (int r = 0; r < 5; r++) { const int y = 106 + r * 19; char vs[16]; snprintf(vs, sizeof vs, "%d%%", (int)lroundf(fsz[0][r]));
+                    h_text(10.f, y + 2, 0.5f, 230, 230, 230, sn[r]); int x0, y0, x1, y1; cw_rect1227(30 + r * 2, x0, y0, x1, y1); box(x0, y0, x1, y1, fe.hov == 30 + r * 2 ? 0xff30a0e0u : 0xff3a3030u); h_text(x0 + 17.f, y + 2, 0.5f, 255, 255, 255, "-");
+                    cw_rect1227(31 + r * 2, x0, y0, x1, y1); box(x0, y0, x1, y1, fe.hov == 31 + r * 2 ? 0xff30a0e0u : 0xff3a3030u); h_text(x0 + 17.f, y + 2, 0.5f, 255, 255, 255, "+"); h_text(206.f, y + 2, 0.5f, 255, 220, 120, vs); }
+                h_text(10.f, 190.f, 0.5f, 200, 200, 200, "- / +: ALL ITEMS   OTHER STICK <>: THIS ITEM"); }
+            else { for (int i = 2; i < 6; i++) h_text(10.f, 107.f + (i - 2) * 19.f, 0.5f, 230, 230, 230, l[i]);
+                h_text(10.f, 186.f, 0.5f, 255, 220, 120, fe.grip == 1 && !fe.lock ? "HOLD THE WEAPON WITH BOTH HANDS TO START" : fe.wmode && fe.grip == 2 ? "SPIN: WHERE IT TURNS. SAVED BY ITSELF" : fe.wmode ? "ITEM: MOVE / TURN IT. SAVED BY ITSELF" : fe.hmode ? "OTHER GRIP: HOLD IT. OTHER TRIGGER+MOVE: BEND" : fe.fin == 0 ? "THUMB: ONLY THE OTHER STICK MOVES IT" : "STICKS BEND THE CHOSEN JOINT (SEE ABOVE)"); }
+            { const char* mg = now_s() - s_cwMsgT1227 < 4.0 ? s_cwMsg1227 : ""; if (mg[0]) h_text(10.f, 254.f, 0.5f, 120, 255, 120, mg); else h_text(10.f, 254.f, 0.5f, 255, 220, 120, "POINT WITH THE OTHER HAND, TRIGGER = PRESS"); }
+            h_text(10.f, 271.f, 0.5f, 170, 170, 170, "THIS HAND'S TRIGGER: NEXT JOINT  Y: PALM");
+            if (s_cx1529 >= 0.f) { const int cx = (int)s_cx1529, cy = (int)s_cy1529; box(std::max(0, cx - 3), std::max(0, cy - 3), std::min(320, cx + 3), std::min(288, cy + 3), 0xffffffffu); }
+        } else
         if (fgw1534() >= 0) {   /* MPVR_FOREGRIP_ALONG_DEV1534: the FOREGRIP window */
             static const char* const lab[10] = {"MOVE HAND", "TURN HAND", "FINGERS", "PALM", "SAVE BACK END", "SAVE FRONT END", "LOAD BACK END", "LOAD FRONT END", "", "DELETE FRONT END"}; const int st = fg_state1534();
             { char hd[64]; snprintf(hd, sizeof hd, "FOREGRIP  BACK END: %s  FRONT END: %s", st & 1 ? "SAVED" : "NONE", st & 2 ? "SAVED" : "NONE"); h_text(10.f, 6.f, 0.5f, 255, 200, 60, hd); }
@@ -1249,7 +1339,7 @@ static void hud_draw(const float* vp) {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 320, 288, GL_RGBA, GL_UNSIGNED_BYTE, hPx);
     }
     float v[20]; const float* r = fe.ax[0]; const float* u = fe.ax[1];
-    for (int i = 0; i < 4; i++) { const float sx = (i & 1) ? 0.12f : -0.12f, sy = (i & 2) ? -0.108f : 0.108f; for (int k = 0; k < 3; k++) v[i * 5 + k] = fe.anc[k] + r[k] * sx + u[k] * sy; v[i * 5 + 3] = (i & 1) ? 1.f : 0.f; v[i * 5 + 4] = (i & 2) ? 1.f : 0.f; }
+    for (int i = 0; i < 4; i++) { const float sx = (i & 1) ? 0.168f : -0.168f, sy = (i & 2) ? -0.1512f : 0.1512f;   /* MPVR_FINGER_WINDOW_1227 */ for (int k = 0; k < 3; k++) v[i * 5 + k] = fe.anc[k] + r[k] * sx + u[k] * sy; v[i * 5 + 3] = (i & 1) ? 1.f : 0.f; v[i * 5 + 4] = (i & 2) ? 1.f : 0.f; }
     GLint pA; glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &pA);
     glUseProgram(hProg); glUniformMatrix4fv(hVP, 1, GL_FALSE, vp); glUniform1i(hT, 0); glBindVertexArray(hVao); glBindBuffer(GL_ARRAY_BUFFER, hVbo); glBufferSubData(GL_ARRAY_BUFFER, 0, 80, v); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); glBindBuffer(GL_ARRAY_BUFFER, (GLuint)pA);
 }
@@ -1495,6 +1585,7 @@ static void pose(int s, const float* O, const float* X, const float* Y, const fl
     { const double tn = now_s(); static double tl[2], tb[2]; const bool al = tn - s_alone1232[s] < 2.0 && tn - pinT[s] < 0.1, two = sup_house(s) || (!fMenu && g_vrTwoHandAttached && g_vrTwoHandSupport == s);   /* MPVR_FRONT_TRACE_DEV1232 */
         if ((al && tn - tl[s] > 0.05) || (two && !al && tn - tb[s] > 1.0)) { if (al) tl[s] = tn; else tb[s] = tn; float Ct[4][3]; const bool cv = rawH && rawH[s].valid; if (cv) ctrl_frame(rawH[s].pos, rawH[s].quat, nullptr, false, Ct);
             ftrace1232(s, al ? "FRONT ALONE" : "BOTH HANDS", al ? s_alone1232[s] : -1.0, al ? s_u1232[s] : 0.f, O, X, Y, Z, al ? (const float (*)[3])s_fFull[s] : nullptr, cv ? (const float (*)[3])Ct : nullptr); } }
+    float swO1222[4][3]; memcpy(swO1222[0], O, 12); memcpy(swO1222[1], X, 12); memcpy(swO1222[2], Y, 12); memcpy(swO1222[3], Z, 12);   /* MPVR_SWORD_FIST_1222 */
     { static float swF[2][4][3]; if (::sword1210_hand_frame(s, O, X, Y, Z, swF[s])) { O = swF[s][0]; X = swF[s][1]; Y = swF[s][2]; Z = swF[s][3]; } }   /* MPVR_SWORD_TWO_FIX_1213: both hands fixed on the sword */
     visible[s] = true; const int o = s * 20; const float* f0 = side6[s]; const float* n0 = side6[s] + 3;
     // the hand: forward a little down along the controller's -Z, the palm inward; calibration pitch / yaw / roll and cm on top
@@ -1596,6 +1687,7 @@ static void pose(int s, const float* O, const float* X, const float* Y, const fl
         if (wk >= 0 && sw[s] > 0.f && sw[s] < 1.f && !ed) { const FPose* A = fpTab[pk1192][s][0].set > 0.5f ? &fpTab[pk1192][s][0] : g_fedAuto > 0.5f ? auto_pose(s) : nullptr; const FPose* B = fpTab[pk1192][s][2].set > 0.5f ? &fpTab[pk1192][s][2] : nullptr;
             if (A && B) { const float w = sw[s] * sw[s] * (3.f - 2.f * sw[s]); const float* pa = &A->set; const float* pb = &B->set; float* po = &bl[s].set; for (size_t k = 0; k < sizeof(FPose) / sizeof(float); k++) po[k] = pa[k] + (pb[k] - pa[k]) * w; bl[s].set = 1.f; fp = &bl[s]; } }
     }
+    { const float* hc1222[4] = {O, X, Y, Z}; ::sword1210_fist(s, D[o + 3], swO1222, hc1222); }   /* MPVR_SWORD_FIST_1222 */
     memcpy(D[40 + s], D[o + 3], 64);   // DEV529: the palm's thumb side rolled in about the line wrist -> index finger's base
     if (fp && fp->pc != 0.f) { const float* Wr = bone6[o + 2]; const float* Ix = bone6[o + 8]; float ax[3], v[3], m[3]; for (int k = 0; k < 3; k++) { ax[k] = Ix[k] - Wr[k]; v[k] = bone6[o + 4][k] - Wr[k]; } norm(ax); cross(ax, v, m);
         if (dot(m, n0) < 0.f) for (float& x : ax) x = -x; float Rp[16]; m_axis(ax, fp->pc * gf[0], Wr, Rp); m_mul(D[o + 3], Rp, D[40 + s]); }

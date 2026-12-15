@@ -28,6 +28,11 @@ void sword1210_frame(const HostStereoFrame&) {}
 bool sword1210_hand_frame(int, const float*, const float*, const float*, const float*, float (*)[3]) { return false; }
 void sword1210_nudge2(int, bool, float, float, float, float, float) {}
 void sword1210_save2() {}
+bool sword1226_claims(int) { return false; }
+bool sword1228_hand_busy(int) { return false; }
+bool sword1228_house_claims(int) { return false; }
+void sword1227_fist_restore(const char*) {}
+void sword1210_fist(int, const float*, const float (*)[3], const float* const*) {}
 void sword1210_house_draw(const float*) {}
 unsigned sword1210_buttons(unsigned) { return 0; }
 void sword1210_text(const char*) {}

@@ -650,6 +650,7 @@ static bool at_long_gun(const HostHand& main, V gp) {
 // The holster the hand is at, by its real position: the nearest holster point within reach. The back holster is reached over the
 // shoulder, where controller tracking is weakest: any grip behind the shoulders (behind the neck, above the chest) is the back.
 int armory_case_back_slot1320();   /* MPVR_CASE_SLOT_DEV1320 (armory.h) */
+bool sword1226_claims(int h);   /* MPVR_SWORD_CLAIM_1226 */
 static int holster_at(V gp) {
     V rel = vsub(gp, T.neck);
     const float x = vdot(rel, T.right), y = vdot(rel, T.up), z = vdot(rel, T.fwd);
@@ -1391,6 +1392,7 @@ void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
             if (now - g_gripDownAt[h] > 0.4) continue;   // DEV695
             // The existing two-hand grip comes first: at the long gun's fore-end (or already supporting it) the hand does not draw.
             if (key_long(other) && (at_long_gun(sf.hand[1 - h], gp) || (g_vrTwoHandAttached && g_vrTwoHandSupport == h))) { g_usedPress[h] = true; continue; } // support grip owns this whole press, never a holster draw
+            if (::sword1226_claims(h)) { static double tc; if (now_s() - tc > 1.0) { tc = now_s(); LOG("MPVR_SWORD_CLAIM_1226: hand %d behind the head: NIGHTWALKER, not a holster", h); } g_usedPress[h] = true; continue; }
             int s = holster_at(gp); if (s >= 0 && s < 4) { const float dd1539 = vlen(vsub(gp, H[s].pos)); if (dd1539 > 0.10f) { static double tl; if (now_s() - tl > 1.0) { tl = now_s(); LOG("MPVR_HOLSTER_NEAR_DEV1539: game: hand %d %.0f cm from front holster %d: not drawn (10 cm)", h, dd1539 * 100.f, s); } s = -1; } }   /* MPVR_HOLSTER_NEAR_DEV1539 */
             if (g_pkHand < 0 && g_pkSlotOk && g_pkSel < 0.5f) {   // MPVR_PAINKILLER_0900: the bottle's slot; a weapon holster closer to the hand still wins
                 const float dd = vlen(vsub(gp, g_pkSlot));

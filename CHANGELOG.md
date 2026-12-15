@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3 (build 1228)
+
+- New: the NIGHTWALKER sword in a sheath on your back: reach behind your head and grip to draw it, put it back the same way. It cuts enemies, severs limbs and can burn them to ash
+- New: the sword has real physics: let it go and it falls, throw it and it flies, bounces and cuts the enemies it hits; grip it again from the floor, or reach behind your head to call it back
+- Fixed: one grip takes one thing: the hand behind your head takes only the sword, never the case on your shoulder at the same time
+- New: FINGER CALIBRATION has a floating window with buttons and help: mode, finger, joint, MAIN GRIP / FOREGRIP / SPIN, left or right hand, UNDO, MIRROR, RESET THUMB, SAVE
+- New: the window shows what calibration waits for (menu open, nothing in the hand, FPS arms off), and PIN keeps it still in the air
+- New: RESTORE DEFAULT in the window returns the item you hold (its fingers, finger sizes and place in the hand) to the delivered grip; RESTORE CALIBRATION TO DEFAULT covers the sword too
+
 ## 1.1.2 (build 1220)
 
 - New: SETTINGS > CALIBRATION > RESTORE CALIBRATION TO DEFAULT (press twice): every grip, finger, palm and hand calibration goes back to the author's one (yours is kept in zaloha_calrestore), the game closes, start it again. Use it if your guns aim up or sit wrong in the hand
