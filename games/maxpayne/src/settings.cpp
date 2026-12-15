@@ -1805,6 +1805,9 @@ void settings_init() {
     // DEV575: mod_bundle::extract moved to the start of settings_init
     { void mpvr_pclang_apply_auto(); mpvr_pclang_apply_auto(); }   // MPVR_PCLANG_DEV1441: a pack converted at this start = GAME LANGUAGE
     weapon_sounds::start();   // before the game initialises its audio; NEW points the weapon entries at our bank
+    if (!g_classic936) { char mk[700]; snprintf(mk, sizeof mk, "%s/mpvr_gore_on1231.done", g_root);   /* MPVR_GORE_ON_1231: once: ragdoll and gore ON */
+        if (FILE* t = fopen(mk, "r")) fclose(t); else { extern float g_ragdoll1599, g_gore1183; const float r0 = g_ragdoll1599, g0 = g_gore1183; g_ragdoll1599 = 1.f; g_gore1183 = 1.f; void options_save_now(); options_save_now();
+            if (FILE* t2 = fopen(mk, "w")) { fputs("1\n", t2); fclose(t2); } LOG("MPVR_GORE_ON_1231: ragdoll %g -> 1, gore %g -> 1 (once, saved)", (double)r0, (double)g0); } }
     apply_settings();
     LOG("settings: view=%g snap=%g vignette=%g hud=%g/%g follow=%g scale=%g", (double)g_firstPerson, (double)g_snapDeg,
         (double)g_vignette, (double)g_hudDist, (double)g_hudWidth, (double)g_hudFollow, (double)g_worldScale);

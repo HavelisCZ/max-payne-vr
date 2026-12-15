@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3 (build 1231)
+
+- Fixed: magazines, ammo, painkillers and grenades in the levels (lockers, the floor, enemies) are taken with the TRIGGER wherever your hand reaches them, and stay in the hand while you hold the trigger or the grip (before, they could not be taken by hand)
+- Changed: ENEMY RAGDOLL and GORE are ON for everybody (switched on once after this update; you can switch them off again)
+
 ## 1.3.2 (build 1230)
 
 - New: the settings board in the house, page CALIBRATION: RESTORE CALIBRATION TO DEFAULT (press twice): every grip, finger, palm, hand, foregrip and the sword back to the default calibration (yours is kept in zaloha_calrestore); the game closes, start it again

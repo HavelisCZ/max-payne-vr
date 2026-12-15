@@ -2462,7 +2462,7 @@ static uintptr_t hk_item_pickup(void* item, void* ch) {
         { static double tl; if (now - tl > 0.25) { tl = now; float w[3]; holster_hand_where(g_held.hand, w);   // diagnostics
             LOG("MPVR_HAND_PICKUP_0910: holding, hand from the neck: right %.2f up %.2f forward %.2f (%s)", w[0], w[1], w[2],
                 holster_hand_behind_back(g_held.hand) ? "BEHIND THE BACK" : holster_hand_at_body(g_held.hand) ? "AT THE BODY" : "away"); } }
-        if (grip_held(g_held.hand)) g_held.offT = 0.0; else if (g_held.offT == 0.0) g_held.offT = now;   // a grip off for 0.12 s is a let-go (a short flicker of the button is not)
+        if (grip_held(g_held.hand) || fire_value(g_held.hand ? 5 : 4) > 0.3f) g_held.offT = 0.0; else if (g_held.offT == 0.0) g_held.offT = now;   /* MPVR_ITEM_TRIGGER_1231: the trigger holds it too */   // a grip off for 0.12 s is a let-go (a short flicker of the button is not)
         if (g_held.offT > 0.0 && (small_kind_fwd(item) || now - g_held.offT > 0.12)) {   /* DEV690: a small item at once */   // let go: at the body or behind the back it is collected, anywhere else it goes back
             const int h = g_held.hand; const bool back = (holster_hand_at_body(h) || holster_hand_behind_back(h)) && !armory_gren_armed(gren_key(item)); float w[3]; holster_hand_where(h, w);   /* DEV660: not with its pin out */
             const double heldFor = now - g_held.t0;
@@ -2525,6 +2525,7 @@ static uintptr_t hk_item_pickup(void* item, void* ch) {
                     static double tl; if (now - tl > 1.0) { tl = now; LOG("MPVR_NO_AMMO_GRAB_0910: hand %d: a weapon is in reach: the ammo / item next to it is not gripped", h); }
                     continue;
                 }
+                LOG("MPVR_ITEM_TRIGGER_1231: hand %d took item %p (weapon id %d) by the trigger", h, item, g_lastAskId);
                 gun_world_grab_consume(h);
                 item_body_forget(item);   // DEV323: in the hand again
                 item_body_forget(item);   /* DEV687: no more flying */ g_held.item = item; g_held.hand = h; g_held.seen = now; g_held.offT = 0.0; g_held.t0 = now; g_held.haveRel = false; g_held.obj = nullptr;
@@ -2567,7 +2568,7 @@ static void* hk_item_render_core(void* self, bool b) {   // the held weapon is d
        r && !held_find(self) && pickup_item_in_room(self) && pickup_item_active(self)) {
         float ip[3];
         if(ground_item_point(self,ip)) for(int h=0;h<2;h++) {
-            if(!g_handWorldValid[h] || !gun_world_grab_requested(h) || !holster_hand_free(h) || g_renderPickupAttempt[h]==self)continue;
+            if(!g_handWorldValid[h] || !(ground_key(self) ? gun_world_grab_requested(h) : gun_world_grab_requested_t(h)) || !holster_hand_free(h) || g_renderPickupAttempt[h]==self)continue;   /* MPVR_ITEM_TRIGGER_1231: an item by the trigger, a weapon by the grip */
             float d2=0;for(int k=0;k<3;k++){float d=g_handWorld[h][k]-ip[k];d2+=d*d;}
             if(ground_key(self)?!ground_reach(self,ground_key(self),h,d2):!pickup_item_contact(self,h))continue;   /* DEV658 */
             const void* room=vr_max_room();
