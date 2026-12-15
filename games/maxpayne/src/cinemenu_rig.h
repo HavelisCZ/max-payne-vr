@@ -32,6 +32,18 @@ static void anchor_panel(){
     r.panel[0]=1.15f;r.panel[1]=-0.08f-panel_height()*0.5f;r.panel[2]=-7.88f;   // MPVR_MENU_VISUAL_09559: at the title's depth (-7.90)
     r.panelYaw=0.f;r.panelPlaced=true;
 }
+/* MPVR_STAND_HEIGHT_1199: the eye height was measured once (start, recenter, a mission's start). Measured with the head low (the headset just being put on, bent) the player stayed
+   some cm above the floor for good. The player standing steadily higher than that for 1.5 s = the true height: the base goes up to it. It never goes down by a crouch; only a player
+   who started far lower (sitting) and is back there for 20 s gets that height again. */
+struct Stand1199 { float lp = 0.f, win = 0.f, to = 0.f, last = -1e9f, orig = 0.f; double tw = 0.0, ts = -1.0, t = 0.0; bool go = false; };
+static void stand1199(Stand1199& q, float y, float* base, const char* where) {
+    const double n = now_s(); const float dt = (float)fmin(0.1, n - q.t); const bool gap = n - q.t > 0.5; q.t = n; if (!std::isfinite(y)) return;
+    if (gap || fabsf(*base - q.last) > 1e-4f) { if (fabsf(*base - q.last) > 1e-4f) q.orig = *base; q.lp = q.win = y; q.tw = n; q.ts = -1.0; q.go = false; q.last = *base; return; }
+    q.lp += (y - q.lp) * fminf(1.f, dt * 4.f); if (fabsf(q.lp - q.win) > 0.025f) { q.win = q.lp; q.tw = n; }
+    const float up = q.lp - *base;
+    if (!q.go && up > 0.025f && up < 1.3f && n - q.tw > 1.5) { q.go = true; q.to = q.lp; LOG("MPVR_STAND_HEIGHT_1199: %s: the player stands %.1f cm higher than measured at the start: the height corrected, the feet on the floor", where, up * 100.f); }
+    if (!q.go && *base - q.orig > 0.20f && fabsf(q.lp - q.orig) < 0.05f) { if (q.ts < 0.0) q.ts = n; else if (n - q.ts > 20.0) { q.go = true; q.to = q.orig; q.ts = -1.0; LOG("MPVR_STAND_HEIGHT_1199: %s: sitting again as at the start: that height back", where); } } else q.ts = -1.0;
+    if (q.go) { const float d = q.to - *base, st = fmaxf(0.06f, fabsf(d) * 1.5f) * dt; if (fabsf(d) <= st) { *base = q.to; q.go = false; } else *base += d > 0.f ? st : -st; } q.last = *base; }
 static float head_yaw(const float* q) {   // heading of the head's levelled forward, as a rotation about +y of -z
     const float fx = -(2 * (q[0] * q[2] + q[1] * q[3])), fz = -(1 - 2 * (q[0] * q[0] + q[1] * q[1]));
     return atan2f(-fx, -fz);
@@ -91,7 +103,7 @@ static bool update(const HostStereoFrame& sf, float dt, float lx, float ly, floa
                 LOG("MPVR_HOUSE_RECENTER_DEV385: the tracking jumped %.2f m / %.0f deg (a recenter): the house follows, the user stays at %.2f %.2f", sqrtf(dx * dx + dy * dy + dz * dz), dyaw * 57.3f, S[0], S[2]);
             }
         }
-        memcpy(lastT, ht, 12); lastYaw = yaw; have = true;
+        memcpy(lastT, ht, 12); lastYaw = yaw; have = true; static Stand1199 sh; stand1199(sh, ht[1], &s_eyeBase, "the house"); r.A[1] = s_eyeBase - ::g_eyeTweak;   /* MPVR_STAND_HEIGHT_1199 */
     }
     // turning about the head
     static bool armed = true;

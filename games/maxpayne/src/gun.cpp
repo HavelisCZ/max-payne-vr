@@ -1793,6 +1793,9 @@ static void ingram_sound_shot(void* set,const void* msg) {
 // native 3D sounds by the active weapon set; each message is built and bound once, like the mixed-pair Uzi burst above. One call, one sound.
 alignas(16) static uint8_t handling_message[5][0xb0];
 static bool handling_cached[5];
+void gun_sound_rebind1203(const char* why) {   /* MPVR_SOUND_REBIND_1203: a load frees the level's sound database: drop every message bound to it */
+    int n = uzi_sound_cached ? 1 : 0; for (int k = 0; k < 5; k++) { n += handling_cached[k] ? 1 : 0; handling_cached[k] = false; } uzi_sound_cached = false;
+    static int said; if (n && said++ < 40) LOG("MPVR_SOUND_REBIND_1203: %s: %d bound game sounds dropped, each is bound again at its next use", why, n); }
 extern char g_ammoSoundEffect[48]; static char s_ammoSoundUsed[48];   // MPVR_AMMO_SOUND_0910 (weapon_sounds.cpp: learnt from the game's own ammo pick-up)
 void gun_handling_sound(int kind) {
     if (kind == 3) { void armory_ammo_body_snd(); armory_ammo_body_snd(); return; }   // DEV815: ammo onto the body: the user's sound instead of the game's

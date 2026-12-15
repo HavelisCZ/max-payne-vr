@@ -261,6 +261,7 @@ static float hk_gamepad_axis(int port, int axis) {
         else if (axis == 5) v = beretta_bt_axis() > 0.5f || ingram_tap_axis() > 0.5f || mixed_tap1604() > 0.5f ? 1.f : dual_wield_now() && !second_weapon_on() ? fmaxf(fire_value(4), fire_value(5)) : fire_value(aim_hand() ? 5 : 4);   // the shot: the gun hand's trigger (MPVR_MIXED_DUAL_0955: a different second weapon fires from its own trigger, not through the game)
     }
     { bool am_grab_edit_active(); if ((axis == 2 || axis == 3) && am_grab_edit_active()) return 0.f; }   // DEV512
+    if (axis == 2 && g_snapDeg < -0.5f && !(g_isInMenu && *g_isInMenu)) { static bool lg; if (!lg) { lg = true; LOG("MPVR_TURN_OFF_1204: turning OFF: the right stick does not turn the player"); } return 0.f; }   /* MPVR_TURN_OFF_1204 */
     { extern float g_loco1120; if ((axis == 0 || axis == 1) && g_loco1120 < 0.5f && !(g_isInMenu && *g_isInMenu)) { static bool lg; if (!lg) { lg = true; LOG("MPVR_LOCO_OFF_1120: locomotion OFF: the left stick does not move the player"); } return 0.f; } }
     { bool armory_calib_active(); bool finger_editor_active(); if (armory_calib_active() && (axis == 0 || axis == 1 || ((axis == 2 || axis == 3) && (!(g_aimActive && g_stereoWorldPrev) || finger_editor_active())))) return 0.f; }   /* DEV414: the finger editor: no turning while aiming either */   // DEV388: the sticks calibrate
     if (g_aimActive && g_stereoWorldPrev) {

@@ -1,41 +1,37 @@
 {
-  "versionCode": 1197,
-  "versionName": "1.1.0",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.1.0",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.0/MP_N_HaveliSkywalker_1.1.0.apk",
-  "size": 1010790783,
-  "sha256": "0777bde0ebb26b0c86a64bc6205a48ffad570252ddeb2393c080709fdbfd7123",
+  "versionCode": 1204,
+  "versionName": "1.1.1",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.1.1",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_HaveliSkywalker_1.1.1.apk",
+  "size": 1010807167,
+  "sha256": "19762e8731feb95e01f6f80a976fd39776d5e8fa88b94c89db7694d9adb6bdcf",
   "news": [
-    "DYNAMIC RESOLUTION (SETTINGS > GRAPHICS, OFF by default): the game lowers the 3D resolution only while the GPU is overloaded and brings it back, so fights stay smoother. Choose how low it may go: 80, 70 or 60 %",
-    "PERFORMANCE READOUT shows the resolution in use",
-    "Fixed: graphics memory was lost at every change between the game and a story scene",
-    "Fixed: weapons go into the Desperado case only when you really hold them in it",
-    "Fixed: the gun rack takes only its own weapons, others go back to their place on the table",
-    "New: SETTINGS > AUDIO > DISCMAN ON THE BODY (ON / OFF)",
-    "Fixed: a hand holding a book no longer takes a magazine or anything else",
-    "New: a lamp on the wall of the menu house: touch it and only the fireplace lights the rooms",
-    "New: the fireplace is heard in 3D; put the firewood lying next to it on the fire: it flares up, crackles louder and shines more for five minutes",
-    "The menu hides by the fireplace so you can reach the fire",
-    "New sounds for pumping both pump shotguns"
+    "Fixed: CLASSIC no longer crashes when you draw your first weapon after a level loads (the metro)",
+    "New: SETTINGS > COMFORT > TURNING (DEGREES) OFF: the right stick no longer turns you, the left stick still walks",
+    "New: SETTINGS > COMFORT > STABLE VIEW OFF / ON / STILL: STILL removes the left-right camera sway while Max stands still",
+    "New: SETTINGS > COMFORT > RED DOT (AIM): a red dot where your gun aims (in the game, both guns)",
+    "Fixed: the player no longer stays a few centimetres above the floor when the height was measured too low at the start",
+    "Fixed: a gun no longer spins on the finger while the other hand racks it",
+    "The white line of the right hand in the menu shows only while the hand points at the menu; the cursor in the edition choice is visible again"
   ],
   "patches": [
     {
-      "from": 1182,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.0/MP_N_1182_to_1197.mpnd",
-      "size": 19457208,
-      "sha256": "c90c0dfff153dcf381c4e28471e99ee2b494d2d5b73b975f037db82947dbaeca"
-    },
-    {
-      "from": 1187,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.0/MP_N_1187_to_1197.mpnd",
-      "size": 19502009,
-      "sha256": "e07c61d2389bb8fa711c1c46c063d4ff2b648ff2c6ca15774007ea6117abbbcf"
+      "from": 1197,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1197_to_1204.mpnd",
+      "size": 13645140,
+      "sha256": "27103a17692123d57b228ea486a3a8863c54f883243f9f35b0fbaa4c91a0b18a"
     },
     {
       "from": 1188,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.0/MP_N_1188_to_1197.mpnd",
-      "size": 19457209,
-      "sha256": "e227c7170d112164df00954290377f76eb0234206ad2e5e9d82255d37acff604"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1188_to_1204.mpnd",
+      "size": 19462717,
+      "sha256": "b75913ec5b20e7bf8fdc47f039490ef657d6bbf09cb2abfcc46f8b7fd6d84a18"
+    },
+    {
+      "from": 1182,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1182_to_1204.mpnd",
+      "size": 19462717,
+      "sha256": "a079a88c77b68939d818cd1114e9a5e73eccb3861e2becf4f67175416bb45bea"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

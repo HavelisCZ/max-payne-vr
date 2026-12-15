@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 (build 1204)
+
+- Fixed: CLASSIC no longer crashes when you draw your first weapon after a level loads (the metro)
+- New: SETTINGS > COMFORT > TURNING (DEGREES) OFF: the right stick no longer turns you, the left stick still walks
+- New: SETTINGS > COMFORT > STABLE VIEW OFF / ON / STILL: STILL removes the left-right camera sway while Max stands still
+- New: SETTINGS > COMFORT > RED DOT (AIM): a red dot where your gun aims (in the game, both guns)
+- Fixed: the player no longer stays a few centimetres above the floor when the height was measured too low at the start
+- Fixed: a gun no longer spins on the finger while the other hand racks it
+- The white line of the right hand in the menu shows only while the hand points at the menu; the cursor in the edition choice is visible again
+
 ## 1.1.0 (build 1197)
 
 - DYNAMIC RESOLUTION (SETTINGS > GRAPHICS, OFF by default): the game lowers the 3D resolution only while the GPU is overloaded and brings it back, so fights stay smoother. Choose how low it may go: 80, 70 or 60 %

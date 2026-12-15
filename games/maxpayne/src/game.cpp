@@ -84,6 +84,7 @@ float g_infBT;   // DEV493: INFINITE BULLET TIME
 float g_crouchExtra = 0.15f; // MPVR_HEIGHT_DEV186: metres of extra R3 crouch, adjustable 0..0.35
 float g_eyeTweak = 0.f;      // metres added to the eye height
 float g_aimMode = 2.f;       // 0 = right stick aims (original), 1 = right controller aims, 2 = right controller aims while the grip is held
+float g_redDot1204 = 0.f;   /* MPVR_RED_DOT_1204: SETTINGS > COMFORT > RED DOT (AIM) */
 float g_loco1120 = 1.f;   /* MPVR_LOCO_OFF_1120: 0 = the left stick does not move the player */
 float g_moveHead = 1.f;      // 1 = walk relative to where the head faces, 0 = relative to the aim
 bool g_aimActive;            // controller aiming is in effect (stereo world, first person, not a cutscene)
@@ -447,6 +448,15 @@ static void poll_stereo_props() {
 // the character position and heading, the headset pose (place_camera_for_eye) and the hands/guns (placed from this same eye point)
 // stay instant. OFF = the bone as before. Changes apply at once.
 float g_stableView = 1.f;   // 0 OFF, 1 ON, 2 MAX
+static bool idle1204() {   /* MPVR_STILL_VIEW_1204: Max stands = the left stick idle for 0.4 s */
+    HostInput in{}; host_get_input(&in); static double tMove; const double t = now_s(); if (fabsf(in.axes[0]) > 0.15f || fabsf(in.axes[1]) > 0.15f) tMove = t; return t - tMove > 0.4; }
+static void sway1204(bool still, const float raw[3], const float out[3], int mode) {   /* MPVR_IDLE_SWAY_1204: the head bone's sway and the view's, while Max stands */
+    static double t0; static float rl[2], rh[2], ol[2], oh[2]; static bool on; static int said; const double t = now_s();
+    if (!still) { on = false; return; }
+    if (!on) { on = true; t0 = t; for (int i = 0; i < 2; i++) { rl[i] = rh[i] = raw[i ? 2 : 0]; ol[i] = oh[i] = out[i ? 2 : 0]; } return; }
+    for (int i = 0; i < 2; i++) { const int k = i ? 2 : 0; rl[i] = fminf(rl[i], raw[k]); rh[i] = fmaxf(rh[i], raw[k]); ol[i] = fminf(ol[i], out[k]); oh[i] = fmaxf(oh[i], out[k]); }
+    if (t - t0 >= 2.0) { if (said++ < 400) LOG("MPVR_IDLE_SWAY_1204: Max stands (STABLE VIEW %s): his head bone swayed %.1f cm sideways / %.1f cm forward in 2 s, the view %.1f / %.1f cm", mode <= 0 ? "OFF" : mode >= 3 ? "STILL" : mode == 2 ? "MAX" : "ON",
+        (rh[0] - rl[0]) * 100.f, (rh[1] - rl[1]) * 100.f, (oh[0] - ol[0]) * 100.f, (oh[1] - ol[1]) * 100.f); on = false; } }
 static void stable_head_offset(const void* player, float local[3]) {
     static float filt[3];
     static bool valid;
@@ -454,7 +464,8 @@ static void stable_head_offset(const void* player, float local[3]) {
     static unsigned frame;
     static double last;
     const int mode = (int)(g_stableView + 0.5f);
-    if (mode <= 0) { valid = false; return; }
+    float raw1204[3]; memcpy(raw1204, local, 12); const bool still1204 = idle1204();   /* MPVR_STILL_VIEW_1204 */
+    if (mode <= 0) { valid = false; sway1204(still1204, raw1204, local, mode); return; }
     const double t = now_s();
     const float jump = fabsf(local[0] - filt[0]) + fabsf(local[1] - filt[1]) + fabsf(local[2] - filt[2]);
     if (!valid || player != who || t - last > 0.5 || jump > 1.5f) {   // new character, level, resume or a teleport: no blend
@@ -466,9 +477,10 @@ static void stable_head_offset(const void* player, float local[3]) {
         //                         sideways        up/down        forward
         const float slowOn[3]  = {0.60f,          0.45f,         0.60f};
         const float slowMax[3] = {1.50f,          0.80f,         1.50f};
-        const float* slow = mode >= 2 ? slowMax : slowOn;
+        const float* slow = mode == 2 ? slowMax : slowOn;   /* MPVR_STILL_VIEW_1204: STILL (3) follows like ON while walking */
         for (int k = 0; k < 3; k++) {
             const float dev = local[k] - filt[k];
+            if (mode >= 3 && still1204 && k != 1 && fabsf(dev) < 0.12f) continue;   /* MPVR_STILL_VIEW_1204: standing: no sideways / forward sway */
             // MPVR_6DOF_09539: the follow speed grows continuously with the deviation (slow up to 4 cm, fast from 12 cm). The former hard switch at
             // 12 cm let a dive, a landing or a crouch build up 12 cm of lag and then caught it up within a tenth of a second: the jolt of the
             // view at a shoot-dodge's take-off and landing.
@@ -479,7 +491,7 @@ static void stable_head_offset(const void* player, float local[3]) {
         frame = g_gmFrame;
         last = t;
     }
-    memcpy(local, filt, 12);
+    memcpy(local, filt, 12); sway1204(still1204, raw1204, local, mode);   /* MPVR_IDLE_SWAY_1204 */
 }
 // ---- MPVR_DODGE_09539: shoot-dodge view and height ---------------------------------------------------------------------------------------
 // Max's character properties are at X_Character + 0x3a0 (airborne +0x40, shoot-dodging +0x47 / +0x72); his X_Gravity at X_Character + 0x610 holds the
@@ -744,6 +756,7 @@ static void laser_init() {
     g_lasUCol = (GLuint)glGetUniformLocation(g_lasProg, "col");
     glGenVertexArrays(1, &g_lasVao);
 }
+static void laser_quad1204(int w, int h, const float* pts, float cr, float cg, float cb);   /* MPVR_RED_DOT_1204 */
 static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& hand) {
     if (!g_lasProg) laser_init();
     if (!g_lasProg || !hand.valid) return;
@@ -779,6 +792,9 @@ static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& h
         (ax - nx * wa) / (w * 0.5f), (ay - ny * wa) / (h * 0.5f), 0.55f, 0.f,
         (bx + nx * wb) / (w * 0.5f), (by + ny * wb) / (h * 0.5f), 0.f, 0.f,
         (bx - nx * wb) / (w * 0.5f), (by - ny * wb) / (h * 0.5f), 0.f, 0.f};
+    laser_quad1204(w, h, pts, 1.0f, 0.35f, 0.25f);
+}
+static void laser_quad1204(int w, int h, const float* pts, float cr, float cg, float cb) {   /* MPVR_RED_DOT_1204: the aim line draw, shared with the red dot */
     GLint prog = 0, vao = 0, vp[4], src = 0, dst = 0, srcA = 0, dstA = 0;
     glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
     glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
@@ -792,7 +808,7 @@ static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& h
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glUseProgram(g_lasProg);
     glUniform4fv((GLint)g_lasUPts, 4, pts);
-    glUniform3f((GLint)g_lasUCol, 1.0f, 0.35f, 0.25f);
+    glUniform3f((GLint)g_lasUCol, cr, cg, cb);
     glBindVertexArray(g_lasVao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindVertexArray((GLuint)vao);
@@ -805,6 +821,18 @@ static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& h
     glViewport(vp[0], vp[1], vp[2], vp[3]);
 }
 
+static void draw_dot1204(int w, int h, const HostStereoEye& eye, const HostHand& hand) {   /* MPVR_RED_DOT_1204: a red dot 10 m along the aim ray, in each eye */
+    if (!g_lasProg) laser_init();
+    if (!g_lasProg || !hand.valid) return;
+    const Quat qe = {-eye.quat[0], -eye.quat[1], -eye.quat[2], eye.quat[3]}; const float fwd[3] = {0, 0, -1}; float d0[3], P[3];
+    qrot(Quat{hand.quat[0], hand.quat[1], hand.quat[2], hand.quat[3]}, fwd, d0);
+    const float D = 10.f, rel[3] = {hand.pos[0] + d0[0] * D - eye.pos[0], hand.pos[1] + d0[1] * D - eye.pos[1], hand.pos[2] + d0[2] * D - eye.pos[2]};
+    qrot(qe, rel, P); if (P[2] > -0.5f) return;
+    const float x = P[0] / (-P[2]) / eye.tanX, y = P[1] / (-P[2]) / eye.tanY, rx = 0.0035f / eye.tanX, ry = 0.0035f / eye.tanY;   /* 0.4 degrees */
+    const float pts[16] = {x - rx, y - ry, 1.f, 0.f, x + rx, y - ry, 1.f, 0.f, x - rx, y + ry, 1.f, 0.f, x + rx, y + ry, 1.f, 0.f};
+    laser_quad1204(w, h, pts, 1.0f, 0.06f, 0.04f);
+    static unsigned lg; if (lg++ % 900 == 0) LOG("MPVR_RED_DOT_1204: the red dot drawn (%.2f %.2f in the eye, draw %u)", x, y, lg);
+}
 static void draw_tint(int w, int h) {
     float c[4] = {g_tint[0], g_tint[1], g_tint[2], g_tint[3]};
     if (g_gmFrame - g_tintFrame > 3) c[3] = 0.f;   // the game stopped updating it (a stale tint must not stay on)
@@ -2009,7 +2037,7 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
               if (li.recenter && !lDown) { lDown = true; lT = tn; lR3 = false; } if (lDown && (li.buttons & 0x20u)) lR3 = true;
               if (!li.recenter && lDown) { lDown = false; if (!lR3 && tn - lT < 0.35 && !g_ieOn && !armory_calib_active() && !am_grab_edit_active() && !armory_fh_edit_on()) cinemenu_rig::r.hopReq = true; } }
             { static bool r3Prev, crouchOn; bool armory_calib_active(); bool am_grab_edit_active(); bool holster_discman_r3(); const bool r3=(in.buttons&0x20u)!=0&&!in.recenter&&!g_ieOn&&!armory_calib_active()&&!am_grab_edit_active()&&!holster_discman_r3();   /* DEV512, DEV1006 */ if(r3&&!r3Prev){crouchOn=!crouchOn;LOG("MPVR_MENU_CROUCH_DEV261: crouch %s",crouchOn?"ON":"OFF");} r3Prev=r3; cinemenu_rig::r.crouchIn=crouchOn?1.f:0.f; }   // DEV261: R3 toggles
-            { bool armory_stick_busy(); bool armory_fh_edit_on(); const float turnX=g_ieOn||armory_stick_busy()||armory_fh_edit_on()||g_lighterStickBusy?0.f:in.axes[2];   // MPVR_PLACE_HAND_DEV383: placing an armory object: the right stick turns the object, not the player
+            { bool armory_stick_busy(); bool armory_fh_edit_on(); const float turnX=g_snapDeg<-0.5f||g_ieOn||armory_stick_busy()||armory_fh_edit_on()||g_lighterStickBusy?0.f:in.axes[2];   /* MPVR_TURN_OFF_1204 */   // MPVR_PLACE_HAND_DEV383: placing an armory object: the right stick turns the object, not the player
             bool armory_calib_active(); const bool calW=g_ieOn||armory_calib_active()||armory_fh_edit_on();   // DEV390: calibrating a weapon: the left stick moves the weapon, not the player
             if(cinemenu_rig::update(sf,dt,(calW||g_loco1120<0.5f)?0.f:in.axes[0],(calW||g_loco1120<0.5f)?0.f:in.axes[1],turnX,g_moveHead>0.5f,sf.hand[0],g_snapDeg,g_turnSpeed,cinemenu_scene::walk_now))g_blinkFrames=3; }
             if(fabsf(in.axes[1])<.3f&&fabsf(in.axes[3])<.3f&&!(in.buttons&0x300))armed=true;
@@ -2106,7 +2134,8 @@ static void cinemenu_draw_panel(const HostStereoFrame& sf,int eye,const float* v
     // the pointer: from the pointing hand to the panel, or a short faint ray from the right hand
     int hnd=g_cmPointHand>=0?g_cmPointHand:1;
     const HostHand& hh=sf.hand[hnd];
-    if(hh.valid&&!g_panelOpen&&fade>=0.999f){
+    { static int w1198=-1; const int n1198=g_cmPointHand>=0?1:0; if(n1198!=w1198){ static int c; w1198=n1198; if(c++<40)LOG("MPVR_MENU_LINE_AIMED_1198: the menu's line %s",n1198?"shown: a hand points at the menu":"hidden: no hand points at the menu"); } }
+    if(g_cmPointHand>=0&&hh.valid&&!g_panelOpen&&fade>=0.999f){   /* MPVR_MENU_LINE_AIMED_1198: no idle ray from the right hand */
         const float* q=hh.quat;const float fw[3]={-(2*(q[0]*q[2]+q[1]*q[3])),-(2*(q[1]*q[2]-q[0]*q[3])),-(1-2*(q[0]*q[0]+q[1]*q[1]))};
         float B[3];for(int k=0;k<3;k++)B[k]=g_cmPointHand>=0?g_cmPointHit[k]:hh.pos[k]+fw[k]*0.6f;
         const float* E=sf.eye[eye].pos;float d[3]={B[0]-hh.pos[0],B[1]-hh.pos[1],B[2]-hh.pos[2]},e2[3]={E[0]-hh.pos[0],E[1]-hh.pos[1],E[2]-hh.pos[2]};
@@ -2277,16 +2306,17 @@ static void ip_quad(const float (*p)[3], const float* uv) { float b[20]; for (in
 static void ip_draw(const HostStereoFrame& sf, int eye, const float* vp) { if (!g_ipPlaced || !g_ipx[0]) return; GLint pProg, pVao, pTex, pAb; glGetIntegerv(GL_CURRENT_PROGRAM, &pProg); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &pVao); glGetIntegerv(GL_TEXTURE_BINDING_2D, &pTex); glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &pAb);
     if (!s_ipProg) { static const char* vs = R"(#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; uniform mat4 uVP; out vec2 vU; void main(){ vU=aU; gl_Position=uVP*vec4(aP,1.0); })"; static const char* fs = R"(#version 300 es
-precision mediump float; in vec2 vU; uniform sampler2D uT; uniform int uM; uniform vec4 uC; out vec4 o; void main(){ if(uM==0){ o=vec4(texture(uT,vU).rgb,1.0); } else if(uM==1){ float d=length(vU-0.5)*2.0; float a=smoothstep(1.0,0.72,d)*uC.a; float r=smoothstep(0.5,0.34,d); o=vec4(mix(uC.rgb,vec3(1.0),r),a); } else { float e=1.0-abs(vU.x-0.5)*2.0; o=vec4(uC.rgb,uC.a*e*e*(0.25+0.75*vU.y)); } })";
+precision mediump float; in vec2 vU; uniform sampler2D uT; uniform int uM; uniform vec4 uC; out vec4 o; void main(){ if(uM==0){ o=vec4(texture(uT,vU).rgb,1.0); } else if(uM==1){ float d=length(vU-0.5)*2.0; float a=(1.0-smoothstep(0.72,1.0,d))*uC.a; float r=1.0-smoothstep(0.34,0.5,d); o=vec4(mix(uC.rgb,vec3(1.0),r),a); } else { float e=1.0-abs(vU.x-0.5)*2.0; o=vec4(uC.rgb,uC.a*e*e*(0.25+0.75*vU.y)); } })";
         const GLuint v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER); glShaderSource(v, 1, &vs, nullptr); glCompileShader(v); glShaderSource(f, 1, &fs, nullptr); glCompileShader(f); s_ipProg = glCreateProgram(); glAttachShader(s_ipProg, v); glAttachShader(s_ipProg, f); glLinkProgram(s_ipProg); glDeleteShader(v); glDeleteShader(f); s_ipVP = glGetUniformLocation(s_ipProg, "uVP"); s_ipMode = glGetUniformLocation(s_ipProg, "uM"); s_ipCol = glGetUniformLocation(s_ipProg, "uC");
         glGenTextures(2, s_ipTex); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); for (int q = 0; q < 2; q++) { glBindTexture(GL_TEXTURE_2D, s_ipTex[q]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, g_ipW, g_ipH, 0, GL_RGBA, GL_UNSIGNED_BYTE, g_ipx[q]); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameterf(GL_TEXTURE_2D, 0x84FE /* GL_TEXTURE_MAX_ANISOTROPY_EXT */, 8.f);   /* MPVR_MODE_PICS_HIRES_DEV1476 */ glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
         glGenVertexArrays(1, &s_ipVao); glGenBuffers(1, &s_ipVbo); glBindVertexArray(s_ipVao); glBindBuffer(GL_ARRAY_BUFFER, s_ipVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, (void*)12); }
     float c[3], rt[3], w, h; ip_frame(c, rt, &w, &h); glUseProgram(s_ipProg); glUniformMatrix4fv(s_ipVP, 1, GL_FALSE, vp); glBindVertexArray(s_ipVao); glActiveTexture(GL_TEXTURE0); glBindSampler(0, 0); glDisable(GL_CULL_FACE); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
     { const float hw = w * 0.5f, hh = h * 0.5f; const float p[4][3] = {{c[0] - rt[0] * hw, c[1] + hh, c[2] - rt[2] * hw}, {c[0] + rt[0] * hw, c[1] + hh, c[2] + rt[2] * hw}, {c[0] + rt[0] * hw, c[1] - hh, c[2] + rt[2] * hw}, {c[0] - rt[0] * hw, c[1] - hh, c[2] - rt[2] * hw}}; static const float uv[8] = {0, 0, 1, 0, 1, 1, 0, 1}; glUniform1i(s_ipMode, 0); glBindTexture(GL_TEXTURE_2D, s_ipTex[g_ipHover]); ip_quad(p, uv); }
-    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE); glDisable(GL_DEPTH_TEST);   /* MPVR_CHOICE_CURSOR_1200: the laser and the cursor always on top */
+    { static int lh = -1; const int nh = (g_ipHit[0] ? 1 : 0) + (g_ipHit[1] ? 2 : 0); if (eye == 0 && nh != lh) { static int c; lh = nh; if (c++ < 40) LOG("MPVR_CHOICE_CURSOR_1200: the cursor on the edition panel: left %s, right %s", (nh & 1) ? "shown" : "off the panel", (nh & 2) ? "shown" : "off the panel"); } }
     for (int s = 0; s < 2; s++) { if (!g_ipHit[s] || !sf.hand[s].valid) continue; const float* e = g_ipEnd[s]; const float* a = sf.hand[s].pos; const float* ep = sf.eye[eye].pos; float d[3] = {e[0] - a[0], e[1] - a[1], e[2] - a[2]}, v[3] = {ep[0] - a[0], ep[1] - a[1], ep[2] - a[2]}; float sd[3] = {d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]}; const float l = sqrtf(sd[0] * sd[0] + sd[1] * sd[1] + sd[2] * sd[2]); if (l > 1e-5f) { const float k = 0.004f / l; const float p[4][3] = {{a[0] - sd[0] * k, a[1] - sd[1] * k, a[2] - sd[2] * k}, {a[0] + sd[0] * k, a[1] + sd[1] * k, a[2] + sd[2] * k}, {e[0] + sd[0] * k, e[1] + sd[1] * k, e[2] + sd[2] * k}, {e[0] - sd[0] * k, e[1] - sd[1] * k, e[2] - sd[2] * k}}; static const float uv[8] = {0, 1, 1, 1, 1, 0, 0, 0}; glUniform1i(s_ipMode, 2); glUniform4f(s_ipCol, 0.95f, 0.25f, 0.18f, 0.75f); ip_quad(p, uv); }
         const float r = w * 0.014f; const float p[4][3] = {{e[0] - rt[0] * r, e[1] + r, e[2] - rt[2] * r}, {e[0] + rt[0] * r, e[1] + r, e[2] + rt[2] * r}, {e[0] + rt[0] * r, e[1] - r, e[2] + rt[2] * r}, {e[0] - rt[0] * r, e[1] - r, e[2] - rt[2] * r}}; static const float uv[8] = {0, 0, 1, 0, 1, 1, 0, 1}; glUniform1i(s_ipMode, 1); glUniform4f(s_ipCol, 0.95f, 0.25f, 0.18f, s == g_ipActive ? 1.f : 0.55f); ip_quad(p, uv); }
-    glDepthMask(GL_TRUE); glDisable(GL_BLEND); glBindVertexArray((GLuint)pVao); glBindBuffer(GL_ARRAY_BUFFER, (GLuint)pAb); glBindTexture(GL_TEXTURE_2D, (GLuint)pTex); glUseProgram((GLuint)pProg); }
+    glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glBindVertexArray((GLuint)pVao); glBindBuffer(GL_ARRAY_BUFFER, (GLuint)pAb); glBindTexture(GL_TEXTURE_2D, (GLuint)pTex); glUseProgram((GLuint)pProg); }
 /* DEV1008: the secret maps */
 int g_secretEnv; static double g_secretHint; void armory_env_enter(); void armory_env_exit();
 static void secret_exit(const char* why) { if (!g_secretEnv) return; g_secretEnv = 0; cinemenu_rig::r.panelHide = false; cinemenu_rig::r.walkSpeed = 1.7f; armory_env_exit(); LOG("MPVR_SECRET_DEV1008: back (%s)", why); }
@@ -2697,6 +2727,7 @@ static uintptr_t hk_gm_render(void* self) {
         LOG("stereo: reference head at (%.2f %.2f %.2f) yaw %.0f deg", g_refPos[0], g_refPos[1], g_refPos[2], g_refYaw * 57.2958f);
     }
 
+    { static cinemenu_rig::Stand1199 sg; cinemenu_rig::stand1199(sg, 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]), &g_refPos[1], "the game"); }   /* MPVR_STAND_HEIGHT_1199 */
     log_stereo_frame(lrc, cam);
     static void* (*getPlayerFn)() = (void* (*)())dlsym(g_lib, "_Z25Helper_GetPlayerCharacterv");
     const uint8_t* player = getPlayerFn ? (const uint8_t*)getPlayerFn() : nullptr;
@@ -3037,6 +3068,11 @@ static uintptr_t hk_gm_render(void* self) {
             const int gh = aim_hand();
             if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) draw_laser(g_w, g_h, sf.eye[e], sf.hand[gh]);
             if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_laser(g_w, g_h, sf.eye[e], sf.hand[1 - gh]);   // the second gun's line (two guns): always up, or with its grip
+        }
+        if (g_redDot1204 > 0.5f && g_aimActive && g_firstPerson > 0.5f) {   /* MPVR_RED_DOT_1204 */
+            const int gh = aim_hand();
+            if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) draw_dot1204(g_w, g_h, sf.eye[e], sf.hand[gh]);
+            if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_dot1204(g_w, g_h, sf.eye[e], sf.hand[1 - gh]);
         }
         draw_tint(g_w, g_h);
         draw_vignette(g_w, g_h);
@@ -3543,10 +3579,11 @@ static uintptr_t hk_progress_advance(void* self, const char* text, float progres
 static void load_end_check() {   // DEV278 / MPVR_LEVEL_RESET_0910: once a loading burst is over, a new level resets the holsters; a save does not
     if (!g_ldSteps) {   // DEV280: in the game frame only
         g_framePlayer = player_now();
-        if (g_ldForceNew && g_framePlayer) { g_ldForceNew = false; { void holster_level_reset(); void gun_level_reset(); holster_level_reset(); gun_level_reset(); LOG("MPVR_LOAD_HANDS_DEV759: a load without a loading bar: hands and holsters reset"); } void gun_enc_level_reset(); gun_enc_level_reset(); }   // DEV293: a load without a loading bar
+        if (g_ldForceNew && g_framePlayer) { g_ldForceNew = false; { void holster_level_reset(); void gun_level_reset(); holster_level_reset(); gun_level_reset(); LOG("MPVR_LOAD_HANDS_DEV759: a load without a loading bar: hands and holsters reset"); { void gun_sound_rebind1203(const char*); gun_sound_rebind1203("a load without a loading bar"); } } void gun_enc_level_reset(); gun_enc_level_reset(); }   // DEV293: a load without a loading bar
         return;
     }
     const void* p = player_now(); const bool newLevel = !p || p != g_ldPlayer0 || g_ldSteps >= 20 || g_ldForceNew;   // DEV293: a loaded saved game is always new   // DEV289: a save is a step or two, a load many   // DEV284: the first game frame after the burst
+    { void gun_sound_rebind1203(const char*); gun_sound_rebind1203("load finished"); }   /* MPVR_SOUND_REBIND_1203 */
     LOG("load finished: %d steps in %.1f s -> %s", g_ldSteps, g_ldLast - g_ldFirst, newLevel ? "new level: holsters reset" : "same level (a save): holsters put back");
     const bool wasLoad1437 = g_ldForceNew; g_ldSteps = 0; g_framePlayer = p; g_ldForceNew = false;
     if (!newLevel) { void holster_restore(); holster_restore(); }
@@ -3563,7 +3600,7 @@ static void snap_poll() {
         lastC = tc;
         HostInput ci;
         host_get_input(&ci);
-        const float cx = g_panelOpen || g_ceStickBusy || g_lighterStickBusy ? 0.f : ci.axes[2];
+        const float cx = g_snapDeg < -0.5f || g_panelOpen || g_ceStickBusy || g_lighterStickBusy ? 0.f : ci.axes[2];   /* MPVR_TURN_OFF_1204 */
         if (g_snapDeg <= 0.f) { if (fabsf(cx) > 0.2f) g_cineTurn += (cx > 0 ? 1.f : -1.f) * (fabsf(cx) - 0.2f) / 0.8f * g_turnSpeed * 0.0174533f * dtc; }
         else {
             if (armedC && fabsf(cx) > 0.7f) { armedC = false; g_cineTurn += (cx > 0 ? 1.f : -1.f) * g_snapDeg * 0.0174533f; g_blinkFrames = 3; }
@@ -3579,7 +3616,7 @@ static void snap_poll() {
     if (dt > 0.1f) dt = 0.1f;
     HostInput in;
     host_get_input(&in);
-    float x = g_ceStickBusy || g_lighterStickBusy ? 0.f : in.axes[2];
+    float x = g_snapDeg < -0.5f || g_ceStickBusy || g_lighterStickBusy ? 0.f : in.axes[2];   /* MPVR_TURN_OFF_1204 */
     if (g_inject.active && fabsf(g_inject.axes[2]) > fabsf(x)) x = g_inject.axes[2];
     { extern bool gun_item_edit_active(); bool armory_calib_active(); bool am_grab_edit_active(); if (gun_item_edit_active() || armory_calib_active() || am_grab_edit_active()) x = 0.f; }   /* DEV512 */   // DEV325 / DEV388: the right stick moves the held item / calibrates
     if (g_snapDeg <= 0.f) {   // smooth turning: with controller aiming the right stick never reaches the game (it carries the aim), so it turns the body frame here

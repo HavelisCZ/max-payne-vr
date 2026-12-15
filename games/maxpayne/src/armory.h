@@ -4513,6 +4513,10 @@ bool mpvr_hand_other_holds(int h, int except, const char* who) { if (h >= 0 && h
 bool armory_pump_on() { return armory::s_gameManualPump; }   /* DEV1091: gun.cpp: the game's shotgun fires only racked */
 bool armory_dbl_hand(int h);   /* MPVR_DBL_SPIN_DEV1304 */ bool armory_stk_hand(int h); float* armory_stk_cal(); const float* armory_stk_pts(int* n);   /* MPVR_STRIKER_DEV1311 */
 bool armory_surf1581(float x, float z, float bottom, float* y) { return armory::surf1581(x, z, bottom, y); }   /* MPVR_MAG_FLY_OWN_DEV1581 */
+bool magsys_racking1198(int G);
+static bool spin_rack1198(int h) {   /* MPVR_RACK_NO_SPIN_1198: no spin while the other hand racks the gun, for 0.3 s after, and until the thumb has left the pad */
+    static double tR[2] = {-10.0, -10.0}; static bool lat[2], was[2]; static int said; const double n = now_s(); const bool rk = ::magsys_racking1198(h), th = host_thumbrest(h); if (rk) { tR[h] = n; lat[h] = true; }
+    const bool hold = n - tR[h] < 0.3; if (!hold && !th) lat[h] = false; const bool b = th && (hold || lat[h]); if (b != was[h]) { was[h] = b; if (said++ < 80) LOG("MPVR_RACK_NO_SPIN_1198: hand %d: %s", h, b ? "the pad touched while the other hand racks: no spin" : "the spin is free again"); } return b; }
 bool armory_spin_block1580(int h) { if (h < 0 || h > 1) return false; const double n = now_s(); const bool b = (::g_arSupOn1393[h] && n - ::g_arSupT1393[h] < 0.15) || (::g_arTwoOn[h] && n - ::g_arTwoT[h] < 0.15);   /* MPVR_SPIN_TWO_HAND_OFF_DEV1580 */
     static bool lb[2]; if (b != lb[h]) { lb[h] = b; LOG("MPVR_SPIN_TWO_HAND_OFF_DEV1580: hand %d's gun %s", h, b ? "held with both hands: the thumbrest spin is OFF" : "in one hand again: the thumbrest spin works"); } return b; }
 void spin_tick(const HostHand* hands) {   // DEV439: once a frame
@@ -4532,7 +4536,7 @@ void spin_tick(const HostHand* hands) {   // DEV439: once a frame
             wx = 2.f * (rw < 0.f ? -rx : rx) / dt; }
         memcpy(s_spQ[h], q, 16); s_spHave[h] = true;
         float& A = s_spA[h]; float& V = s_spV[h]; const float dw = wx - wxP[h]; wxP[h] = wx;
-        if (host_thumbrest(h) && !::armory_spin_block1580(h)) {   // DEV440: free on the finger   /* MPVR_SPIN_TWO_HAND_OFF_DEV1580 */
+        const bool rk1198 = ::spin_rack1198(h); if (host_thumbrest(h) && !rk1198 && !::armory_spin_block1580(h)) {   // DEV440: free on the finger   /* MPVR_SPIN_TWO_HAND_OFF_DEV1580 */
             V -= dw;   // inertia: the gun keeps its turn in the world while the wrist's turn changes (relative to the hand: the opposite)
             const float x = q[0], y = q[1], z = q[2], w = q[3];
             const float X[3] = {1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)}, Y[3] = {2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)}, Z[3] = {2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)};

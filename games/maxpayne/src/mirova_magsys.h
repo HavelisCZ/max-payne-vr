@@ -1057,6 +1057,9 @@ bool magsys_slide_m(int hand, int obj, const float* m, float* out) {   /* the sl
     float off = 0.f; if (hand >= 0 && hand < 2 && st[hand].obj == obj && (obj >= 0 || is_g(obj))) off = sl[hand].off; else { fire::mag_size(); if (lock_is(obj) && !(obj >= 0 ? (obj < (int)s_obj.size() && s_obj[obj].type == 9) : (hand >= 0 && hand < 2 && ::gun_hand_key(hand) == 9))) off = 0.03f; }   /* DEV1155: the AR handle stays forward when the bolt locks back */
     if (off < 0.0005f) return false; memcpy(out, m, 64); for (int k = 0; k < 3; k++) out[12 + k] += m[8 + k] * off; return true; }
 
+bool magsys_racking1198(int G) {   /* MPVR_RACK_NO_SPIN_1198: the other hand works the gun in hand G: its slide held, or the trigger pressed within 22 cm of the gun hand */
+    using namespace magsys; if (G < 0 || G > 1) return false; const int h = 1 - G; if (trigger_value(h ? 5 : 4) <= 0.2f && !grip_held(h)) return false; if (sl[G].grab == h) return true;
+    if (trigger_value(h ? 5 : 4) <= 0.2f || !s_Hok[h] || !s_Hok[G] || ::armory_hand_full1610(h)) return false; float d2 = 0.f; for (int k = 0; k < 3; k++) d2 += (s_Ht[h][12 + k] - s_Ht[G][12 + k]) * (s_Ht[h][12 + k] - s_Ht[G][12 + k]); return d2 < 0.22f * 0.22f; }
 bool magsys_pull_block1166(int h) {   /* MPVR_WEAPON_MAGNET_1166: the trigger is for the gun in the other hand (magazine, slide) or the belt's ammo icon: no pull from afar */
     using namespace magsys; if (h < 0 || h > 1 || !s_Hok[h]) return true; if (sl[1 - h].grab == h || s_jk[1 - h].grab) return true; auto nr = [&](const float* q, float r) { float d2 = 0.f; for (int k = 0; k < 3; k++) d2 += (q[k] - s_Ht[h][12 + k]) * (q[k] - s_Ht[h][12 + k]); return d2 < r * r; };
     if (s_Hok[1 - h] && (::gun_hand_key(1 - h) > 0 || s_held[1 - h] >= 0) && nr(s_Ht[1 - h] + 12, 0.25f)) return true; return s_icoOn && nr(s_icoM + 12, 0.16f); }
