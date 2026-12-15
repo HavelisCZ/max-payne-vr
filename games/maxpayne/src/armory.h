@@ -4121,7 +4121,12 @@ void armory_game_tick() {   // gun.cpp, every frame in play: once, the loadout t
     if (!s_loadout.empty()) holster_loadout_begin();
     for (size_t i = 0; i < s_loadout.size(); i++) { const int k = s_loadout[i]; const bool duplicate = k >= 0 && k < 32 && seen[k]; if (k >= 0 && k < 32) seen[k] = true; ::g_loadoutVar1257 = i < s_loadoutVar1257.size() ? s_loadoutVar1257[i] : 0; n += holster_loadout_put(s_loadoutSlot[i], k, duplicate) ? 1 : 0; ::g_loadoutVar1257 = 0; }   /* DEV1257 */   // DEV570
     void gun_add_item(int id, int n); int gun_pocket_of(int id);   // gun.cpp (DEV364)
-    for (int id = 1; id < 32; id++) if (s_give[id] > 0) { if (id == 12 || id == 13 || id == 16) { const int room = 2 - gun_pocket_of(id), n = std::min(s_give[id], room); if (n > 0) gun_add_item(id, n); LOG("MPVR_BELT_NADE_DEV665: the loadout: id %d, %d asked, %d given", id, s_give[id], n > 0 ? n : 0); } else gun_add_pocket_ammo(id, s_give[id]); }   // DEV364
+    int give1229[32]; memcpy(give1229, s_give, sizeof give1229);   /* MPVR_CASE_NADES_1229: + the grenades / Molotovs in the case that goes along */
+    { const int ci = s_caseGameOn ? (s_caseGameShOk || true ? case_game_ci() : -1) : -1; int ng = 0, nm = 0, left = 0;
+        if (!s_caseSlLd) case_slots_io(false);
+        for (const CaseW& e : s_caseWp) { const int j = case_obj_of(e.id); if (j < 0 || (s_obj[j].type != 31 && s_obj[j].type != 32)) continue; if (ci >= 0 && e.k == (int)((unsigned)s_obj[ci].id % 8)) { give1229[give_id(s_obj[j].type)]++; (s_obj[j].type == 31 ? ng : nm)++; } else left++; }
+        LOG("MPVR_CASE_NADES_1229: the case %s: %d grenades, %d Molotovs from it to Max's belt%s", ci >= 0 ? "goes along" : "stays in the house", ng, nm, left ? " (those in a case left in the house stay there)" : ""); }
+    for (int id = 1; id < 32; id++) if (give1229[id] > 0) { if (id == 12 || id == 13 || id == 16) { const int room = 2 - gun_pocket_of(id), n = std::min(give1229[id], room); if (n > 0) gun_add_item(id, n); LOG("MPVR_BELT_NADE_DEV665: the loadout: id %d, %d asked, %d given", id, give1229[id], n > 0 ? n : 0); } else gun_add_pocket_ammo(id, give1229[id]); }   // DEV364
     LOG("MPVR_ARMORY_DEV344: loadout given: %d of %zu weapons, %d Beretta / %d Ingram rounds", n, s_loadout.size(), s_ammo[0], s_ammo[1]);
     if (!s_loadout.empty()) { memset(s_keepRef, 0, sizeof s_keepRef); for (int k : s_loadout) if (k > 0 && k < 12) s_keepRef[k] = true;   // DEV452: exactly the loadout
         if (s_keepRef[2]) s_keepRef[1] = true; if (s_keepRef[8]) s_keepRef[7] = true; s_keepOn = true; s_keepCine = false; s_keepWin = now_s() + 6.0; s_keepAct = 0.0; }

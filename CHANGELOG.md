@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 (build 1230)
+
+- New: the settings board in the house, page CALIBRATION: RESTORE CALIBRATION TO DEFAULT (press twice): every grip, finger, palm, hand, foregrip and the sword back to the default calibration (yours is kept in zaloha_calrestore); the game closes, start it again
+- Fixed: a weapon lying in the level (and an enemy's drop) looks like the weapon you get in the hand (the pump on the floor turned into another model when taken)
+- Fixed: grenades and Molotovs in the case go with you into the game (the case on your back or in a hand when the mission starts), up to 2 of each on the belt
+
 ## 1.3 (build 1228)
 
 - New: the NIGHTWALKER sword in a sheath on your back: reach behind your head and grip to draw it, put it back the same way. It cuts enemies, severs limbs and can burn them to ash

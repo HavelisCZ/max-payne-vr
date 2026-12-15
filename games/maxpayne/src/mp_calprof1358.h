@@ -74,5 +74,10 @@ const char* cal_row1503(int r, int k) { static char b[160];   /* the settings bo
         if (k == 2) { holster_adjust_reset1503(); g_hsAdj1503 = 0.f; snprintf(b, sizeof b, "HOLSTERS AND BELT SLOTS BACK ON THEIR PLACES (SAVED)"); }
         else { g_hsAdj1503 = (float)k; snprintf(b, sizeof b, k ? "HOLSTERS BY HAND ON: GRIP A HOLSTER / BELT SLOT, MOVE IT, LET GO = SAVED" : "HOLSTERS BY HAND OFF"); }
         LOG("MPVR_HOLSTER_HAND_DEV1503: board: %s", b); return b; }
+    if (r == 4) { static double armT = -10.0; const double t = now_s();   /* MPVR_BOARD_RESTORE_1230 */
+        if (k < 0) { snprintf(b, sizeof b, "RESTORE: PRESS TWICE = EVERY GRIP, FINGER AND HAND BACK TO DEFAULT"); return b; }
+        if (t - armT > 6.0) { armT = t; snprintf(b, sizeof b, "PRESS AGAIN: ALL CALIBRATION BACK TO DEFAULT (THE GAME CLOSES)"); LOG("MPVR_BOARD_RESTORE_1230: armed (press again within 6 s)"); return b; }
+        int bundle_calrestore1220(const char*); const int w = bundle_calrestore1220(g_root); if (w <= 0) { snprintf(b, sizeof b, "RESTORE FAILED (NOTHING CHANGED)"); LOG("MPVR_BOARD_RESTORE_1230: FAILED"); return b; }
+        LOG("MPVR_BOARD_RESTORE_1230: %d calibration files back to default, the game closes: start it again", w); _exit(0); }
     return ""; }
 int cal_row_val1503(int r) { if (r == 2) { const int u = calprof1358::user_cur1503(); return u > 0 ? (u - 1) * 2 + 1 : -1; } if (r == 3) return g_hsAdj1503 > 0.5f ? 1 : 0; return -1; }
