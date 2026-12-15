@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.4 (build 1232)
+
+- Fixed: magazines, ammo, painkillers and grenades in the levels are taken with the TRIGGER when your hand is within 22 cm of them (1.3.3 still missed items in lockers)
+- Fixed: painkillers, grenades and Molotovs in the levels show their real model at every distance (before, the big original box until you stood next to them)
+
 ## 1.3.3 (build 1231)
 
 - Fixed: magazines, ammo, painkillers and grenades in the levels (lockers, the floor, enemies) are taken with the TRIGGER wherever your hand reaches them, and stay in the hand while you hold the trigger or the grip (before, they could not be taken by hand)

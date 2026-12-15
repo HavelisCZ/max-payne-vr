@@ -2435,6 +2435,7 @@ static const void* g_renderPickupAttempt[2]={nullptr,nullptr};
 static double g_lastAskT; static int g_lastAskId, g_lastAskNew;
 bool gren_dead(const void* item); static int gren_key(const void* item); bool armory_gren_armed(int key);   // DEV660 (below)
 static int small_kind(const void* item); static bool small_kind_fwd(const void* item) { return small_kind(item) != 0; }   // DEV690
+static const void* g_trigReach1232[2];   /* MPVR_ITEM_REACH_1232 */
 static uintptr_t hk_item_pickup(void* item, void* ch) {
     if (gren_dead(item)) return 0;
     if(item && ch==(const void*)player_now() && drop_managed(item))return 0; // one physical owner: catch only the custom weapon, not its hidden native item
@@ -2519,7 +2520,7 @@ static uintptr_t hk_item_pickup(void* item, void* ch) {
         float ip[3]; if (!ground_item_point(item,ip)) return 0; // MPVR_ITEM_POSE_DEV184
         for (int h = 0; h < 2; h++) {
             const float dx = g_handWorld[h][0] - ip[0], dy = g_handWorld[h][1] - ip[1], dz = g_handWorld[h][2] - ip[2];
-            if (!g_heldItems[h].item && g_handWorldValid[h] && gun_world_grab_requested_t(h) && holster_hand_free(h) && pickup_item_contact(item,h)) {   /* DEV1106: by the trigger */
+            if (!g_heldItems[h].item && g_handWorldValid[h] && gun_world_grab_requested_t(h) && holster_hand_free(h) && (g_trigReach1232[h] == item || pickup_item_contact(item,h))) {   /* DEV1106: by the trigger */   /* MPVR_ITEM_REACH_1232 */
                 auto& g_held=g_heldItems[h];
                 if (ground_weapon_near(h, dx * dx + dy * dy + dz * dz)) {   // MPVR_NO_AMMO_GRAB_0910: the hand reaches for the weapon, not for the ammo next to it
                     static double tl; if (now - tl > 1.0) { tl = now; LOG("MPVR_NO_AMMO_GRAB_0910: hand %d: a weapon is in reach: the ammo / item next to it is not gripped", h); }
@@ -3349,9 +3350,20 @@ template <class G> static void small_held_place(G& g, int kind, int h, float s) 
 static void* hk_item_render_in(void* self, bool b) {
     void* r = hk_item_render_core(self, b);
     ammo_note(self);
+    if (g_modHandPickup > 0.5f && !g_panelOpen && g_isInGame && *g_isInGame && !ground_key(self) && !held_find(self) && pickup_item_in_room(self)) {   /* MPVR_ITEM_REACH_1232 */   /* MPVR_ITEM_FAR_1232: also not yet active */
+        float ip[3]; const uint8_t* pl = player_now();
+        if (pl && now_s() - g_handWorldT < .25 && ground_item_point(self, ip)) for (int h = 0; h < 2; h++) {
+            if (!g_handWorldValid[h] || g_heldItems[h].item || !gun_world_grab_requested_t(h) || !holster_hand_free(h)) continue;
+            float d2 = 0.f; for (int k = 0; k < 3; k++) { const float d = g_handWorld[h][k] - ip[k]; d2 += d * d; } const float rr = 0.22f * g_worldScale;
+            if (d2 > rr * rr) continue;
+            g_trigReach1232[h] = self; LOG("MPVR_ITEM_REACH_1232: hand %d trigger %.0f cm from item %p: taking it", h, sqrtf(d2) / g_worldScale * 100.f, self);
+            hk_item_pickup(self, (void*)pl); g_trigReach1232[h] = nullptr;
+            if (!pickup_item_in_room(self)) return nullptr;
+            break; } }
     if (g_modGroundGun < 0.5f || g_modHandPickup < 0.5f) return r;
     const int kind = small_kind(self); if (!kind) return r;
-    const uint8_t* player = player_now(); if (!player || !pickup_item_in_room(self) || !pickup_item_active(self)) return r;
+    const uint8_t* player = player_now(); if (!player || !pickup_item_in_room(self)) return r;   /* MPVR_ITEM_FAR_1232: not only when active (= Max next to it) */
+    { static const void* seen[32]; static int ns; bool k = false; for (int i = 0; i < ns; i++) k |= seen[i] == self; if (!k) { seen[ns++ % 32] = self; ns %= 32; LOG("MPVR_ITEM_FAR_1232: item %p kind %d drawn with its model (active now %d)", self, kind, (int)pickup_item_active(self)); } }
     const float s = g_worldScale; const double now = now_s(); float pos[3];
     if (auto* held = held_find(self)) {   // in a hand: drawn at the grip; the existing pick-up logic runs every frame (let go at the body = collected, elsewhere = back on the ground)
         item_cal_load();   // DEV325

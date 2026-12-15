@@ -1,32 +1,32 @@
 {
-  "versionCode": 1231,
-  "versionName": "1.3.3",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.3",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.3/MP_N_HaveliSkywalker_1.3.3.apk",
+  "versionCode": 1232,
+  "versionName": "1.3.4",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.4",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.4/MP_N_HaveliSkywalker_1.3.4.apk",
   "size": 1028322021,
-  "sha256": "061a4a1979b6e3c44caf05110d62b3aeb20efb13b1dc69f3091593ab5eae69b3",
+  "sha256": "90480498cbb0bd1b15521a4452a365ed112a7260ba998db930046c29d5cfac16",
   "news": [
-    "Fixed: magazines, ammo, painkillers and grenades in the levels (lockers, the floor, enemies) are taken with the TRIGGER wherever your hand reaches them, and stay in the hand while you hold the trigger or the grip (before, they could not be taken by hand)",
-    "Changed: ENEMY RAGDOLL and GORE are ON for everybody (switched on once after this update; you can switch them off again)"
+    "Fixed: magazines, ammo, painkillers and grenades in the levels are taken with the TRIGGER when your hand is within 22 cm of them (1.3.3 still missed items in lockers)",
+    "Fixed: painkillers, grenades and Molotovs in the levels show their real model at every distance (before, the big original box until you stood next to them)"
   ],
   "patches": [
     {
+      "from": 1231,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.4/MP_N_1231_to_1232.mpnd",
+      "size": 13733557,
+      "sha256": "14845479ceefc187bdc357ffb8193bc66923dc2cffdbdfaa8eb2355cc1a3ef7a"
+    },
+    {
       "from": 1230,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.3/MP_N_1230_to_1231.mpnd",
-      "size": 13732967,
-      "sha256": "05d0e8176bf307006d7303287de19f264bf13c0e9e31f1538173d73c4b2886b4"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.4/MP_N_1230_to_1232.mpnd",
+      "size": 13733557,
+      "sha256": "14845479ceefc187bdc357ffb8193bc66923dc2cffdbdfaa8eb2355cc1a3ef7a"
     },
     {
       "from": 1228,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.3/MP_N_1228_to_1231.mpnd",
-      "size": 13733037,
-      "sha256": "164fdf37a5f9e6ad2b258848bbef64d7396d3d1e20079191927d2b5bad3e58f9"
-    },
-    {
-      "from": 1220,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.3/MP_N_1220_to_1231.mpnd",
-      "size": 13753442,
-      "sha256": "361d9c4545d5f3ede1509f70b4f7babd5a6af4023c22ce902fcf8d4cf2b834f1"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.4/MP_N_1228_to_1232.mpnd",
+      "size": 13733617,
+      "sha256": "1028a01d3d155a319f613b423e7b1dc72df6951ab7ddd7a1855b9eb0159ec3f6"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"
