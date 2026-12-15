@@ -73,6 +73,7 @@ static int hk_gamepad_buttons(int port) {
     { bool am_grab_edit_active(); if (am_grab_edit_active()) b &= ~0x20u; }   // DEV512: R3 switches the radius' stick   // DEV396: + X / Y   // MPVR_WEAPON_CAL_DEV388: A and R3 belong to the calibration
     g_swallowButtons &= b;   // a button that closed the options panel stays hidden from the game until it is let go
     b &= ~g_swallowButtons;
+    { uint32_t sword1210_buttons(uint32_t); b &= ~sword1210_buttons(in.buttons); }   /* MPVR_SWORD_1210: B / Y shoot NIGHTWALKER's spikes */
     b &= ~holster_discman_buttons();   // MPVR_MUSIC_DEV19: X / Y belong to the Discman player while it is held
     { uint32_t magsys_saw_buttons(); b &= ~magsys_saw_buttons(); }   /* DEV1127: X opens the sawed-off */
     { uint32_t armory_case_buttons(); b &= ~armory_case_buttons(); }   /* DEV1292: A / X reload the El Mariachi case */

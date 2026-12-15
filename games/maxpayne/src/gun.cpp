@@ -1880,6 +1880,7 @@ static void (*mel_msg_dtor)(void*);
 static bool weapon_push_gesture(int hand){
     return hand>=0&&hand<2&&grip_held(hand)&&trigger_value(hand?5:4)>=.6f;
 }
+void blade1209_swing(int hand, const char* name, const float* grip, const float* along, const float* edge); bool blade1209_test();   /* MPVR_BLADE_1209 (ragdoll_game1599.h) */
 static void melee_swing(GunT& g, int hand, const HostHand& hh, const CamSave& base, const float Pc[3], bool bare) {
     static const float kSwingSpeed = 2.5f;   // m/s of the controller in the room
     static float samples[2][2][3];
@@ -2144,9 +2145,10 @@ bool mpvr_hand_other_holds(int h, int except, const char* who);   /* DEV1108 */
 bool gun_world_grab_requested_t(int hand){   /* DEV1106: the trigger asks for an item of the ground */
     return !g_panelOpen && g_isInGame && *g_isInGame && !(g_isInMenu && *g_isInMenu) && g_worldGrabT.available(hand,now_s()) && fire_value(hand ? 5 : 4) > 0.6f && !mpvr_hand_other_holds(hand, 4, "ground (trigger)") && !(g_vrTwoHandAttached && g_vrTwoHandSupport==hand);
 }
+static bool pull_live1214(int h);   /* MPVR_WEAPON_PULL_CATCH_1214 */
 bool gun_world_grab_requested(int hand){
     return !g_panelOpen && g_isInGame && *g_isInGame && !(g_isInMenu && *g_isInMenu) &&
-           g_worldGrab.available(hand,now_s()) && grip_held(hand) && !mpvr_hand_other_holds(hand, 4, "ground") &&
+           (g_worldGrab.available(hand,now_s()) || pull_live1214(hand)) && grip_held(hand) && !mpvr_hand_other_holds(hand, 4, "ground") &&
            !(g_vrTwoHandAttached && g_vrTwoHandSupport==hand);
 }
 void gun_world_grab_consume(int hand){
@@ -2387,7 +2389,7 @@ static void drop_forget(const void* item);
 static void ground_forget(const void* item) { for (auto& g : g_ground) if (g.item == item) g.item = nullptr; }
 // DEV658: a two-handed weapon on the ground: only its grip and its front take it: -1 not such a weapon, 0 neither, 1 the grip, 2 the front
 extern float g_weaponPull1161;   /* MPVR_WEAPON_PULL_1161 */
-static struct { const void* item; double t0; } s_pull1163[2]; static float s_zoneEx1163 = 0.f;   /* MPVR_WEAPON_MAGNET_1163 */
+static struct { const void* item; double t0; } s_pull1163[2]; static bool pull_live1214(int h) { return h >= 0 && h < 2 && s_pull1163[h].item && grip_held(h) && now_s() - s_pull1163[h].t0 < 1.5; }   /* MPVR_WEAPON_PULL_CATCH_1214: the one grab of a fresh grip lasts while its weapon flies to the hand (it ran out on the way: the weapon hung at the hand) */ static float s_zoneEx1163 = 0.f;   /* MPVR_WEAPON_MAGNET_1163 */
 static void pull_turn1164(float e, const float* from, const float* hand, float ax[3][3]) {   /* MPVR_WEAPON_MAGNET_1164: on its way: the barrel (-Z) forward, away from the player, the grip down to the hand */
     if (e <= 0.f) return; float b[3] = {from[0] - hand[0], 0.f, from[2] - hand[2]}; float bl = sqrtf(b[0] * b[0] + b[2] * b[2]); if (bl < 1e-4f) return; b[0] /= bl; b[2] /= bl;
     const float x0[3] = {ax[0][0], ax[0][1], ax[0][2]}; float cx[3] = {ax[1][1] * ax[2][2] - ax[1][2] * ax[2][1], ax[1][2] * ax[2][0] - ax[1][0] * ax[2][2], ax[1][0] * ax[2][1] - ax[1][1] * ax[2][0]}; const float hand_ = cx[0] * x0[0] + cx[1] * x0[1] + cx[2] * x0[2] < 0.f ? -1.f : 1.f;
@@ -2783,7 +2785,8 @@ static struct { int key, n; double t; } g_clipSet917;   /* DEV917 */
 static float g_thrownZ[32][3];   // DEV477: each flying weapon's own Z (tracking space; the barrel is -Z)
 bool holster_grant(int key);   // holsters.cpp
 int gun_catch(const float gp[3], bool* spare, int hand) {
-    if(weapon_push_gesture(hand)||!gun_world_grab_requested(hand))return 0;
+    if (hand >= 0 && hand < 2 && s_pull1163[hand].item) { static double tl[2]; if (now_s() - tl[hand] > 0.2) { tl[hand] = now_s(); LOG("MPVR_PULL_TRACE_1216: hand %d pulling: e %.2f, push(trigger %.2f) %d, grip %d, fresh %d, live %d, holds %d, two-hand support %d, in hand %d", hand, pull_e1163(hand, s_pull1163[hand].item), trigger_value(hand ? 5 : 4), weapon_push_gesture(hand), grip_held(hand), g_worldGrab.available(hand, now_s()), pull_live1214(hand), mpvr_hand_other_holds(hand, 4, "pull trace"), g_vrTwoHandAttached && g_vrTwoHandSupport == hand, ::gun_hand_key(hand)); } }   /* MPVR_PULL_TRACE_1216: why a pulled weapon is not caught */
+    if((weapon_push_gesture(hand)&&!pull_live1214(hand))||!gun_world_grab_requested(hand))return 0;   /* MPVR_PULL_TRACE_1216: a hand closing round the weapon flying to it still takes it */
 /* DEV490: DEV489 undone */ // DEV194: closed fist pushes; grip alone catches
     // the nearest thrown weapon within 0.25 m of the grip (drawn this moment), taken out of the world
     const float reach = g_vrTimeMul < 0.9f ? 0.45f : 0.35f;   /* MPVR_WEAPON_MAGNET_1163: the real reach (PULL makes it fly to the hand) */   // in bullet time (Max dodging through the air) a wider reach
@@ -2798,6 +2801,7 @@ int gun_catch(const float gp[3], bool* spare, int hand) {
             if (d >= rf * rf) { static double tf; if (d < bd && now_s() - tf > 0.5) { tf = now_s(); LOG("MPVR_FRONT_PICK_DEV659: the flying %d not taken: %.2f m from its grip, %.2f m from its front", t.key, sqrtf(d), sqrtf(df)); } continue; } }
         (void)longKey; if (d < bd) { bd = d; best = &t; bestFront = false; }
     }
+    if (!best && hand >= 0 && hand < 2 && s_pull1163[hand].item) for (auto& t : g_thrown) if (t.on && s_pull1163[hand].item == &t && pull_e1163(hand, &t) >= 1.f) { best = &t; bestFront = false; LOG("MPVR_WEAPON_PULL_CATCH_1214: hand %d caught the pulled weapon key %d", hand, t.key); break; }   /* MPVR_WEAPON_PULL_CATCH_1214: it flew to the hand: the hand takes it */
     if (!best && g_weaponPull1161 > 0.f && hand >= 0 && hand < 2 && !s_pull1163[hand].item) {   /* MPVR_WEAPON_MAGNET_1163: a lying weapon within PULL flies to the hand, then it is caught */
         const float R = reach + g_weaponPull1161; Thrown* pb = nullptr; float pd = R * R; const void* rm = vr_max_room();
         for (auto& t : g_thrown) { if (!t.on || !t.rest || t.room != rm || now_s() - t.trackT > 0.3) continue; const float dx = t.track[0] - gp[0], dy = t.track[1] - gp[1], dz = t.track[2] - gp[2], d = dx * dx + dy * dy + dz * dz; if (d < pd) { pd = d; pb = &t; } }
@@ -4090,6 +4094,7 @@ void gun_unarmed_frame(const HostStereoFrame& sf,const CamSave& base,bool enable
     static const void* previousPlayer;
     const void* player=player_now();
     const bool fresh=player!=previousPlayer;previousPlayer=player;
+    { void sword1210_frame(const HostStereoFrame&); sword1210_frame(sf); }   /* MPVR_SWORD_BACK_1212: the sheath on the back */
     for(int hand=0;hand<2;hand++) {
         bool occupied=false;
         if (!holster_stowed()) for(const auto& held:g_gun)
@@ -4104,7 +4109,7 @@ void gun_unarmed_frame(const HostStereoFrame& sf,const CamSave& base,bool enable
             memcpy(fist.ctrl,axes,sizeof axes);
             const float side=hand==0?-.17f:.17f;
             for(int k=0;k<3;k++) fist.eye[k]=base.pos[k]+side*base.rot[k]-.20f*base.rot[3+k];
-            melee_swing(fist,hand,sf.hand[hand],base,pos,true);
+            if ([&] { bool sword1210_game(int, const float[3][3], const float*); return sword1210_game(hand, axes, pos); }()) {} else /* MPVR_BLADE_TEST_1209, MPVR_SWORD_1210: NIGHTWALKER, the other hand on its grip */ melee_swing(fist,hand,sf.hand[hand],base,pos,true);
         } else {
             // Explicitly invalidate old samples on pause, occupancy, tracking loss or level change.
             melee_swing(fist,hand,sf.hand[hand],base,base.pos,true);

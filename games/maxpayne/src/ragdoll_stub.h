@@ -17,6 +17,20 @@ float rag1612_damage(const void*, float f) { return f; }
 void rag1599_kill(const void*) {}
 void rag1599_tick(const void*) {}
 void rag1599_reset() {}
+void blade1209_swing(int, const char*, const float*, const float*, const float*) {}
+bool blade1209_test() { return false; }
+bool sword1210_game(int, const float[3][3], const float*) { return false; }
+int sword1210_key(int) { return -1; }
+void sword1210_nudge(int, bool, float, float, float, float, float) {}
+void sword1210_save() {}
+struct HostStereoFrame; void sword1210_house_tick(const HostStereoFrame&, bool) {}
+void sword1210_frame(const HostStereoFrame&) {}
+bool sword1210_hand_frame(int, const float*, const float*, const float*, const float*, float (*)[3]) { return false; }
+void sword1210_nudge2(int, bool, float, float, float, float, float) {}
+void sword1210_save2() {}
+void sword1210_house_draw(const float*) {}
+unsigned sword1210_buttons(unsigned) { return 0; }
+void sword1210_text(const char*) {}
 float g_gore1183 = 0.f;
 bool gore1183_draw(unsigned, int, unsigned, const void*) { return false; }
 void gore1183_eye() {}

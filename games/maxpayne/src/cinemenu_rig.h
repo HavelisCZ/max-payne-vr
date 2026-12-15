@@ -139,6 +139,7 @@ static bool update(const HostStereoFrame& sf, float dt, float lx, float ly, floa
         if (ok(h[0] + dx, h[2] + dz)) { r.P[0] += dx; r.P[2] += dz; }
         else if (ok(h[0] + dx, h[2])) r.P[0] += dx;
         else if (ok(h[0], h[2] + dz)) r.P[2] += dz;
+        else { float f = fCur; if (walk(h[0] + dx, h[2] + dz, &f) && f < fCur + 0.45f && f > fCur - 1.3f) { r.P[0] += dx; r.P[2] += dz; static double lg; const double tn = now_s(); if (tn - lg > 2.0) { lg = tn; LOG("MPVR_HOUSE_UNSTUCK_1213: stuck (every way more than 45 cm away): stepping down %.2f m at %.2f %.2f", fCur - f, h[0], h[2]); } } }   /* MPVR_HOUSE_UNSTUCK_1213 */
     }
     g_hwDist1510 += sqrtf((r.P[0] - p0x1510) * (r.P[0] - p0x1510) + (r.P[2] - p0z1510) * (r.P[2] - p0z1510));   /* MPVR_MAXWALK_DEV1510 */
     // the floor under the head: the scene moves up / down so that it stays under the feet (stairs)

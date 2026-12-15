@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 (build 1220)
+
+- New: SETTINGS > CALIBRATION > RESTORE CALIBRATION TO DEFAULT (press twice): every grip, finger, palm and hand calibration goes back to the author's one (yours is kept in zaloha_calrestore), the game closes, start it again. Use it if your guns aim up or sit wrong in the hand
+- Fixed: SETTINGS > COMFORT > WEAPON PULL in the game: a pulled weapon is now caught by the hand in its calibrated grip, with either hand (it hung in the air)
+- New: SETTINGS > COMFORT > AIM LINE (LASER): the aim line stops at walls and bodies, with a red dot where the shot hits
+- New: REALISM > MELEE: punches and blows with a weapon hit the enemies
+- Fixed: you can no longer get stuck in the overturned sofa in the house
+
 ## 1.1.1 (build 1204)
 
 - Fixed: CLASSIC no longer crashes when you draw your first weapon after a level loads (the metro)

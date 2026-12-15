@@ -2408,3 +2408,6 @@ bool holster_new1521(int ev, int hand) {   /* MPVR_NEW_SOUNDS_DEV1521: 0 shell, 
         int i = (int)(now_s() * 1000.0) % n; if (n > 1 && i == L) i = (i + 1) % n; if (hsnd::ready() && hsnd::has(b + i)) { L = i; holster_enhanced_sound(b + i, hand); static double t1567[3]; if (now_s() - t1567[ev - 2] > 1.0) { t1567[ev - 2] = now_s(); LOG("MPVR_HANDGUN_SND_DEV1567: hand %d: %s %d of %d (Handgun Pistol Slide Manipulation)", hand, ev == 2 ? "magazine out" : ev == 3 ? "magazine in" : "slide back", i + 1, n); } return true; } }
     hsnd::prepare(); const bool ok = hsnd::ready() && hsnd::has(kC[ev]); if (ok) holster_enhanced_sound(kC[ev], hand);
     static double tl[13]; const double t = now_s(); if (t - tl[ev] > 3.0) { tl[ev] = t; LOG("MPVR_NEW_SOUNDS_DEV1521: hand %d: %s: %s", hand, kN[ev], ok ? "the NEW sound" : "NOT READY: the old one"); } return ok; }
+
+/* MPVR_SWORD_1210: NIGHTWALKER's spikes: a spring snap out, a metal ring back in, from the hand */
+void sword1210_sound(bool out, int hand) { const int c = out ? hsnd::SWO1210 : hsnd::SWI1210; if (hsnd::ready() && hsnd::has(c)) holster_enhanced_sound(c, hand); else LOG("MPVR_SWORD_SPIKES_1210: no sound %d yet", c); }

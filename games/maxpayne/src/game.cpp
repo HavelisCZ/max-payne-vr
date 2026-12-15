@@ -757,6 +757,7 @@ static void laser_init() {
     glGenVertexArrays(1, &g_lasVao);
 }
 static void laser_quad1204(int w, int h, const float* pts, float cr, float cg, float cb);   /* MPVR_RED_DOT_1204 */
+static float g_lasLen1208 = 5.f;
 static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& hand) {
     if (!g_lasProg) laser_init();
     if (!g_lasProg || !hand.valid) return;
@@ -774,7 +775,7 @@ static void draw_laser(int w, int h, const HostStereoEye& eye, const HostHand& h
         t0 = (-0.08f - S[2]) / d[2];
     }
     float A[3] = {S[0] + d[0] * t0, S[1] + d[1] * t0, S[2] + d[2] * t0};
-    const float len = 5.f;
+    const float len = g_lasLen1208;   /* MPVR_AIM_DOT_1208: up to what it hits */
     float B[3] = {S[0] + d[0] * (t0 + len), S[1] + d[1] * (t0 + len), S[2] + d[2] * (t0 + len)};
     if (B[2] > -0.08f) return;
     auto proj = [&](const float P[3], float out[2]) { out[0] = P[0] / (-P[2]) / eye.tanX; out[1] = P[1] / (-P[2]) / eye.tanY; };
@@ -821,17 +822,31 @@ static void laser_quad1204(int w, int h, const float* pts, float cr, float cg, f
     glViewport(vp[0], vp[1], vp[2], vp[3]);
 }
 
-static void draw_dot1204(int w, int h, const HostStereoEye& eye, const HostHand& hand) {   /* MPVR_RED_DOT_1204: a red dot 10 m along the aim ray, in each eye */
+static GLuint s_adProg1208, s_adURect1208;
+static void draw_aimdot1208(int w, int h, const HostStereoEye& eye, const HostHand& hand, float m) {   /* MPVR_AIM_DOT_1208: a round red dot where the aim ray hits (a 3D point: right in both eyes) */
+    if (!s_adProg1208) {
+        const char* vs = "#version 300 es\nuniform vec4 rect; out vec2 uv; void main(){ vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; uv = c; gl_Position = vec4(rect.xy + c * rect.zw, 0.0, 1.0); }\n";
+        const char* fs = "#version 300 es\nprecision mediump float;\nin vec2 uv; out vec4 o; void main(){ float r = length(uv); float core = 1.0 - smoothstep(0.30, 0.42, r); float glow = exp(-r * r * 7.0) * 0.45; vec3 c = mix(vec3(1.0, 0.05, 0.03), vec3(1.0, 0.6, 0.5), (1.0 - smoothstep(0.0, 0.25, r)) * core); o = vec4(c * (core + glow), 1.0); }\n";
+        auto cs = [](GLenum t, const char* src) { GLuint sh = glCreateShader(t); glShaderSource(sh, 1, &src, nullptr); glCompileShader(sh); GLint ok = 0; glGetShaderiv(sh, GL_COMPILE_STATUS, &ok); if (!ok) { char l[256]; glGetShaderInfoLog(sh, sizeof l, nullptr, l); LOG("MPVR_AIM_DOT_1208: shader %s", l); } return sh; };
+        s_adProg1208 = glCreateProgram(); glAttachShader(s_adProg1208, cs(GL_VERTEX_SHADER, vs)); glAttachShader(s_adProg1208, cs(GL_FRAGMENT_SHADER, fs)); glLinkProgram(s_adProg1208);
+        s_adURect1208 = (GLuint)glGetUniformLocation(s_adProg1208, "rect");
+    }
     if (!g_lasProg) laser_init();
-    if (!g_lasProg || !hand.valid) return;
+    if (!s_adProg1208 || !g_lasVao || !hand.valid) return;
     const Quat qe = {-eye.quat[0], -eye.quat[1], -eye.quat[2], eye.quat[3]}; const float fwd[3] = {0, 0, -1}; float d0[3], P[3];
     qrot(Quat{hand.quat[0], hand.quat[1], hand.quat[2], hand.quat[3]}, fwd, d0);
-    const float D = 10.f, rel[3] = {hand.pos[0] + d0[0] * D - eye.pos[0], hand.pos[1] + d0[1] * D - eye.pos[1], hand.pos[2] + d0[2] * D - eye.pos[2]};
-    qrot(qe, rel, P); if (P[2] > -0.5f) return;
-    const float x = P[0] / (-P[2]) / eye.tanX, y = P[1] / (-P[2]) / eye.tanY, rx = 0.0035f / eye.tanX, ry = 0.0035f / eye.tanY;   /* 0.4 degrees */
-    const float pts[16] = {x - rx, y - ry, 1.f, 0.f, x + rx, y - ry, 1.f, 0.f, x - rx, y + ry, 1.f, 0.f, x + rx, y + ry, 1.f, 0.f};
-    laser_quad1204(w, h, pts, 1.0f, 0.06f, 0.04f);
-    static unsigned lg; if (lg++ % 900 == 0) LOG("MPVR_RED_DOT_1204: the red dot drawn (%.2f %.2f in the eye, draw %u)", x, y, lg);
+    const float rel[3] = {hand.pos[0] + d0[0] * m - eye.pos[0], hand.pos[1] + d0[1] * m - eye.pos[1], hand.pos[2] + d0[2] * m - eye.pos[2]}; qrot(qe, rel, P);
+    if (P[2] > -0.08f) return;
+    const float z = -P[2], ang = fmaxf(0.012f / z, 0.0045f);   /* a dot about 2.4 cm across, never under 0.5 degrees */
+    const float x = P[0] / z / eye.tanX, y = P[1] / z / eye.tanY;
+    GLint prog = 0, vao = 0, vp[4], src = 0, dst = 0, srcA = 0, dstA = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &prog); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao); glGetIntegerv(GL_VIEWPORT, vp);
+    glGetIntegerv(GL_BLEND_SRC_RGB, &src); glGetIntegerv(GL_BLEND_DST_RGB, &dst); glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcA); glGetIntegerv(GL_BLEND_DST_ALPHA, &dstA);
+    const GLboolean blend = glIsEnabled(GL_BLEND), depth = glIsEnabled(GL_DEPTH_TEST), cull = glIsEnabled(GL_CULL_FACE), scissor = glIsEnabled(GL_SCISSOR_TEST);
+    glViewport(0, 0, w, h); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
+    glUseProgram(s_adProg1208); glUniform4f((GLint)s_adURect1208, x, y, ang / eye.tanX, ang / eye.tanY);
+    glBindVertexArray(g_lasVao); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray((GLuint)vao); glUseProgram((GLuint)prog); glBlendFuncSeparate((GLenum)src, (GLenum)dst, (GLenum)srcA, (GLenum)dstA);
+    (blend ? glEnable : glDisable)(GL_BLEND); (depth ? glEnable : glDisable)(GL_DEPTH_TEST); (cull ? glEnable : glDisable)(GL_CULL_FACE); (scissor ? glEnable : glDisable)(GL_SCISSOR_TEST); glViewport(vp[0], vp[1], vp[2], vp[3]);
 }
 static void draw_tint(int w, int h) {
     float c[4] = {g_tint[0], g_tint[1], g_tint[2], g_tint[3]};
@@ -1310,6 +1325,20 @@ static void snap_progress(const uint8_t* lrc) {
     }
 }
 
+static float g_aimHitM1208 = -1.f; static unsigned g_aimHitF1208;   /* MPVR_AIM_DOT_1208: metres from the aiming controller to what the aim ray hits (-1 none) */
+static int g_aimHitWhat1208;   /* 1 the level, 2 a character */
+float gun_enc_ray1208(const void* room, const float o[3], const float d[3], float maxT, float sc);
+const void* vr_max_room(); bool vr_level_blocked(const void* room, const float from[3], const float to[3]);
+static void aim_hit1208() {
+    g_aimHitM1208 = -1.f; extern float g_laser; if (g_laser < 0.5f || !g_aimOverride) return;
+    const void* room = vr_max_room(); if (!room) return;
+    const float sc = g_worldScale > 1e-6f ? g_worldScale : 1.f, maxT = 40.f * sc; const float* o = g_aimOriginW; const float* d = g_aimDirP;
+    float hit = maxT; int what = 0;
+    const float end[3] = {o[0] + d[0] * maxT, o[1] + d[1] * maxT, o[2] + d[2] * maxT};
+    if (vr_level_blocked(room, o, end)) { float lo = 0.f, hi = maxT; for (int i = 0; i < 11; i++) { const float m = 0.5f * (lo + hi), p[3] = {o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m}; if (vr_level_blocked(room, o, p)) hi = m; else lo = m; } hit = hi; what = 1; }
+    const float ch = gun_enc_ray1208(room, o, d, hit, sc); if (ch < hit) { hit = ch; what = 2; }
+    static int lw = -1; static unsigned n; if (what != lw || n++ % 600 == 0) { lw = what; LOG("MPVR_AIM_DOT_1208: the aim ray hits %s at %.2f m", what == 1 ? "a wall / the level" : what == 2 ? "a character" : "nothing within 40 m", hit / sc); }
+    if (what) { g_aimHitM1208 = 0.10f + hit / sc; g_aimHitWhat1208 = what; g_aimHitF1208 = g_gmFrame; } }
 static void update_aim_override(const HostStereoFrame& sf, const CamSave& base) {
     g_aimOverride = false;
     if (g_aimActive && g_aimEngaged && g_firstPerson > 0.5f && g_roomOk) {
@@ -1327,6 +1356,7 @@ static void update_aim_override(const HostStereoFrame& sf, const CamSave& base) 
             const float dc[3] = {-sinf(g_cmdAimYaw) * cp, sinf(g_cmdAimPitch), -cosf(g_cmdAimYaw) * cp};  // engine forward for (yaw, pitch)
             for (int k = 0; k < 3; k++) g_aimDirP[k] = dc[0] * g_toPlayer[k] + dc[1] * g_toPlayer[3 + k] + dc[2] * g_toPlayer[6 + k];
             g_aimOverride = true;
+            aim_hit1208();   /* MPVR_AIM_DOT_1208 */
         }
     }
 }
@@ -3066,13 +3096,9 @@ static uintptr_t hk_gm_render(void* self) {
         glBindFramebuffer(GL_FRAMEBUFFER, g_eyeFbo);
         if (g_laser > 0.5f && g_aimActive && g_firstPerson > 0.5f) {
             const int gh = aim_hand();
-            if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) draw_laser(g_w, g_h, sf.eye[e], sf.hand[gh]);
+            { const bool hit1208 = g_aimHitM1208 > 0.f && g_gmFrame - g_aimHitF1208 < 3;   /* MPVR_AIM_DOT_1208: the line ends at what it hits, the dot there */
+              if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) { g_lasLen1208 = hit1208 ? fminf(40.f, g_aimHitM1208) : 5.f; draw_laser(g_w, g_h, sf.eye[e], sf.hand[gh]); g_lasLen1208 = 5.f; if (hit1208) draw_aimdot1208(g_w, g_h, sf.eye[e], sf.hand[gh], g_aimHitM1208); } }
             if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_laser(g_w, g_h, sf.eye[e], sf.hand[1 - gh]);   // the second gun's line (two guns): always up, or with its grip
-        }
-        if (g_redDot1204 > 0.5f && g_aimActive && g_firstPerson > 0.5f) {   /* MPVR_RED_DOT_1204 */
-            const int gh = aim_hand();
-            if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) draw_dot1204(g_w, g_h, sf.eye[e], sf.hand[gh]);
-            if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_dot1204(g_w, g_h, sf.eye[e], sf.hand[1 - gh]);
         }
         draw_tint(g_w, g_h);
         draw_vignette(g_w, g_h);

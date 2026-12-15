@@ -82,8 +82,21 @@ static bool char_room_pos(const void* ch, unsigned* room, float p[3]) {
     *room = surf_room_id(r); for (int k = 0; k < 3; k++) p[k] = t[9 + k] / s;
     return true;
 }
+struct Ad1208 { const void* ch; const void* room; float p[3]; double t; };   /* MPVR_AIM_DOT_1208: the living characters' feet, recorded in their own update */
+static Ad1208 s_ad1208[96]; static int s_adN1208;
+static void ad_seen1208(const void* ch) {
+    static auto getRoom = (const void* (*)(const void*))dlsym(g_lib, "_ZNK24X_LevelRuntimeObjectBase14getCurrentRoomEv");
+    static auto getT = (const float* (*)(const void*))dlsym(g_lib, "_ZNK24X_LevelRuntimeObjectBase12getTransformEv");
+    static auto hp = (float (*)(const void*))dlsym(g_lib, "_ZNK11X_Character19getNormalizedHealthEv");
+    if (!getRoom || !getT) return; const void* r = getRoom(cbase(ch)); const float* t = getT(cbase(ch));
+    if (!r || !t || !isfinite(t[9]) || !isfinite(t[10]) || !isfinite(t[11])) return;
+    const bool alive = !hp || hp(ch) > 0.f; const double tn = now_s(); int k = -1;
+    for (int i = 0; i < s_adN1208; i++) if (s_ad1208[i].ch == ch) { k = i; break; }
+    if (k < 0) { for (int i = 0; i < s_adN1208; i++) if (tn - s_ad1208[i].t > 1.0) { k = i; break; } if (k < 0) { if (s_adN1208 >= 96) return; k = s_adN1208++; } }
+    Ad1208& e = s_ad1208[k]; e.ch = ch; e.room = r; memcpy(e.p, t + 9, 12); e.t = alive ? tn : 0.0; }
 static void char_seen(void* ch) {   // X_Character::update, every character every frame
     if (!ch || ch == (void*)player_now()) return;
+    ad_seen1208(ch);   /* MPVR_AIM_DOT_1208 */
     level_check();
     for (int i = 0; i < g_chN; i++) if (g_ch[i].p == ch) {
         Ch& o = g_ch[i]; const double tn = now_s();
@@ -373,3 +386,11 @@ static void hk_char_update(void* self, const void* tm) {
     if (self == (void*)player_now()) rag1599_tick(tm);   /* MPVR_RAGDOLL_DEV1599 */
     enc::char_seen(self);
 }
+
+float gun_enc_ray1208(const void* room, const float o[3], const float d[3], float maxT, float sc) {   /* MPVR_AIM_DOT_1208: the nearest living character on the ray (world units) */
+    using namespace enc; const double tn = now_s(); float best = maxT; const float R = 0.30f * sc, H = 1.85f * sc;
+    const float a = d[0] * d[0] + d[2] * d[2]; if (a < 1e-6f) return best;
+    for (int i = 0; i < s_adN1208; i++) { const Ad1208& e = s_ad1208[i]; if (e.room != room || tn - e.t > 0.25) continue;
+        const float px = o[0] - e.p[0], pz = o[2] - e.p[2], b = 2.f * (px * d[0] + pz * d[2]), c = px * px + pz * pz - R * R, disc = b * b - 4.f * a * c; if (disc < 0.f) continue;
+        const float q = sqrtf(disc); for (float t : {(-b - q) / (2.f * a), (-b + q) / (2.f * a)}) { if (t < 0.f || t >= best) continue; const float y = o[1] + d[1] * t - e.p[1]; if (y >= 0.f && y <= H) { best = t; break; } } }
+    return best; }

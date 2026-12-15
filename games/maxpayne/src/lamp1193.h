@@ -28,12 +28,13 @@ static int lamp_size1194(int v) {   /* MPVR_HOUSE_LAMP_FAST_1194: the dark house
     const bool d = lamp_k1193() > 0.5f; static int was = -1; if (was != (int)d) { was = d; LOG("MPVR_HOUSE_LAMP_FAST_1194: the house drawn at %d %% of its size, the far things %s", d ? 90 : 100, d ? "a step simpler" : "as before"); } return d ? ((int)(v * 0.9f) & ~7) : v; }
 float lamp_fl1193() { return lamp_flick1193(); }
 #include "logs1195.h"   /* MPVR_FIRE_LOGS_1195 */
-void log_draw_g1195(const float* vp) { log_draw1195(vp); }
+void log_draw_g1195(const float* vp) { log_draw1195(vp); void sword1210_house_draw(const float*); sword1210_house_draw(vp); }   /* MPVR_SWORD_1210 */
 void lamp_begin1193(const HostStereoFrame& sf, int eye) {   /* before the house of each eye */
     if (!s_lampRead1193 && !cinemenu_house::s_root1425.empty()) { s_lampRead1193 = true; int v = 0; if (FILE* f = fopen(lamp_file1193().c_str(), "r")) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); } s_lampOff1193 = v == 1; s_lampK1193 = s_lampOff1193 ? 1.f : 0.f; LOG("MPVR_HOUSE_LAMP_1193: the lamp on the wall is %s", s_lampOff1193 ? "OUT: the fireplace lights the house" : "lit"); }
     if (eye == 0) {   /* MPVR_FIRE_MENU_HIDE_1196: within 2.7 m of the fireplace (back at 3.2 m) or with a log in a hand the menu's choice is away (the title stays, 1197) */
         static bool near, was; static double tp; float hh[3]; cinemenu_rig::head_scene(sf, hh); const float d = sqrtf((hh[0] - 1.15f) * (hh[0] - 1.15f) + (hh[2] + 8.4f) * (hh[2] + 8.4f)); if (d < 2.7f) near = true; else if (d > 3.2f) near = false; const bool hide = cinemenu_house::s_env == 0 && hh[1] < 1.2f && (near || log_hand1195(0) || log_hand1195(1));
         const double tn = now_s(); const float st = (float)fmin(0.1, fmax(0.0, tn - tp)) / 0.3f; tp = tn; g_fireMenu1196 = hide ? fmaxf(0.f, g_fireMenu1196 - st) : fminf(1.f, g_fireMenu1196 + st); if (hide != was) { was = hide; LOG("MPVR_FIRE_MENU_HIDE_1196: the menu %s (%.1f m from the fireplace)", hide ? "away" : "back", d); } }
+    if (eye == 0) { void sword1210_house_tick(const HostStereoFrame&, bool); sword1210_house_tick(sf, !g_panelOpen && !g_secretEnv && nightmare_title::menu_alpha() >= 0.999f); }   /* MPVR_SWORD_1210 */
     if (eye == 0) log_tick1195(sf, !g_panelOpen && !g_secretEnv && nightmare_title::menu_alpha() >= 0.999f);
     if (eye == 0) { const double t = now_s(); const float dt = (float)fmin(0.1, fmax(0.0, t - s_lampT1193)), st = dt / 0.35f; s_lampT1193 = t; if (s_lampOff1193) s_lampK1193 = fminf(1.f, s_lampK1193 + st); else s_lampK1193 = fmaxf(0.f, s_lampK1193 - st); cinemenu_rig::head_scene(sf, s_lampHead1193); }
     if (cinemenu_house::s_env == 0 && s_lampK1193 > 0.f) { float d[3]; lamp_dark1193(s_lampHead1193, d); s_lampSet1193 = true; lamp_all1193(d); } else if (s_lampSet1193) { const float z[3] = {0, 0, 0}; lamp_all1193(z); s_lampSet1193 = false; } }

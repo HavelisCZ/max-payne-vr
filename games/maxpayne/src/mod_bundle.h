@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <dirent.h>
+#include <unistd.h>
 #include <time.h>
 #include <string>
 #include <vector>
@@ -92,5 +94,15 @@ static void extract(const char* root) {
       if (FILE* f = fopen((std::string(root) + "/mpvr_mbody_def1431.txt").c_str(), "w")) { fputs(o.c_str(), f); fclose(f); } } }   /* MPVR_MBODY_RESET_DEV1431 */
     LOG("MPVR_MOD_BUNDLE_DEV386: %d files written from the APK, %d already there (%.0f ms)", wrote, kept, (now_s() - t0) * 1000.0);
 }
+static bool cal1220(const char* n) { if (strncmp(n, "mpvr_", 5) || strstr(n, "restore_") || strstr(n, "sword")) return false; static const char* const k[] = {"finger", "handcal", "foregrip", "grip", "palm", "_cal.", "_cal", "calref", "calibration", "vmuz", "spin", "magprof", "slide", "front_", "item_hand", "armreach", "armsets", "whud", "scope_default", "calprof"}; for (const char* x : k) if (strstr(n, x)) return true; return false; }   /* MPVR_CAL_RESTORE_1220 */
+static int calrestore1220(AAssetManager* am, const char* root) {
+    char bk[700]; snprintf(bk, sizeof bk, "%s/zaloha_calrestore", root); mkdir(bk, 0775); snprintf(bk, sizeof bk, "%s/zaloha_calrestore/%ld", root, (long)time(nullptr)); mkdir(bk, 0775); int w = 0, moved = 0, fail = 0; std::vector<std::string> apk;
+    if (AAssetDir* d = AAssetManager_openDir(am, "mpvr_bundle/config")) { while (const char* n = AAssetDir_getNextFileName(d)) if (cal1220(n)) apk.push_back(n); AAssetDir_close(d); }
+    if (apk.size() < 10) { LOG("MPVR_CAL_RESTORE_1220: only %d calibration files in the APK: nothing changed", (int)apk.size()); return -1; }
+    if (DIR* d = opendir(root)) { std::vector<std::string> mine; while (dirent* e = readdir(d)) if (cal1220(e->d_name)) mine.push_back(e->d_name); closedir(d);
+        for (const std::string& n : mine) { if (rename((std::string(root) + "/" + n).c_str(), (std::string(bk) + "/" + n).c_str()) == 0) moved++; } }
+    for (const std::string& n : apk) { if (copy_asset(am, "mpvr_bundle/config/" + n, std::string(root) + "/" + n)) w++; else { fail++; rename((std::string(bk) + "/" + n).c_str(), (std::string(root) + "/" + n).c_str()); } }
+    LOG("MPVR_CAL_RESTORE_1220: %d calibration files of the player kept in %s, %d written from the APK (the author's), %d failed", moved, bk, w, fail); return w; }
 }   // namespace mod_bundle
+int bundle_calrestore1220(const char* root) { return mod_bundle::calrestore1220(g_app->activity->assetManager, root); }   /* MPVR_CAL_RESTORE_1220 */
 void bundle_factory_now1430(const char* root) { mod_bundle::factory1425(g_app->activity->assetManager, root); LOG("MPVR_FACTORY_NOW_DEV1430: the files restored from the APK (in the running game)"); }

@@ -65,7 +65,7 @@ int g_sawBarN = 0; float g_sawHinge[2] = {-0.034f, -0.106f}, g_sawCh[2][3] = {{-
 void magsys_trk_vp(const float* vp); bool wacc_silenced(int h);   /* DEV1256 */ int holster_hand_var1257(int h); extern int g_loadoutVar1257; bool armory_akm_hand(int h); bool armory_flint_game_hand(int h); bool armory_anton_held(int h);   /* DEV1257 (holsters.cpp, below) */   /* DEV1126 (mirova_magsys.h) */
 // DEV344 MPVR_ARMORY_DEV344: ARMORY & SAFEHOUSE (stage 1) in Max's house (the menu scene, env 0). Included in game.cpp after painkillers.h.
 static inline int rp_set(int r) { return r == 9 ? 0 : r; } static inline int rp_scale_index(int r) { return r == 9 ? 9 : rp_set(r); }   /* nova801: the second pump shotgun (rep 9) shares the first one's settings (scale, width, HD on, finish, sound) */
-bool mpvr_hand_other_holds(int h, int except, const char* who);   /* DEV1108 */
+bool mpvr_hand_other_holds(int h, int except, const char* who);   /* DEV1108 */ int sword1210_key(int h);   /* MPVR_SWORD_GRIP_1210 */
 extern float g_manualPumpGrabR; float g_pumpD[2]; bool g_pumpNeed[2]; bool g_hndCap;   /* DEV1088: the old DEV1058 pump / DEV1071 magazine are gone (gun.cpp still links them); the Mirova grasp capture is not here */
 bool armory_pump_on(); bool magsys_drop1071(float*, int*, int*, int*, bool) { return false; } bool magsys_take1071(int, int, int, const float*) { return false; } int magsys_free_type1079(int) { return -1; }
 bool magsys_palm1082(int, int, float*) { return false; }
@@ -4500,7 +4500,7 @@ bool armory_mag_to_body(int h, int rnd) {   /* DEV1113: the house: a magazine le
 
 bool holster_hand_holds(int h); bool gun_item_in_hand(int); int mpvr_book_hand(int);
 bool log_hand_g1195(int h);
-bool mpvr_hand_other_holds(int h, int except, const char* who) { if (h >= 0 && h < 2 && ::log_hand_g1195(h)) return true;   /* MPVR_FIRE_LOGS_1195 */   /* DEV1108: what this hand already holds, in any system: then it takes nothing else (one thing per hand) */
+bool mpvr_hand_other_holds(int h, int except, const char* who) { if (h >= 0 && h < 2 && (::log_hand_g1195(h) || ::sword1210_key(h) >= 0)) return true;   /* MPVR_FIRE_LOGS_1195 */   /* DEV1108: what this hand already holds, in any system: then it takes nothing else (one thing per hand) */
     using namespace armory; if (h < 0 || h > 1) return false; if (g_isInGame && *g_isInGame && case_game_busy(h)) { static double lg; if (now_s() - lg > 1.0) { lg = now_s(); LOG("MPVR_CASE_GAME_DEV1289: hand %d is at the case: %s takes nothing", h, who); } return true; }   /* DEV1289 */
     const bool game1113 = g_isInGame && *g_isInGame;
     if (game1113 && s_held[h] >= 0 && now_s() - ::g_houseT1544 > 0.3) { const int i = s_held[h]; s_held[h] = -1; s_front[h] = false; if (s_held[1 - h] == i) { s_held[1 - h] = -1; s_front[1 - h] = false; } if (i >= 0 && i < (int)s_taken.size()) s_taken[i] = 0; if (i >= 0 && i < (int)s_hasOv.size()) s_hasOv[i] = 0;   /* MPVR_HOUSE_HELD_OUT_DEV1544 */
@@ -4593,7 +4593,7 @@ bool log_hand_g1195(int h); int mpvr_discman_hand(); bool armory_item_hand1192(i
     if (h < 0 || h > 1) return false; const bool house = !(g_isInGame && *g_isInGame) || now_s() - ::g_houseT1544 < 0.3; const int w = house && ::mpvr_book_hand(h) >= 0 ? 1 : ::mpvr_discman_hand() == h ? 2 : house && painkillers::s_held[h] >= 0 ? 3 : house && ::log_hand_g1195(h) ? 3 : 0;
     static int was[2]; static int said; if (w != was[h]) { was[h] = w; if (said++ < 60) LOG("MPVR_BOOK_HAND_1192: hand %d %s", h, w == 1 ? "holds a book: it takes nothing else" : w == 2 ? "holds the Discman: it takes nothing else" : w == 3 ? "holds a prop: it takes nothing else" : "holds no book / Discman / prop"); }
     return w != 0; }
-bool armory_hand_full1610(int h) {   /* MPVR_GUN_HAND_FULL_DEV1610: this hand holds a weapon or an item of its own: it handles no part of another weapon (the hand supporting a gun by its front is not full) */
+bool armory_hand_full1610(int h) { if (::sword1210_key(h) >= 0) return true;   /* MPVR_SWORD_GRIP_1210 */   /* MPVR_GUN_HAND_FULL_DEV1610: this hand holds a weapon or an item of its own: it handles no part of another weapon (the hand supporting a gun by its front is not full) */
     using namespace armory; if (h < 0 || h > 1) return true; const bool game = g_isInGame && *g_isInGame; int why = 0;
     if (game) { if (::holster_hold_key1459(h) > 0) why = 1; else if (::gun_item_in_hand(h)) why = 2; else if (s_caseGameOn && s_caseGameHold[h] >= 0) why = 3; } else if (s_held[h] >= 0 && !s_front[h]) why = 4;
     if (!why && armory_item_hand1192(h)) why = 5;   /* MPVR_BOOK_HAND_1192 */
@@ -4769,7 +4769,15 @@ static void front_grip_store(int h, int rp, const HostHand* hands) {   // m = pr
     for (int j = 0; j < 3; j++) { float v = s_frzM[12 + j]; for (int k = 0; k < 3; k++) { float pre = 0.f; for (int a = 0; a < 3; a++) pre += nc[a][k] * np[a][j]; v -= c[12 + k] * pre; } s_fgO[h][j] = v; }
     for (int w = 0; w < 2; w++) memcpy(s_fgH[h][w], hands[w].pos, 12); s_fgT[h] = now_s();
 }
+#if __has_include("sword_game1210.h")
+#include "sword_game1210.h"   /* MPVR_SWORD_1210 */
+#define MPVR_SWORD1210_ON 1
+#endif
 void rem_game_draw(const HostStereoEye& e, const HostHand* hands, float depthA, float depthB) { memcpy(::g_eye1207, e.pos, 12);   /* DEV1207 */
+#ifdef MPVR_SWORD1210_ON
+    sword1210_draw(e, hands, depthA, depthB);   /* MPVR_SWORD_1210: NIGHTWALKER in the hand */
+#endif
+
     using namespace armory;
     ::g_spinPlay = true; ::spin_tick(hands);   // DEV486: before either eye is drawn (both eyes see the same spin)   /* DEV488 */
     if (!s_loaded) load(); bool hasManual = s_gameManualPump; if (!hasManual) for (const Obj& o : s_obj) if (o.type == 14) { hasManual = true; break; }

@@ -1,37 +1,35 @@
 {
-  "versionCode": 1204,
-  "versionName": "1.1.1",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.1.1",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_HaveliSkywalker_1.1.1.apk",
-  "size": 1010807167,
-  "sha256": "19762e8731feb95e01f6f80a976fd39776d5e8fa88b94c89db7694d9adb6bdcf",
+  "versionCode": 1220,
+  "versionName": "1.1.2",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.1.2",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.2/MP_N_HaveliSkywalker_1.1.2.apk",
+  "size": 1028190854,
+  "sha256": "bfe4572dafd1cc6171b61f7e5f0f1de6446a43d690b1809e4a2a5df4be65dbbd",
   "news": [
-    "Fixed: CLASSIC no longer crashes when you draw your first weapon after a level loads (the metro)",
-    "New: SETTINGS > COMFORT > TURNING (DEGREES) OFF: the right stick no longer turns you, the left stick still walks",
-    "New: SETTINGS > COMFORT > STABLE VIEW OFF / ON / STILL: STILL removes the left-right camera sway while Max stands still",
-    "New: SETTINGS > COMFORT > RED DOT (AIM): a red dot where your gun aims (in the game, both guns)",
-    "Fixed: the player no longer stays a few centimetres above the floor when the height was measured too low at the start",
-    "Fixed: a gun no longer spins on the finger while the other hand racks it",
-    "The white line of the right hand in the menu shows only while the hand points at the menu; the cursor in the edition choice is visible again"
+    "New: SETTINGS > CALIBRATION > RESTORE CALIBRATION TO DEFAULT (press twice): every grip, finger, palm and hand calibration goes back to the author's one (yours is kept in zaloha_calrestore), the game closes, start it again. Use it if your guns aim up or sit wrong in the hand",
+    "Fixed: SETTINGS > COMFORT > WEAPON PULL in the game: a pulled weapon is now caught by the hand in its calibrated grip, with either hand (it hung in the air)",
+    "New: SETTINGS > COMFORT > AIM LINE (LASER): the aim line stops at walls and bodies, with a red dot where the shot hits",
+    "New: REALISM > MELEE: punches and blows with a weapon hit the enemies",
+    "Fixed: you can no longer get stuck in the overturned sofa in the house"
   ],
   "patches": [
     {
+      "from": 1204,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.2/MP_N_1204_to_1220.mpnd",
+      "size": 17177616,
+      "sha256": "1096bfd298d912335698d99ea0774ca6f054437a5ac3ac7ce0a2a0ba0db490a3"
+    },
+    {
       "from": 1197,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1197_to_1204.mpnd",
-      "size": 13645140,
-      "sha256": "27103a17692123d57b228ea486a3a8863c54f883243f9f35b0fbaa4c91a0b18a"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.2/MP_N_1197_to_1220.mpnd",
+      "size": 17177626,
+      "sha256": "78e034f0c51bb5bced0c822eae23b341cda2c41f966d917849ad13445a64d20b"
     },
     {
       "from": 1188,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1188_to_1204.mpnd",
-      "size": 19462717,
-      "sha256": "b75913ec5b20e7bf8fdc47f039490ef657d6bbf09cb2abfcc46f8b7fd6d84a18"
-    },
-    {
-      "from": 1182,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.1/MP_N_1182_to_1204.mpnd",
-      "size": 19462717,
-      "sha256": "a079a88c77b68939d818cd1114e9a5e73eccb3861e2becf4f67175416bb45bea"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.1.2/MP_N_1188_to_1220.mpnd",
+      "size": 23000853,
+      "sha256": "b6985ddc257ca170bea5912af3ca4f7fd091c303c5c1dbea522d29537dfd3bdd"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"
