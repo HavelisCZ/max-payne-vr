@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.5 (build 1233)
+
+- Fixed: magazines, ammo and painkillers in the levels (lockers too) are taken with the TRIGGER by an empty hand within 22 cm
+- Fixed: the sword is taken only from the middle of the back: a hand reaching for a shoulder weapon no longer grabs the sword
+- Fixed: Anton on the back no longer sticks out over the shoulder when you turn your head
+
 ## 1.3.4 (build 1232)
 
 - Fixed: magazines, ammo, painkillers and grenades in the levels are taken with the TRIGGER when your hand is within 22 cm of them (1.3.3 still missed items in lockers)

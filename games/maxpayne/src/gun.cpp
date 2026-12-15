@@ -2137,13 +2137,13 @@ static world_grab::Policy g_worldGrab, g_worldGrabT;   /* DEV1106: T = the trigg
 void gun_world_grab_frame(bool leftTracked,bool rightTracked,bool active){
     const bool down[2]={grip_held(0),grip_held(1)},tracked[2]={leftTracked,rightTracked};
     g_worldGrab.frame(now_s(),active,down,tracked);
-    { const bool dt[2]={fire_value(4)>0.6f,fire_value(5)>0.6f}; g_worldGrabT.frame(now_s(),active,dt,tracked); }   /* DEV1106 */
+    { const bool dt[2]={trigger_value(4)>0.6f,trigger_value(5)>0.6f}; /* MPVR_ITEM_RAW_TRIGGER_1233 */ g_worldGrabT.frame(now_s(),active,dt,tracked); }   /* DEV1106 */
     for(int h=0;h<2;h++)if(g_worldGrab.available(h,now_s()))
         LOG("MPVR_MANUAL_GRAB_DEV188: hand %d fresh grip; one world grab permitted in this frame",h);
 }
 bool mpvr_hand_other_holds(int h, int except, const char* who);   /* DEV1108 */
 bool gun_world_grab_requested_t(int hand){   /* DEV1106: the trigger asks for an item of the ground */
-    return !g_panelOpen && g_isInGame && *g_isInGame && !(g_isInMenu && *g_isInMenu) && g_worldGrabT.available(hand,now_s()) && fire_value(hand ? 5 : 4) > 0.6f && !mpvr_hand_other_holds(hand, 4, "ground (trigger)") && !(g_vrTwoHandAttached && g_vrTwoHandSupport==hand);
+    return !g_panelOpen && g_isInGame && *g_isInGame && !(g_isInMenu && *g_isInMenu) && g_worldGrabT.available(hand,now_s()) && trigger_value(hand ? 5 : 4) > 0.6f /* MPVR_ITEM_RAW_TRIGGER_1233 */ && !mpvr_hand_other_holds(hand, 4, "ground (trigger)") && !(g_vrTwoHandAttached && g_vrTwoHandSupport==hand);
 }
 static bool pull_live1214(int h);   /* MPVR_WEAPON_PULL_CATCH_1214 */
 bool gun_world_grab_requested(int hand){
@@ -2463,7 +2463,7 @@ static uintptr_t hk_item_pickup(void* item, void* ch) {
         { static double tl; if (now - tl > 0.25) { tl = now; float w[3]; holster_hand_where(g_held.hand, w);   // diagnostics
             LOG("MPVR_HAND_PICKUP_0910: holding, hand from the neck: right %.2f up %.2f forward %.2f (%s)", w[0], w[1], w[2],
                 holster_hand_behind_back(g_held.hand) ? "BEHIND THE BACK" : holster_hand_at_body(g_held.hand) ? "AT THE BODY" : "away"); } }
-        if (grip_held(g_held.hand) || fire_value(g_held.hand ? 5 : 4) > 0.3f) g_held.offT = 0.0; else if (g_held.offT == 0.0) g_held.offT = now;   /* MPVR_ITEM_TRIGGER_1231: the trigger holds it too */   // a grip off for 0.12 s is a let-go (a short flicker of the button is not)
+        if (grip_held(g_held.hand) || trigger_value(g_held.hand ? 5 : 4) > 0.3f) g_held.offT = 0.0;   /* MPVR_ITEM_RAW_TRIGGER_1233 */ else if (g_held.offT == 0.0) g_held.offT = now;   /* MPVR_ITEM_TRIGGER_1231: the trigger holds it too */   // a grip off for 0.12 s is a let-go (a short flicker of the button is not)
         if (g_held.offT > 0.0 && (small_kind_fwd(item) || now - g_held.offT > 0.12)) {   /* DEV690: a small item at once */   // let go: at the body or behind the back it is collected, anywhere else it goes back
             const int h = g_held.hand; const bool back = (holster_hand_at_body(h) || holster_hand_behind_back(h)) && !armory_gren_armed(gren_key(item)); float w[3]; holster_hand_where(h, w);   /* DEV660: not with its pin out */
             const double heldFor = now - g_held.t0;
@@ -3353,6 +3353,8 @@ static void* hk_item_render_in(void* self, bool b) {
     if (g_modHandPickup > 0.5f && !g_panelOpen && g_isInGame && *g_isInGame && !ground_key(self) && !held_find(self) && pickup_item_in_room(self)) {   /* MPVR_ITEM_REACH_1232 */   /* MPVR_ITEM_FAR_1232: also not yet active */
         float ip[3]; const uint8_t* pl = player_now();
         if (pl && now_s() - g_handWorldT < .25 && ground_item_point(self, ip)) for (int h = 0; h < 2; h++) {
+            if (g_handWorldValid[h] && !g_heldItems[h].item && trigger_value(h ? 5 : 4) > 0.6f) { static double tl[2]; float d2 = 0.f; for (int k = 0; k < 3; k++) { const float d = g_handWorld[h][k] - ip[k]; d2 += d * d; }
+                if (d2 < 0.40f * 0.40f * g_worldScale * g_worldScale && now_s() - tl[h] > 0.5) { tl[h] = now_s(); LOG("MPVR_ITEM_RAW_TRIGGER_1233: hand %d trigger, item %p %.0f cm: fresh %d, hand free %d", h, self, sqrtf(d2) / g_worldScale * 100.f, (int)gun_world_grab_requested_t(h), (int)holster_hand_free(h)); } }
             if (!g_handWorldValid[h] || g_heldItems[h].item || !gun_world_grab_requested_t(h) || !holster_hand_free(h)) continue;
             float d2 = 0.f; for (int k = 0; k < 3; k++) { const float d = g_handWorld[h][k] - ip[k]; d2 += d * d; } const float rr = 0.22f * g_worldScale;
             if (d2 > rr * rr) continue;
@@ -3360,6 +3362,8 @@ static void* hk_item_render_in(void* self, bool b) {
             hk_item_pickup(self, (void*)pl); g_trigReach1232[h] = nullptr;
             if (!pickup_item_in_room(self)) return nullptr;
             break; } }
+    if (g_modHandPickup > 0.5f && held_find(self) && !small_kind(self)) { const uint8_t* pl = player_now();   /* MPVR_ITEM_RAW_TRIGGER_1233: a held ammo item: its let-go every frame */
+        if (pl) { hk_item_pickup(self, (void*)pl); if (!pickup_item_in_room(self)) { LOG("MPVR_ITEM_RAW_TRIGGER_1233: item %p collected", self); return nullptr; } } }
     if (g_modGroundGun < 0.5f || g_modHandPickup < 0.5f) return r;
     const int kind = small_kind(self); if (!kind) return r;
     const uint8_t* player = player_now(); if (!player || !pickup_item_in_room(self)) return r;   /* MPVR_ITEM_FAR_1232: not only when active (= Max next to it) */

@@ -468,11 +468,12 @@ static int sp_free_for(int key) { if (sp_kind_count(key) >= sp_cap(key)) return 
 void holster_reset_slots() { for (int o = 0; o < HOLSTER_COUNT; o++) g_slotOv[o] = -1; LOG("MPVR_CHEAT_SLOTS_0910: the holsters are filled again as configured"); }   // vr_weapon_test.h
 static double g_groundT[2]; static int g_groundKey[2];   /* MPVR_BODY_AMMO_0910: the weapon each hand took from the ground */ static int g_extraKey[2];   // MPVR_REAL_PICK_0910: this hand holds one more weapon of a kind Max has (his weapon of that kind for the game)
 static bool g_modelStow;   // this frame the stowed active weapon is one of the models (its game object is hidden, gun.cpp)
+bool g_remFrBody1233[64], g_frBody1233;   /* MPVR_ANTON_BACK_1233: the frame is a holster on the body */
 float g_remFr[64][13]; int g_remNFr, g_remFrBase = -1; bool g_remFrAnton[64]; int g_remFrVar[64]; int armory_variant_key(int); int g_frAntonCtx = -1;   /* DEV1189: g_frAntonCtx = the variant (-1 = by the key) */ bool armory_anton_game();   /* DEV1170: the frame is Anton's shotgun */   // DEV366 / DEV368: HD model frames this frame (tracking space) + the model
 extern float g_repOn[10]; extern bool g_repReady[10]; int armory_rep_of(int key);
 static bool emit_model(const Holster& f, int k) {
     if (const int rp = armory_rep_of(k); rp >= 0 && rp < 10 && g_repOn[rp] > 0.5f && g_repReady[rp]) {   // DEV366 / DEV368
-        if (g_remNFr < 64) { float* d = g_remFr[g_remNFr++]; const V v[4] = {f.pos, f.X, f.Y, f.Z}; for (int i = 0; i < 4; i++) { d[i * 3] = v[i].x; d[i * 3 + 1] = v[i].y; d[i * 3 + 2] = v[i].z; } d[12] = (float)rp; { const int v1189 = g_frAntonCtx > 0 ? g_frAntonCtx : 0;   /* DEV1257: the weapon's own variant (its holster, hand or throw), never one per key */ g_remFrVar[g_remNFr - 1] = v1189; g_remFrAnton[g_remNFr - 1] = v1189 == 1; }   /* MPVR_VARIANT_DEV1189 */ } return true; }
+        if (g_remNFr < 64) { float* d = g_remFr[g_remNFr++]; const V v[4] = {f.pos, f.X, f.Y, f.Z}; for (int i = 0; i < 4; i++) { d[i * 3] = v[i].x; d[i * 3 + 1] = v[i].y; d[i * 3 + 2] = v[i].z; } d[12] = (float)rp; { const int v1189 = g_frAntonCtx > 0 ? g_frAntonCtx : 0;   /* DEV1257: the weapon's own variant (its holster, hand or throw), never one per key */ g_remFrVar[g_remNFr - 1] = v1189; g_remFrAnton[g_remNFr - 1] = v1189 == 1; g_remFrBody1233[g_remNFr - 1] = g_frBody1233; }   /* MPVR_ANTON_BACK_1233 */   /* MPVR_VARIANT_DEV1189 */ } return true; }
     if (k <= 0 || k >= (int)(sizeof holster_models::kModel / sizeof *holster_models::kModel)) return false;
     const holster_models::Model& m = holster_models::kModel[k];
     if (m.count <= 0 || g_meshN + 2 * m.count > (int)(sizeof g_mesh / sizeof *g_mesh)) return false;   // MPVR_TWOSIDE_0910: both sides
@@ -1542,7 +1543,7 @@ void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
             const int key = slot_key(s);
             if (!key || (g_hold[0] == key && sp_in_hand(0) < 0) || (g_hold[1] == key && sp_in_hand(1) < 0) || !owned(player, key) || armory_case_hides_key(key)) continue;   /* DEV1291 */   // MPVR_SPARE_0910: the spare in a hand leaves the own one in its holster
             if ((g_fly.on && key == g_fly.key) || gun_thrown(key)) continue;   // MPVR_THROW_0900: thrown, not in its holster
-            g_frAntonCtx = g_locVar1257[s]; const bool em1257 = emit_model(H[s], key); g_frAntonCtx = -1; if (em1257 && g_stow && g_stowKey == key) g_modelStow = true;   /* DEV1257 */
+            g_frAntonCtx = g_locVar1257[s]; g_frBody1233 = true; const bool em1257 = emit_model(H[s], key); g_frBody1233 = false; g_frAntonCtx = -1; if (em1257 && g_stow && g_stowKey == key) g_modelStow = true;   /* DEV1257 */
         }
         if (g_stow && g_stowKey > 0) {   // DEV221/222 diagnostic: where the stowed weapon's model is (holster, hands, head: tracking space, metres)
             static double tl; const double tn = now_s();
@@ -1567,7 +1568,7 @@ void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
         static const void* spPlayer;
         if (player != spPlayer) { spPlayer = player; for (auto& s : g_sp) if (!g_loadoutOn || s.slot < 0) s = Spare(); }   // DEV577
         for (int si = 0; si < kNSp; si++) if (g_sp[si].hand >= 0 && g_hold[g_sp[si].hand] != g_sp[si].key) { LOG("MPVR_SPARE_0910: the spare left hand %d", g_sp[si].hand); g_sp[si] = Spare(); }
-        for (int si = 0; si < kNSp; si++) if (g_sp[si].key && g_sp[si].slot >= 0 && g_holsterVisible > 0.5f) { g_frAntonCtx = g_locVar1257[g_sp[si].slot]; emit_model(H[g_sp[si].slot], g_sp[si].key); g_frAntonCtx = -1; }   /* DEV1257 */
+        for (int si = 0; si < kNSp; si++) if (g_sp[si].key && g_sp[si].slot >= 0 && g_holsterVisible > 0.5f) { g_frAntonCtx = g_locVar1257[g_sp[si].slot]; g_frBody1233 = true; emit_model(H[g_sp[si].slot], g_sp[si].key); g_frBody1233 = false; g_frAntonCtx = -1; }   /* DEV1257 */
     }
     if (g_stow && gun_thrown(g_stowKey)) g_modelStow = true;   // MPVR_THROW_WORLD_0910: the thrown weapon lies in the world: the game's own object is not drawn at the holster
 }
