@@ -1,10 +1,10 @@
 {
-  "versionCode": 1253,
-  "versionName": "1.3.7",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.7",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.7/MP_N_HaveliSkywalker_1.3.7.apk",
+  "versionCode": 1266,
+  "versionName": "1.3.8",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.8",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.8/MP_N_HaveliSkywalker_1.3.8.apk",
   "size": 1028371357,
-  "sha256": "50515afa478341b773ec9b3e46c1188ab41f631c4f98b03e8ae6184b0cea22a0",
+  "sha256": "0acb2916a5f9a80784ccd53e264447829e840ad35d7d3b168f6a18d71f8a48eb",
   "news": [
     "Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model",
     "Fixed: dead and torn bodies out of sight (behind walls, other floors) are not drawn",
@@ -15,10 +15,10 @@
   ],
   "patches": [
     {
-      "from": 1237,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.7/MP_N_1237_to_1253.mpnd",
-      "size": 13800686,
-      "sha256": "f64732dbc30a73987cea2ab64d535b41c3ba46f5521fc6b641e4d25de224743c"
+      "from": 1253,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.8/MP_N_1253_to_1266.mpnd",
+      "size": 13761213,
+      "sha256": "a97fd0a02e87dcc06440b0fd95b22a149fe13f51cfadbfa8b91c125a05ca40d6"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

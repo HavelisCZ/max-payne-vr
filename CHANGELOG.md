@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.8 (build 1266)
+
+- Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model
+- Fixed: dead and torn bodies out of sight (behind walls, other floors) are not drawn
+- Fixed: twisting the weapon with the front hand works in the game as in the menu, the front hand no longer lets go of the weapon
+- New: SETTINGS > CONTROLS > BUTTONS & AIMING and the settings board (REALISM): SWAP L3 / R3 (jump / crouch)
+- New: the Mosin sniper rifle tears limbs like the shotgun
+- Fixed: the 2D scope no longer disappears while aiming; the right thumb rest touch turns the whole scope off and on; the Mosin scope picture moved 2 cm toward the eye
+
 ## 1.3.7 (build 1253)
 
 - Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model

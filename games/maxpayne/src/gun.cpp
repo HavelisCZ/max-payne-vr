@@ -272,6 +272,26 @@ static void vr_twohand_pose(const HostHand hands[2], const CamSave& base,
         static double lg; if (now_s() - lg > 1.0) { lg = now_s(); LOG("MPVR_GAME_ROLL_1247: the front hand rolls the weapon %.0f deg (front hand turned %.0f, main %.0f)", ar * 57.3f, Tf0 * 57.3f, Tr * 57.3f); } } }
 
     { const float tl=sqrtf(handDistance2); const float ey[3]={0.f,1.f,0.f}; float upT[3]; qrot(mq,ey,upT); const float E3[3]={handDelta[0]/tl,handDelta[1]/tl,handDelta[2]/tl}; float E1[3]={E3[1]*upT[2]-E3[2]*upT[1],E3[2]*upT[0]-E3[0]*upT[2],E3[0]*upT[1]-E3[1]*upT[0]}; const float e1=sqrtf(E1[0]*E1[0]+E1[1]*E1[1]+E1[2]*E1[2])+1.e-6f; for(int j=0;j<3;++j)E1[j]/=e1; const float E2[3]={E1[1]*E3[2]-E1[2]*E3[1],E1[2]*E3[0]-E1[0]*E3[2],E1[0]*E3[1]-E1[1]*E3[0]}; for(int j=0;j<3;++j)gunT[j]=A1[2]*E1[j]+A2[2]*E2[j]+u0[2]*E3[j]; }   // the barrel in tracking space, for the virtual hand
+    { static bool on1254, rec1254; static float aF[3], aU[3], hF[3], hU[3], oF[3], oU[3]; static double tl1254;   /* MPVR_SNIPER_STEADY_1254 */
+      int armory_rep_of(int); int holster_ground_key(int); const bool sn = armory_rep_of(holster_ground_key(weaponId)) == 8, tr = sn && trigger_value(support ? 5 : 4) > .5f;
+      auto nrm = [](float* v) { const float l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); if (l > 1e-6f) for (int j = 0; j < 3; j++) v[j] /= l; };
+      auto crs = [](const float* a, const float* b, float* o) { o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; };
+      if (tr && !on1254) { on1254 = true; memcpy(hF, fw, 12); memcpy(hU, up, 12); if (!rec1254) { memcpy(oF, fw, 12); memcpy(oU, up, 12); } rec1254 = false; memcpy(aF, oF, 12); memcpy(aU, oU, 12); LOG("MPVR_SNIPER_STEADY_1254 MPVR_SNIPER_STEADY_1256: hand %d trigger: steady aim ON (35 %% turn, smoothed)", support); }
+      if (!tr && on1254) { on1254 = false; rec1254 = true; LOG("MPVR_SNIPER_STEADY_1254: steady aim off: easing back into the hands"); }
+      float tF[3], tU[3]; memcpy(tF, fw, 12); memcpy(tU, up, 12); float al = 1.f;
+      if (on1254) {   /* the turn from (hF,hU) to (fw,up), halved, put on the anchor */
+        float r0[3], r1[3]; crs(hU, hF, r0); crs(up, fw, r1); const float B0[3][3] = {{r0[0], r0[1], r0[2]}, {hU[0], hU[1], hU[2]}, {hF[0], hF[1], hF[2]}}, B1[3][3] = {{r1[0], r1[1], r1[2]}, {up[0], up[1], up[2]}, {fw[0], fw[1], fw[2]}};
+        float R[3][3]; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { R[i][j] = 0.f; for (int k = 0; k < 3; k++) R[i][j] += B1[k][i] * B0[k][j]; }
+        float qw = sqrtf(fmaxf(0.f, 1.f + R[0][0] + R[1][1] + R[2][2])) * .5f, qx = copysignf(sqrtf(fmaxf(0.f, 1.f + R[0][0] - R[1][1] - R[2][2])) * .5f, R[2][1] - R[1][2]), qy = copysignf(sqrtf(fmaxf(0.f, 1.f - R[0][0] + R[1][1] - R[2][2])) * .5f, R[0][2] - R[2][0]), qz = copysignf(sqrtf(fmaxf(0.f, 1.f - R[0][0] - R[1][1] + R[2][2])) * .5f, R[1][0] - R[0][1]);
+        { const float n0 = sqrtf(qw * qw + qx * qx + qy * qy + qz * qz); qw /= n0; qx /= n0; qy /= n0; qz /= n0; if (qw < 0.f) { qw = -qw; qx = -qx; qy = -qy; qz = -qz; }   /* MPVR_SNIPER_STEADY_1256: 35 % of the turn */
+          const float ha = acosf(fminf(1.f, qw)), sa = sinf(ha); const float hb = ha * .35f; const float k = sa > 1e-6f ? sinf(hb) / sa : .35f; qx *= k; qy *= k; qz *= k; qw = cosf(hb); }
+        auto rot = [&](const float* v, float* o) { const float tx = 2.f * (qy * v[2] - qz * v[1]), ty = 2.f * (qz * v[0] - qx * v[2]), tz = 2.f * (qx * v[1] - qy * v[0]); o[0] = v[0] + qw * tx + (qy * tz - qz * ty); o[1] = v[1] + qw * ty + (qz * tx - qx * tz); o[2] = v[2] + qw * tz + (qx * ty - qy * tx); };
+        rot(aF, tF); rot(aU, tU); al = .14f; }
+      else if (rec1254) { al = .25f; float d = 0.f; for (int j = 0; j < 3; j++) d += oF[j] * fw[j]; if (d > .99996f) rec1254 = false; }
+      if (on1254 || rec1254) { for (int j = 0; j < 3; j++) { oF[j] += (tF[j] - oF[j]) * al; oU[j] += (tU[j] - oU[j]) * al; } nrm(oF); float t3[3]; crs(oF, oU, t3); crs(t3, oF, oU); nrm(oU);
+        float c0[3]; crs(up, fw, c0); const float sg = c0[0] * right[0] + c0[1] * right[1] + c0[2] * right[2] < 0.f ? -1.f : 1.f; memcpy(fw, oF, 12); memcpy(up, oU, 12); crs(up, fw, right); nrm(right); for (int j = 0; j < 3; j++) right[j] *= sg;
+        if (now_s() - tl1254 > 2.0) { tl1254 = now_s(); float d = 0.f; for (int j = 0; j < 3; j++) d += oF[j] * tF[j]; LOG("MPVR_SNIPER_STEADY_1254: %s, the rifle %.1f deg from its steady aim", on1254 ? "steady" : "easing back", acosf(fminf(1.f, d)) * 57.3f); } }
+      else { memcpy(oF, fw, 12); memcpy(oU, up, 12); } }
     for(int j=0;j<3;++j){cax[0][j]=right[j];cax[1][j]=up[j];cax[2][j]=fw[j];}
     // Virtual offhand follows the REAL gun at the brown pump wood. Its mesh,
     // sleeve and watch translate together, without modifying wrist rotation.
@@ -4478,3 +4498,4 @@ void gmuz_frame1545() { if (!s_gmuzLd1545) { s_gmuzLd1545 = true; gmuz_io1545(fa
     if (s_gmuzDirty1545 > 0.0 && now_s() - s_gmuzDirty1545 > 1.0) { s_gmuzDirty1545 = -1.0; gmuz_io1545(true); if (k >= 0) LOG("MPVR_GAME_MUZ_DEV1545: saved: key %d model %d hand %d: %.2f %.2f %.2f cm (x right, y up, z forward)", k % 16, k / 16, h, g_gmuzEd1545[0], g_gmuzEd1545[1], g_gmuzEd1545[2]); } }
 const float* gun_gmuz1545(int h) { if (!s_gmuzLd1545) { s_gmuzLd1545 = true; gmuz_io1545(false); } const int k = gun_hand_key1545(h); return k >= 0 ? s_gmuz1545[k][h] : nullptr; }
 bool gun_gmuz_show1545() { return (g_gmuzShow1545 > 0.5f || now_s() - s_gmuzSeen1591 < 8.0) && g_isInGame && *g_isInGame; }
+void death1262_tick() { enc::death1262_now(); }   /* MPVR_DEATH_AB_1262 (encounters.h) */

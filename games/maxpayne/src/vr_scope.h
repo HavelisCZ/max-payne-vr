@@ -15,6 +15,8 @@ float g_gsScopeOff[3]={0.f,0.f,0.f};   /* MPVR_GS_SCOPE_DEV1387: the game sniper
 float g_scopeBaseX=0.f,g_scopeBaseY=0.f,g_scopeBaseZ=0.f,g_scopeBaseScale=1.f,g_scopeBaseZoom=1.f;   // MPVR_SCOPE_FBO_09555: lens forward/back in cm (+ forward), lens only
 // A rifle-mounted optic. Only its circular aperture receives the magnified
 // render; the player's normal stereo camera and tracked hands never zoom.
+extern float g_repOn[10]; extern bool g_repReady[10]; extern double g_heldT1257[2];   /* MPVR_SCOPE_PATH_1257 (armory.h) */
+extern float g_heldHand1254[2][8], g_rawHand1255[2][8]; extern double g_rawT1255;   /* MPVR_SCOPE_FRESH_1254 / 1255 (armory.h) */
 namespace vr_scope {
 static std::atomic<bool> sniper{false},enabled{true};
 static bool useDown,rendering,haveLens,imageReady,failed;
@@ -90,12 +92,20 @@ static bool aligned(const HostStereoEye& eye){
 }
 // DEV805: the HD sniper: the lens on the rear of the model's scope (model space: 13.75 cm above the grip, 3.4 cm ahead of it), the drawn matrix of the hand that holds it
 static bool hdLens,s_menu;static float s_menuDepth[2];
+static HostHand s_now1254[2]; static bool s_nowOn1254;   /* MPVR_SCOPE_FRESH_1254: this frame's hands (begin), none while an eye draws (the matrix is this frame's then) */
+static void fresh1254(int h, float* m) { const float* o = g_heldHand1254[h]; if (o[7] < .5f || g_rawHand1255[h][7] < .5f || now_s() - g_rawT1255 > .05) return;   /* MPVR_SCOPE_FRESH_1255: raw to raw */
+    for (int k = 0; k < 3; k++) s_now1254[h].pos[k] = g_rawHand1255[h][k]; for (int k = 0; k < 4; k++) s_now1254[h].quat[k] = g_rawHand1255[h][3 + k];
+    const Quat qo{-o[3], -o[4], -o[5], o[6]}; const Quat qn{s_now1254[h].quat[0], s_now1254[h].quat[1], s_now1254[h].quat[2], s_now1254[h].quat[3]};
+    float a[3], b[3]; for (int c = 0; c < 3; c++) { qrot(qo, m + c * 4, a); qrot(qn, a, b); memcpy(m + c * 4, b, 12); }
+    float p[3] = {m[12] - o[0], m[13] - o[1], m[14] - o[2]}; qrot(qo, p, a); qrot(qn, a, b); for (int k = 0; k < 3; k++) m[12 + k] = s_now1254[h].pos[k] + b[k];
+    static double tl; if (now_s() - tl > 5.0) { tl = now_s(); LOG("MPVR_SCOPE_FRESH_1254: the rifle's matrix moved by the hand since its draw: %.1f cm", sqrtf((s_now1254[h].pos[0] - o[0]) * (s_now1254[h].pos[0] - o[0]) + (s_now1254[h].pos[1] - o[1]) * (s_now1254[h].pos[1] - o[1]) + (s_now1254[h].pos[2] - o[2]) * (s_now1254[h].pos[2] - o[2])) * 100.f); } }
 static bool held_frame(){
     { static bool was; const bool gr=host_grip_value(0)>.3f||host_grip_value(1)>.3f||::armory_hand_full1610(0)||::armory_hand_full1610(1)||(g_repHeld[0]==8&&now_s()-g_repHeldT[0]<.25)||(g_repHeld[1]==8&&now_s()-g_repHeldT[1]<.25);   /* MPVR_SCOPE_KEEP_1240: the game says a hand holds the sniper */   /* MPVR_SCOPE_KEEP_1239: a hand that holds the rifle keeps the optic */ if(!gr){ if(was){was=false;LOG("MPVR_SCOPE_GONE_DEV817: no grip squeezed: the optic goes");} return false; } was=true; }   // DEV817: let go: gone at once
     for(int h=0;h<2;h++){
-        if(g_repHeld[h]!=8||g_heldRp[h]!=8||now_s()-g_repHeldT[h]>=.25)continue;
+        { const bool any=(g_repHeld[0]==8&&now_s()-g_repHeldT[0]<.25)||(g_repHeld[1]==8&&now_s()-g_repHeldT[1]<.25);   /* MPVR_SCOPE_PATH_1257: the hand it was really drawn in */
+          if(g_heldRp[h]!=8||!any||now_s()-g_heldT1257[h]>.1)continue; if(g_heldRp[1-h]==8&&g_heldT1257[1-h]>g_heldT1257[h])continue; }
         if(g_heldMn1347[h]<0)continue; mnL=g_heldMn1347[h]>0; { static double tl; const double late=now_s()-g_repHeldT[h]; if(late>=.08&&now_s()-tl>2.0){tl=now_s();LOG("MPVR_SCOPE_KEEP_1239: the hand's frame came %.0f ms late: the optic stays",late*1e3);} }   // MPVR_PU_DEV1347: a Mosin without its PU: iron sights
-        const float* m=g_heldM[h];
+        float mF1254[16]; memcpy(mF1254, g_heldM[h], 64); fresh1254(h, mF1254); const float* m=mF1254;   /* MPVR_SCOPE_FRESH_1254 */
         const float lx=sqrtf(dot(m,m)),ly=sqrtf(dot(m+4,m+4)),lz=sqrtf(dot(m+8,m+8));
         if(lx<1e-4f||ly<1e-4f||lz<1e-4f)return false;
         for(int k=0;k<3;k++){right[k]=m[k]/lx;up[k]=m[4+k]/ly;forward[k]=-m[8+k]/lz;}
@@ -125,7 +135,13 @@ static void begin(const HostStereoFrame& sf,const CamSave& base,bool held){
         if(fbo)glDeleteFramebuffers(1,&fbo);if(color)glDeleteTextures(1,&color);if(depth)glDeleteRenderbuffers(1,&depth);
         fbo=color=depth=0;width=height=0;return;
     }
-    if(held_frame()){set_optic(sf.eye[0]);return;}   // DEV805
+    for(int h=0;h<2;h++){memcpy(g_rawHand1255[h],sf.hand[h].pos,12);memcpy(g_rawHand1255[h]+3,sf.hand[h].quat,16);g_rawHand1255[h][7]=sf.hand[h].valid?1.f:0.f;} g_rawT1255=now_s();   /* MPVR_SCOPE_FRESH_1255 */
+    s_nowOn1254=true; const bool hf1254=held_frame(); s_nowOn1254=false;   /* MPVR_SCOPE_FRESH_1254 */
+    if(hf1254){set_optic(sf.eye[0]);return;}   // DEV805
+    { const bool hd=g_repOn[8]>.5f&&g_repReady[8];   /* MPVR_SCOPE_PATH_1257 */
+      static double tl; if(held&&now_s()-tl>1.0){tl=now_s(); const double t=now_s(); LOG("MPVR_SCOPE_PATH_1257: no matrix of the held rifle (HD %d): hand 0: held %d drawn %d %.0f ms ago, Mosin %d | hand 1: held %d drawn %d %.0f ms ago, Mosin %d | front hand alone %.0f ms ago -> %s",
+        (int)hd,g_repHeld[0],g_heldRp[0],(t-g_repHeldT[0])*1e3,g_heldMn1347[0],g_repHeld[1],g_heldRp[1],(t-g_repHeldT[1])*1e3,g_heldMn1347[1],(t-g_scopeT)*1e3,hd?"NO lens (the old camera lens never with the HD rifle)":"the old camera lens");}
+      if(hd)return; }
     if(!held)return;
     const GunT* gun=g_gun[0].valid?g_gun:g_gun[1].valid?g_gun+1:nullptr;
     if(!gun)return;

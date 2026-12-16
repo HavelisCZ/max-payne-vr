@@ -269,7 +269,9 @@ static void tick(const HostHand* hands, const HostInput& in, double now) {
 }   /* namespace wacc */
 bool wacc_pu_lens(int obj, float* L) {   /* MPVR_PU_DEV1347: the PU clamped on this Mosin (obj; -1 = the game's): its eyepiece in the Mosin's model frame */
     using namespace wacc; if (g_waccEnemy) return false; if (!s_ioLd) io(false); if (!wload() || s_itN < 24) return false; const int id = obj >= 0 && obj < (int)armory::s_obj.size() ? armory::s_obj[obj].id : id_game(7);
-    if (!on_inst(23, 7, id) || s_in[23].st != ON) return false; float A[16]; mount_m(7, 23, A); const float e[3] = {0.f, 0.0496f, 0.1337f}; for (int k = 0; k < 3; k++) L[k] = A[k] * e[0] + A[4 + k] * e[1] + A[8 + k] * e[2] + A[12 + k];
+    if (!((on_inst(23, 7, id) || (obj < 0 && s_in[23].w == 7)) && s_in[23].st == ON)) return false;   /* MPVR_PU_GAME_1259: the game: on a Mosin = on the game's Mosin */
+    { static double l1259; if (obj < 0 && !on_inst(23, 7, id) && now_s() - l1259 > 10.0) { l1259 = now_s(); LOG("MPVR_PU_GAME_1259: the game's Mosin (taken id %d) gets the PU that sits on Mosin id %d", id, s_in[23].oid); } }
+    float A[16]; mount_m(7, 23, A); const float e[3] = {0.f, 0.0496f, 0.1337f}; for (int k = 0; k < 3; k++) L[k] = A[k] * e[0] + A[4 + k] * e[1] + A[8 + k] * e[2] + A[12 + k];
     static double l; if (now_s() - l > 3.0) { l = now_s(); flog("MPVR_PU_DEV1347: the PU on the Mosin (id %d) at %.0f mm: its eyepiece %.1f %.1f %.1f mm: the magnified view", id, s_in[23].t * 1000.f, L[0] * 1000.f, L[1] * 1000.f, L[2] * 1000.f); } return true; }
 bool wacc_del1381(int h) { using namespace wacc; if (h < 0 || h > 1) return false; const int i = holding(h); if (i < 0) return false; Inst& q = s_in[i];   /* MPVR_TABLE_DEL2_DEV1381: an attachment cannot go, it goes back to its own place */
     q.hand = -1; q.hold = false; q.w = -1; if (q.hasH) { memcpy(q.M, q.H, 64); q.st = LOOSE; q.landed = true; } else q.st = STORED; io(true); LOG("MPVR_TABLE_DEL2_DEV1381: %s out of hand %d, back to its place", s_it[i].key, h); return true; }

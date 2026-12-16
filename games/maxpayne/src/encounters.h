@@ -157,6 +157,17 @@ static const Ch* aimed() {
     }
     return best;
 }
+void death1262_now() {   /* MPVR_DEATH_AB_1262: dead Max: A / B / X / Y / a trigger loads the newest save; runs every frame (hk_gm_render) */
+    if (!(g_isInGame && *g_isInGame)) return; const uint8_t* player = player_now(); if (!player) return; const double now = now_s();
+    static auto pHealth = (float (*)(const void*))dlsym(g_lib, "_ZNK11X_Character19getNormalizedHealthEv"); const bool pdead = pHealth && pHealth(player) <= 0.01f;
+    static double deadT = -1.0; static bool armed = false, sent = false; if (!pdead) { deadT = -1.0; armed = false; sent = false; return; }
+    if (deadT < 0.0) { deadT = now; LOG("MPVR_DEATH_AB_1262: Max died: A / B loads the last save"); }
+    HostInput in{}; host_get_input(&in); const bool any = (in.buttons & ~0x10u) != 0 || in.axes[4] > 0.5f || in.axes[5] > 0.5f; if (!any) armed = true;
+    { static double t1; if (now - t1 > 1.0) { t1 = now; LOG("MPVR_DEATH_AB_1262: dead %.1f s: buttons 0x%x, triggers %.2f %.2f, let go first %d, menu %d, sent %d", now - deadT, in.buttons, in.axes[4], in.axes[5], (int)armed, (int)(g_isInMenu && *g_isInMenu), (int)sent); } }
+    if (sent || !armed || !any || now - deadT < 1.5) return; sent = true; int best = -1; time_t bt = 0; char dir[600]; snprintf(dir, sizeof dir, "%s/savegames", g_root);
+    if (DIR* d = opendir(dir)) { while (dirent* e = readdir(d)) { int sl = -1; if (sscanf(e->d_name, "savegame%d", &sl) != 1 || !strstr(e->d_name, ".mps")) continue;
+        char f[900]; snprintf(f, sizeof f, "%s/%s", dir, e->d_name); struct stat st; if (stat(f, &st) == 0 && (best < 0 || st.st_mtime > bt)) { best = sl; bt = st.st_mtime; } } closedir(d); }
+    if (best >= 0) ::mission_reload_slot(best); LOG("MPVR_DEATH_AB_1262: button 0x%x %.1f s after death: %s slot %d", in.buttons, now - deadT, best >= 0 ? "LOAD" : "NO SAVE, nothing", best); }
 static void frame(const CamSave& base) {
     { static float lp = -1.f; if (lp != g_encProf1000) { if (lp >= 0.f) g_loaded = false; lp = g_encProf1000; } }   /* MPVR_ENC_PROFILE_1000: switched -> reload */
     if (!g_loaded) load();
@@ -178,7 +189,8 @@ static void frame(const CamSave& base) {
                 HostInput in{}; host_get_input(&in);
                 const bool any = (in.buttons & ~0x10u) != 0 || in.axes[4] > 0.5f || in.axes[5] > 0.5f;
                 if (!any) armed = true;   /* the trigger held while dying does not count: let go first */
-                if (!sent && armed && any && now - deadT > 1.5 && !(g_isInMenu && *g_isInMenu)) {
+                { static double t1262; if (now - t1262 > 1.0) { t1262 = now; LOG("MPVR_DEATH_AB_1262: dead %.1f s: buttons 0x%x, triggers %.2f %.2f, let go first %d, the game in a menu (the death screen) %d, sent %d", now - deadT, in.buttons, in.axes[4], in.axes[5], (int)armed, (int)(g_isInMenu && *g_isInMenu), (int)sent); } }   /* MPVR_DEATH_AB_1262 */
+                if (false) {   /* MPVR_DEATH_AB_1262: done by enc::death1262 (every frame, the death is a scene: this one is not called then) */
                     sent = true; int best = -1; time_t bt = 0; char dir[600]; snprintf(dir, sizeof dir, "%s/savegames", g_root);
                     if (DIR* d = opendir(dir)) { while (dirent* e = readdir(d)) { int sl = -1; if (sscanf(e->d_name, "savegame%d", &sl) != 1 || !strstr(e->d_name, ".mps")) continue;
                         char f[900]; snprintf(f, sizeof f, "%s/%s", dir, e->d_name); struct stat st; if (stat(f, &st) == 0 && (best < 0 || st.st_mtime > bt)) { best = sl; bt = st.st_mtime; } } closedir(d); }

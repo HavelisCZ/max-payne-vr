@@ -2712,7 +2712,19 @@ void level_geo_install1015() { void* p = dlsym(g_lib, "_ZN19X_LevelDBStaticMesh4
 const std::vector<float>* level_geo_find1015(const void* m) { std::lock_guard<std::mutex> lk(g_geoMx1015); for (auto it = g_geo1015.rbegin(); it != g_geo1015.rend(); ++it) if (it->m == m) return &it->v; return nullptr; }
 void level_geo_clear1015() { std::lock_guard<std::mutex> lk(g_geoMx1015); LOG("MPVR_LEVELGEO_DEV1015: %zu meshes, %zu bytes kept", g_geo1015.size(), g_geoN1015); g_geo1015.clear(); g_geoN1015 = 0; }
 #endif
+namespace cpu1258 {   /* MPVR_CPU_SPLIT_1258 */
+static double acc[3], mx[4], tl, tPrev; static int nf; static double cur[3];
+static double nowms() { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return ts.tv_sec * 1e3 + ts.tv_nsec * 1e-6; }
+struct Scope { int k; double t0; Scope(int a) : k(a), t0(nowms()) {} ~Scope() { const double d = nowms() - t0; acc[k] += d; cur[k] += d; } };
+static void frame_start() { const double t = nowms(); if (tPrev > 0.0) { const double per = t - tPrev; const double rest = per - cur[0] - cur[2]; nf++;
+        if (per > mx[0]) { mx[0] = per; mx[1] = cur[0]; mx[2] = cur[2]; mx[3] = rest; } }
+    tPrev = t; cur[0] = cur[1] = cur[2] = 0.0;
+    if (t - tl > 5000.0 && nf > 0) { const double per = (t - tl) / nf; LOG("MPVR_CPU_SPLIT_1258: CPU ms a frame (5 s): frame %.2f | our render (both eyes) %.2f of it the game's render calls %.2f | swap / headset wait %.2f | the game's update and the rest %.2f | worst frame %.1f: render %.1f, swap %.1f, the rest %.1f",
+        per, acc[0] / nf, acc[1] / nf, acc[2] / nf, per - acc[0] / nf - acc[2] / nf, mx[0], mx[1], mx[2], mx[3]); tl = t; nf = 0; acc[0] = acc[1] = acc[2] = 0.0; mx[0] = mx[1] = mx[2] = mx[3] = 0.0; } }
+}
 static uintptr_t hk_gm_render(void* self) {
+    cpu1258::frame_start(); cpu1258::Scope sc1258(0);   /* MPVR_CPU_SPLIT_1258 */
+    { void death1262_tick(); death1262_tick(); }   /* MPVR_DEATH_AB_1262: every frame, also in the death scene */
     roscoe_tick();   /* DEV1020 */
     MDLOG("  GameMode::renderMode called by the game");
     if (g_objLog) {   // debug: when does bullet time start and stop?
@@ -3019,7 +3031,7 @@ static uintptr_t hk_gm_render(void* self) {
             maxcap_eye_begin1358(e);   /* MPVR_MAXCAP_DEV1358 */
             gore_eye_begin1183(lrc, cam);   /* MPVR_GORE_1183 */
             if (e == 0 && !vr_scope::rendering) { vrhands_scene::gsc1244::frame(); dc1248::begin(); } vrhands_scene::gsc1244::begin(vr_scope::rendering ? 3 : 0);   /* MPVR_SCENE_GPU_1244 */
-            orig_gm_render(self);
+            { cpu1258::Scope sg1258(1); orig_gm_render(self); }   /* MPVR_CPU_SPLIT_1258 */
             vrhands_scene::gsc1244::end();   /* MPVR_SCENE_GPU_1244 */
             if (e == 0 && !vr_scope::rendering) dc1248::end();   /* MPVR_DRAW_COUNT_1248 */
             geocap_eye_end();
@@ -3154,6 +3166,7 @@ static uintptr_t hk_cam_validate(void* cam) {
 static uintptr_t (*orig_swap_screen)(void*);
 void settings_armsets_tick();   /* DEV1034 */
 static uintptr_t hk_swap_screen(void* drv) {
+    cpu1258::Scope sw1258(2);   /* MPVR_CPU_SPLIT_1258 */
     settings_armsets_tick();
     g_inSwapScreen = true;
     uintptr_t r = orig_swap_screen(drv);

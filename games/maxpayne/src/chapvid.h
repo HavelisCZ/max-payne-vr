@@ -196,6 +196,7 @@ static bool trim929(const std::string& src, const std::string& dst, int64_t cutU
 static void finish(bool keep, const char* why);
 static void begin(const char* id, int idx) { if (::g_killcam1594 < 0.5f) { LOG("MPVR_KILLCAM_SET_DEV1594: KILLCAM RECORDING is OFF: scene %d of %s is not recorded", idx, id); return; }   // START of a marked firefight
     if (s_active && s_stopAt > 0.0) finish(true, "the next firefight starts");   // the tail of the last one is over
+    { struct stat st1266; if (!s_active && stat(file_for(id, idx).c_str(), &st1266) == 0 && st1266.st_size > 0) { LOG("MPVR_KC_SKIP_1266: scene %d of %s is already recorded (%lld bytes): not recorded again, no event log (delete it in the book to record it again)", idx, id, (long long)st1266.st_size); return; } }   /* MPVR_KC_SKIP_1266 */
     if (s_active) { LOG("MPVR_CHAPVIDEO_DEV256: VIDEO ERROR a recording is already running (%s %d), new START ignored", s_id.c_str(), s_idx); return; }
     if (s_failed) { LOG("MPVR_CHAPVIDEO_DEV256: VIDEO ERROR recording disabled (capture target failed earlier)"); return; }
     mkdir(mpvr_killcam_dir().c_str(), 0775);   // DEV556
