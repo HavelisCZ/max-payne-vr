@@ -229,6 +229,7 @@ static void frame(const CamSave& base) {
                 LOG("MPVR_ENCOUNTER_DEV869: scene %d still alive: enemy id %d (added >= 0, original -1) %.1f m away, spawn %.2f %.2f %.2f room %u", e.idx, ::gun_ce_id_of(g_ch[i].p), ok ? sqrtf(dx * dx + dz * dz) / s : -1.f, g_ch[i].spawn[0], g_ch[i].spawn[1], g_ch[i].spawn[2], g_ch[i].room); } } }
             { static int told = -1; if (g_firstKill && alive > 0 && aliveNear == 0 && lastDeath > 0 && told != e.idx) { told = e.idx; LOG("MPVR_ENCOUNTER_DEV308: scene %d: %d marked enemies are far away, the video ends without them", e.idx, alive); } }
             if (matched > 0 && (alive == 0 || (g_firstKill && aliveNear == 0 && lastDeath > 0))) settled = (now - lastDeath > 2.0 && still > 0.8) || now - lastDeath > 8.0;
+            if (matched == 0 && g_firstKill) { double any = 0; for (int i = 0; i < g_chN; i++) if (g_ch[i].dead && g_ch[i].deadT > any) any = g_ch[i].deadT; if (any > 0 && now - any > 6.0) { settled = true; LOG("MPVR_REC_UNMARKED_1234: scene %d without marked enemies: no kill for 6 s, the video ends", e.idx); } }   /* MPVR_REC_UNMARKED_1234 */
             if (!g_firstKill && !g_manual && matched > 0 && alive == 0) { LOG("MPVR_ENCOUNTER_DEV295: chapter %d encounter %d: its enemies died without a recorded kill, the recorder is freed", e.chapter, e.idx); chapvid_event(2, 0, 0); g_done[e.idx & 63] = true; g_rec = -1; }
             else if (!g_firstKill && !g_manual && alive > 0 && nearest > fmaxf(40.f, 2.f * e.radius) * s) { LOG("MPVR_ENCOUNTER_DEV251: chapter %d encounter %d left behind before the first kill, recording dropped", e.chapter, e.idx); chapvid_event(2, 0, 0); g_rec = -1; }
             else if (settled || timeout) { event("STOP", e, timeout ? "time limit" : "the last marked enemy lies still"); g_done[e.idx & 63] = true; g_rec = -1; g_manual = false; }
@@ -285,8 +286,10 @@ static void enc_killed(void* ch) {
             }
         }
     }
-    if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size()) { bool m929 = false; for (int i = 0; i < enc::g_chN; i++) if (enc::g_ch[i].p == ch && enc::tagged(enc::g_e[enc::g_rec], enc::g_ch[i])) m929 = true; if (!m929) LOG("MPVR_REC_KILL_DEV929: scene %d: a killed enemy (id %d) is not marked for it: not counted", enc::g_e[enc::g_rec].idx, ::gun_ce_id_of(ch)); }   /* DEV929 */
-    if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size()) for (int i = 0; i < enc::g_chN; i++) if (enc::g_ch[i].p == ch && enc::tagged(enc::g_e[enc::g_rec], enc::g_ch[i])) { enc::g_firstKill = true; chapvid_event(3, 0, 0); break; }   // DEV258: the first kill of a marked enemy starts the video
+    int mk1234 = 0; if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size()) for (int i = 0; i < enc::g_chN; i++) if (enc::tagged(enc::g_e[enc::g_rec], enc::g_ch[i])) mk1234++;   /* MPVR_REC_UNMARKED_1234: no marked enemy of the scene is in this level: every kill counts */
+    if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size() && mk1234 == 0) { LOG("MPVR_REC_UNMARKED_1234: scene %d has no marked enemy in this level: the kill of enemy id %d counts%s", enc::g_e[enc::g_rec].idx, ::gun_ce_id_of(ch), enc::g_firstKill ? "" : ", the video starts now"); enc::g_firstKill = true; chapvid_event(3, 0, 0); }
+    else if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size()) { bool m929 = false; for (int i = 0; i < enc::g_chN; i++) if (enc::g_ch[i].p == ch && enc::tagged(enc::g_e[enc::g_rec], enc::g_ch[i])) m929 = true; if (!m929) LOG("MPVR_REC_KILL_DEV929: scene %d: a killed enemy (id %d) is not marked for it: not counted", enc::g_e[enc::g_rec].idx, ::gun_ce_id_of(ch)); }   /* DEV929 */
+    if (enc::g_rec >= 0 && enc::g_rec < (int)enc::g_e.size() && mk1234 > 0) for (int i = 0; i < enc::g_chN; i++) if (enc::g_ch[i].p == ch && enc::tagged(enc::g_e[enc::g_rec], enc::g_ch[i])) { enc::g_firstKill = true; chapvid_event(3, 0, 0); break; }   // DEV258: the first kill of a marked enemy starts the video
 }
 bool gun_enc_mode() { return g_enActive > 0.5f && g_isInGame && *g_isInGame; }
 bool gun_enc_active() { return gun_enc_mode() && !g_enHide; }

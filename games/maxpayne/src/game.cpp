@@ -3247,6 +3247,12 @@ static void walkrec1510(float (*X)[12], const float* R, const float* U, const fl
     else { LOG("MPVR_MAXWALK_DEV1510: %s not writable", path); state = 1; } }
 namespace fpsarms { bool maxrest1592(const float (**x)[12], const float** r, const float** u, const float** f); } using fpsarms::maxrest1592;   /* MPVR_ARM_STEADY_DEV1592 */
 static bool prob_due1179(int type);
+struct ShT1234 { double t; unsigned f; float eye[3], pl[3], ip[3], hip[3]; }; static ShT1234 g_shT1234[24]; static unsigned g_shN1234;   /* MPVR_BODY_SHAKE_TRACE_1234: the last 24 placements of Max's body */
+static void shake_dump1234() {   /* MPVR_BODY_SHAKE_TRACE_1234: written when Max's own body shakes, at most once in 10 s */
+    static double last; const double tn = now_s(); if (tn - last < 10.0 || g_shN1234 < 2) return; last = tn;
+    const unsigned n = g_shN1234 < 24 ? g_shN1234 : 24; LOG("MPVR_BODY_SHAKE_TRACE_1234: the last %u placements (head = centre of the eyes in tracking space, game = Max's game position, ip = the skin's position, hip = the game's hip before our move):", n);
+    for (unsigned i = g_shN1234 - n; i < g_shN1234; i++) { const ShT1234& q = g_shT1234[i % 24]; LOG("MPVR_BODY_SHAKE_TRACE_1234: %.4f s frame %u | head %.3f %.3f %.3f | game %.3f %.3f %.3f | ip %.3f %.3f %.3f | hip %.3f %.3f %.3f", q.t, q.f, q.eye[0], q.eye[1], q.eye[2], q.pl[0], q.pl[1], q.pl[2], q.ip[0], q.ip[1], q.ip[2], q.hip[0], q.hip[1], q.hip[2]); }
+}
 static void maxbody_apply1035(void* s) {
     const double tn = now_s(); if (tn - g_mbPlaced1035 > 0.3) return;
     static auto getSkin = (void* (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation7getSkinEv"); static auto getSkel = (void* (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation11getSkeletonEv"); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv");
@@ -3257,6 +3263,7 @@ static void maxbody_apply1035(void* s) {
     HostStereoFrame sf{}; if (!host_stereo_frame(&sf)) return;
     float rs[9]; memcpy(rs, r, 36); if (g_mbMoved1178) for (int q = 0; q < 3; q++) for (int k = 0; k < 3; k++) rs[q * 3 + k] = r[q * 3] * g_mbRoomM1178[k] + r[q * 3 + 1] * g_mbRoomM1178[3 + k] + r[q * 3 + 2] * g_mbRoomM1178[6 + k];   /* MPVR_BODY_DOOR_1178 */
     const uint8_t* bn[28]; float X[28][12]; for (int i = 0; i < 28; i++) { bn[i] = bone(sk, i); if (!bn[i]) return; const float* w = (const float*)(bn[i] + 0x88); const float* wp = (const float*)(bn[i] + 0xac); for (int q = 0; q < 3; q++) for (int k = 0; k < 3; k++) X[i][q * 3 + k] = w[q * 3] * inv[k] + w[q * 3 + 1] * inv[3 + k] + w[q * 3 + 2] * inv[6 + k]; for (int k = 0; k < 3; k++) X[i][9 + k] = wp[0] * inv[k] + wp[1] * inv[3 + k] + wp[2] * inv[6 + k] + ip[k]; }
+    { const float* pq = (const float*)(pl + 0x34 + 0x7c); ShT1234& q = g_shT1234[g_shN1234++ % 24]; q.t = tn; q.f = g_gmFrame; for (int k = 0; k < 3; k++) { q.eye[k] = 0.5f * (sf.eye[0].pos[k] + sf.eye[1].pos[k]); q.pl[k] = pq[k]; q.ip[k] = ip[k]; q.hip[k] = X[0][9 + k]; } }   /* MPVR_BODY_SHAKE_TRACE_1234 */
     /* Max's axes in the skin's frame, from his hips and neck, without the walk's swing; the neck without its bob */
     static const void* bk; static float Rb[3], Ub[3], NL[3], psi; static double tp; const bool first = bk != s || tn - tp > 0.5; const float dt = first ? 0.f : fminf(0.1f, (float)(tn - tp)); tp = tn; bk = s;
     float Rn[3], Un[3]; for (int k = 0; k < 3; k++) { Rn[k] = X[20][9 + k] - X[24][9 + k]; Un[k] = X[2][9 + k] - X[0][9 + k]; } mb_norm(Rn); mb_norm(Un);
@@ -3355,7 +3362,7 @@ static void prob_shake1179(void* s) {   /* once a frame for each skinned body: a
     const bool fresh = !e || tn - e->t > 0.2; if (!e) { e = old; e->s = s; }
     if (fresh) { e->win = tn; e->rev = 0; e->amp = 0.f; memset(e->v, 0, sizeof e->v); for (int i = 0; i < 2; i++) memcpy(e->p[i], now[i], 12); }
     else { bool r = false; for (int i = 0; i < 2; i++) { float v[3], d = 0.f, a2 = 0.f, b2 = 0.f; for (int k = 0; k < 3; k++) { v[k] = now[i][k] - e->p[i][k]; d += v[k] * e->v[i][k]; a2 += v[k] * v[k]; b2 += e->v[i][k] * e->v[i][k]; } if (a2 > 6.4e-5f && b2 > 6.4e-5f && a2 < 1.f && d < -0.5f * sqrtf(a2 * b2)) { r = true; e->amp = fmaxf(e->amp, sqrtf(a2)); } memcpy(e->v[i], v, 12); memcpy(e->p[i], now[i], 12); }
-        if (r) e->rev++; if (tn - e->win > 1.0) { if (e->rev >= 12 && prob_due1179(1)) LOG("MPVR_PROBLEM_1179: shaking: %s went back and forth %d times in a second (up to %.1f cm a frame), hip at %.2f %.2f %.2f", is_player_part(s) ? "Max's own body" : "a character", e->rev, 100.f * e->amp, now[0][0], now[0][1], now[0][2]); e->win = tn; e->rev = 0; e->amp = 0.f; } }
+        if (r) e->rev++; if (tn - e->win > 1.0) { if (e->rev >= 12 && prob_due1179(1)) LOG("MPVR_PROBLEM_1179: shaking: %s went back and forth %d times in a second (up to %.1f cm a frame), hip at %.2f %.2f %.2f", is_player_part(s) ? "Max's own body" : "a character", e->rev, 100.f * e->amp, now[0][0], now[0][1], now[0][2]); if (e->rev >= 12 && is_player_part(s)) shake_dump1234(); e->win = tn; e->rev = 0; e->amp = 0.f; } }
     e->f = g_gmFrame; e->t = tn; }
 static void prob_eyes1179(int e, const float* at, const HostStereoFrame& sf) {   /* after each eye: did both eyes see the same world */
     static int dr[2]; static float pos[2][3]; dr[e] = g_eyeDraws; memcpy(pos[e], at, 12); if (e == 0) return; static double since; const double tn = now_s();

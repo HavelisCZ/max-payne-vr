@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.6 (build 1237)
+
+- Fixed: every weapon lying on the ground (enemy drops too) is drawn as the weapon it really is: an enemy Desert Eagle is no longer drawn as your revolver
+- Fixed: a weapon taken from the ground stays itself in the hand, it does not turn into the weapon of your loadout
+- Fixed: the revolver no longer loses its attachments for a moment after a cutscene
+- Fixed: Max's outfit textures (trousers, sleeves) could be broken after a level load
+- New: a better default sword grip (position in the hand, the second hand on the handle, fingers)
+- Fixed: the case goes on the back only into a free holster, weapons go into the case only with its lid open, the case is not grabbed by the hand at a weapon's foregrip
+- Fixed: after a mission you are back at the table facing the book (the settings board only after a pause)
+- Fixed: the chapter recording of a scene with no marked enemies, fewer frame drops with many torn bodies
+
 ## 1.3.5 (build 1233)
 
 - Fixed: magazines, ammo and painkillers in the levels (lockers too) are taken with the TRIGGER by an empty hand within 22 cm

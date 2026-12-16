@@ -213,6 +213,7 @@ static void finish(bool keep, const char* why) {   // keep: a finished firefight
     s_resT = now_s(); s_resIdx = s_idx; s_resKind = 2; s_resWhy = why;   // DEV308
     { std::lock_guard<std::mutex> lk(s_mx); s_stop = true; }
     s_cv.notify_all();
+    const bool started1234 = s_threadOn;   /* MPVR_REC_UNMARKED_1234: the encoder runs only after the first counted kill */
     if (s_threadOn) { s_thread.join(); s_threadOn = false; }   // finishing the file takes well under a second
     s_ring.clear(); s_encOn = false;
     const int frames = s_written.load(); const double sec = now_s() - s_t0;
@@ -237,8 +238,8 @@ static void finish(bool keep, const char* why) {   // keep: a finished firefight
         } else LOG("MPVR_CHAPVIDEO_DEV256: VIDEO ERROR cannot rename %s to %s (errno %d)", s_tmp.c_str(), s_final.c_str(), errno);
     } else {
         remove(s_tmp.c_str());
-        if (keep) s_resWhy = s_encOk ? "the recording was too short" : "the video encoder failed";   // DEV308
-        if (keep) LOG("MPVR_CHAPVIDEO_DEV256: VIDEO ERROR nothing saved: %s (%d frames)", s_encOk ? "recording too short" : "encoder or muxer failed", frames);
+        if (keep) s_resWhy = !started1234 ? "no counted kill: the video never started" : s_encOk ? "the recording was too short" : "the video encoder failed";   // DEV308 / MPVR_REC_UNMARKED_1234
+        if (keep) LOG("MPVR_CHAPVIDEO_DEV256: VIDEO ERROR nothing saved: %s (%d frames)", !started1234 ? "no counted kill, the encoder never started" : s_encOk ? "recording too short" : "encoder or muxer failed", frames);
         else LOG("MPVR_CHAPVIDEO_DEV256: recording discarded (%s)", why);
     }
 }

@@ -80,7 +80,8 @@ static void draw(const float* vp) {
 
 /* MPVR_PAUSE_AT_BOARD_DEV1594: a pause opens the house in front of the settings board (type 53), not at the first spawn */
 extern "C" void pause_at_board1594(const HostStereoFrame* sf, float floor0) {
-    if (!g_cmPlayed) return; const armory::Obj* b = nullptr; for (const auto& o : armory::s_obj) if (o.type == 53) b = &o; if (!b) { LOG("MPVR_PAUSE_AT_BOARD_DEV1594: no settings board in the house: the usual place"); return; }
+    if (!g_cmPlayed) return; if (g_cmChapterDone) { LOG("MPVR_MENU_AFTER_MISSION_1236: the mission is over: the house opens at the table (the book), not at the settings board"); return; }
+    const armory::Obj* b = nullptr; for (const auto& o : armory::s_obj) if (o.type == 53) b = &o; if (!b) { LOG("MPVR_PAUSE_AT_BOARD_DEV1594: no settings board in the house: the usual place"); return; }
     float m[16]; armory::model_of(*b, m); float nx = m[4], nz = m[6]; const float nl = sqrtf(nx * nx + nz * nz); if (nl < 0.2f) { LOG("MPVR_PAUSE_AT_BOARD_DEV1594: the board lies flat: the usual place"); return; } nx /= nl; nz /= nl;
     for (float dist = 1.0f; dist < 2.6f; dist += 0.1f) { const float x = b->p[0] + nx * dist, z = b->p[2] + nz * dist; float f = floor0; if (!cinemenu_house::floor_at(x, z, &f) || fabsf(f - floor0) > 0.5f) continue;
         auto& r = cinemenu_rig::r; r.theta = cinemenu_rig::head_yaw(sf->eye[0].quat) - atan2f(nx, nz); r.P[0] = x; r.P[1] = f - floor0; r.P[2] = z; LOG("MPVR_PAUSE_AT_BOARD_DEV1594: the pause opens at %.2f %.2f, %.1f m in front of the settings board", x, z, dist); return; }

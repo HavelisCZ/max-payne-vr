@@ -105,9 +105,10 @@ static void frame(const HostStereoFrame& sf) {
     if (chapvid::s_active && chapvid::s_stopAt > 0.0) { kind = 3; snprintf(l1, sizeof l1, "REC  SCENE %d", encIdx); snprintf(l2, sizeof l2, "ALL MARKED ENEMIES DOWN - SAVING..."); }
     else if (chapvid::s_active && chapvid::s_encOn) {
         kind = 2; snprintf(l1, sizeof l1, "REC  SCENE %d   KILLED %d / %d", encIdx, m - a, m);
-        if (nfar > 0) snprintf(l2, sizeof l2, "%d MARKED FAR AWAY: NOT WAITED FOR", nfar); else snprintf(l2, sizeof l2, "KILL EVERY MARKED ENEMY TO SAVE THE VIDEO");
+        if (m == 0) { snprintf(l1, sizeof l1, "REC  SCENE %d", encIdx); snprintf(l2, sizeof l2, "NO MARKED ENEMY: IT ENDS 6 S AFTER THE LAST KILL"); }   /* MPVR_REC_UNMARKED_1234 */
+        else if (nfar > 0) snprintf(l2, sizeof l2, "%d MARKED FAR AWAY: NOT WAITED FOR", nfar); else snprintf(l2, sizeof l2, "KILL EVERY MARKED ENEMY TO SAVE THE VIDEO");
     }
-    else if (chapvid::s_active) { kind = 1; snprintf(l1, sizeof l1, "REC ARMED  SCENE %d   %d MARKED", encIdx, m); snprintf(l2, sizeof l2, "THE VIDEO STARTS WITH THE FIRST MARKED KILL"); }
+    else if (chapvid::s_active) { kind = 1; snprintf(l1, sizeof l1, "REC ARMED  SCENE %d   %d MARKED", encIdx, m); snprintf(l2, sizeof l2, "%s", m > 0 ? "THE VIDEO STARTS WITH THE FIRST MARKED KILL" : "NO MARKED ENEMY HERE: THE FIRST KILL STARTS IT"); }   /* MPVR_REC_UNMARKED_1234 */
     else if (chapvid::s_resKind == 1 && t - chapvid::s_resT < 6.0) { kind = 4; snprintf(l1, sizeof l1, "VIDEO SAVED  SCENE %d", chapvid::s_resIdx); snprintf(l2, sizeof l2, "IT PLAYS IN THE CHAPTER BOOK"); }
     else if (chapvid::s_resKind == 2 && t - chapvid::s_resT < 8.0) {
         kind = 5; snprintf(l1, sizeof l1, "NOT SAVED  SCENE %d", chapvid::s_resIdx);
