@@ -234,8 +234,9 @@ static void vr_twohand_pose(const HostHand hands[2], const CamSave& base,
         for(int j=0;j<3;j++){local[j]=0;for(int k=0;k<3;k++)local[j]+=(p[k]-Pc[k])*cax[j][k]/g_worldScale;}local[2]=-local[2];
         { const float ez[3]={0.f,0.f,1.f}; float mz[3]; qrot(mq,ez,mz); const float l=sqrtf(handDistance2), along=-(handDelta[0]*mz[0]+handDelta[1]*mz[1]+handDelta[2]*mz[2]); int armory_front_zone_raw(const HostHand*,int,int); extern int g_repHeld[2]; const int z981=armory_front_zone_raw(hands,main,g_repHeld[main]); if(z981==0)return; if(z981<0&&(l<.12f||l>.8f||along<.6f*l||l*l-along*along>g_twoGrabR*g_twoGrabR*1e-4f||l*l-.84f*along+.1764f>.01f))return; }   /* DEV724: only at the front */   // DEV584: as the menu (armory.h supports): in front of the main hand, along the barrel, 12 - 80 cm
     }
-    auto breakHold=[&](const char* why){ if(g_vrTwoHandAttached){ g_twoHandBroken=true; LOG("MPVR_TWOHAND_LATCH_0910: two-hand hold ends (%s): again after a new support grip", why); } vr_twohand_release(); };
-    if(handDistance2<.12f*.12f || handDistance2>.85f*.85f){breakHold("hands too close / far");return;}
+    auto breakHold=[&](const char* why){ if(g_vrTwoHandAttached){ LOG("MPVR_TWOHAND_LATCH_0910 MPVR_TWOHAND_FREE_1252: two-hand hold ends (%s): the front hand catches it again by itself", why); } vr_twohand_release(); };
+    { const float lo1251=g_vrTwoHandAttached?.05f:.12f, hi1251=g_vrTwoHandAttached?1.0f:.85f;   /* MPVR_TWOHAND_KEEP_1251 */
+      if(handDistance2<lo1251*lo1251 || handDistance2>hi1251*hi1251){breakHold("hands too close / far");return;} }
     float supportAxes[3][3], supportWorld[3];
     hand_world(hands[support],base,supportAxes,supportWorld);
     float targetForward[3], len2=0.f;
@@ -244,7 +245,7 @@ static void vr_twohand_pose(const HostHand hands[2], const CamSave& base,
     const float inv=1.f/sqrtf(len2);
     float facing=0.f;
     for(int j=0;j<3;++j){targetForward[j]*=inv;facing+=targetForward[j]*cax[2][j];}
-    if(!continued && facing<.15f){breakHold("the gun turned away from the front hand");return;} // avoid reversing the gun
+    if(!continued && facing<(g_vrTwoHandAttached?-.3f:.15f)){breakHold("the gun turned away from the front hand");return;}   /* MPVR_TWOHAND_KEEP_1251: held = only when reversed */ // avoid reversing the gun
     // Two physical attachment points: the BACK/grip follows the primary
     // hand exactly; the FRONT/pump follows the supporting hand and steers
     // pitch and yaw. The weapon is rigid (the rear half does not bend).
@@ -253,12 +254,23 @@ static void vr_twohand_pose(const HostHand hands[2], const CamSave& base,
     // DEV642: the moment it is taken nothing moves: the support hand's place in the gun's own axes is kept, the gun turns only as the hand moves from there
     static float u0[3]={0.f,0.f,1.f}; float A1[3], A2[3], gunT[3]={0.f,0.f,0.f};
     if(!g_vrTwoHandAttached){ if(continued){u0[0]=0.f;u0[1]=0.f;u0[2]=1.f;{ void armory_two_force(int, int); int holster_ground_key(int); armory_two_force(main, holster_ground_key(weaponId)); LOG("MPVR_TWO_FORCE_DEV722: hand %d took it back: the front hand steers it at once", main); }} else { for(int a0=0;a0<3;a0++){u0[a0]=0.f;for(int j=0;j<3;++j)u0[a0]+=targetForward[j]*cax[a0][j];} LOG("MPVR_TWOHAND_DEV642: taken %.1f deg off the barrel, %.0f cm from the main hand: nothing moves",acosf(fmaxf(-1.f,fminf(1.f,u0[2])))*57.2958f,sqrtf(handDistance2)*100.f); } }
-    { A1[0]=u0[2]; A1[1]=0.f; A1[2]=-u0[0]; const float a1=sqrtf(A1[0]*A1[0]+A1[2]*A1[2]); float E1[3]={cax[1][1]*targetForward[2]-cax[1][2]*targetForward[1],cax[1][2]*targetForward[0]-cax[1][0]*targetForward[2],cax[1][0]*targetForward[1]-cax[1][1]*targetForward[0]}; const float e1=sqrtf(E1[0]*E1[0]+E1[1]*E1[1]+E1[2]*E1[2]);
+    { A1[0]=u0[2]; A1[1]=0.f; A1[2]=-u0[0]; const float a1=sqrtf(A1[0]*A1[0]+A1[2]*A1[2]); float E1[3]={cax[1][1]*targetForward[2]-cax[1][2]*targetForward[1],cax[1][2]*targetForward[0]-cax[1][0]*targetForward[2],cax[1][0]*targetForward[1]-cax[1][1]*targetForward[0]}; float e1=sqrtf(E1[0]*E1[0]+E1[1]*E1[1]+E1[2]*E1[2]);
+      if(e1<1.e-4f){ /* MPVR_TWOHAND_FREE_1252: the main hand twisted, its up along the gun: use its right axis */
+        E1[0]=cax[0][1]*targetForward[2]-cax[0][2]*targetForward[1];E1[1]=cax[0][2]*targetForward[0]-cax[0][0]*targetForward[2];E1[2]=cax[0][0]*targetForward[1]-cax[0][1]*targetForward[0];
+        e1=sqrtf(E1[0]*E1[0]+E1[1]*E1[1]+E1[2]*E1[2]); }
       if(a1<1.e-4f||e1<1.e-4f){vr_twohand_release();return;}
       for(int j=0;j<3;++j){A1[j]/=a1;E1[j]/=e1;}
       const float E2[3]={targetForward[1]*E1[2]-targetForward[2]*E1[1],targetForward[2]*E1[0]-targetForward[0]*E1[2],targetForward[0]*E1[1]-targetForward[1]*E1[0]};
       A2[0]=u0[1]*A1[2]-u0[2]*A1[1];A2[1]=u0[2]*A1[0]-u0[0]*A1[2];A2[2]=u0[0]*A1[1]-u0[1]*A1[0];
       for(int j=0;j<3;++j){right[j]=A1[0]*E1[j]+A2[0]*E2[j]+u0[0]*targetForward[j];up[j]=A1[1]*E1[j]+A2[1]*E2[j]+u0[1]*targetForward[j];fw[j]=A1[2]*E1[j]+A2[2]*E2[j]+u0[2]*targetForward[j];} }
+    { static float q0M[4], q0S[4];   /* MPVR_GAME_ROLL_1247: the front hand rolls the weapon too, as in the house */
+      auto tw = [&](const float* q, const float* c0) { const float cx = -c0[0], cy = -c0[1], cz = -c0[2], cw = c0[3]; const float x = q[3] * cx + q[0] * cw + q[1] * cz - q[2] * cy, y = q[3] * cy - q[0] * cz + q[1] * cw + q[2] * cx, z = q[3] * cz + q[0] * cy - q[1] * cx + q[2] * cw; float w = q[3] * cw - q[0] * cx - q[1] * cy - q[2] * cz; float sv = x * fw[0] + y * fw[1] + z * fw[2]; if (w < 0.f) { w = -w; sv = -sv; } return 2.f * atan2f(sv, w); };
+      const float* qM = hands[main].quat; const float* qS = hands[support].quat;
+      if (!g_vrTwoHandAttached) { memcpy(q0M, qM, 16); memcpy(q0S, qS, 16); }
+      const float Tr = tw(qM, q0M), Tf0 = tw(qS, q0S), Tf = fabsf(Tf0) <= .2094f ? 0.f : Tf0 - (Tf0 > 0.f ? .2094f : -.2094f);   /* MPVR_GAME_ROLL_1248: 12 deg */ const float t = Tr * Tf > 0.f ? (fabsf(Tr) > fabsf(Tf) ? Tr : Tf) : Tr + Tf; const float ar = fmaxf(-1.2f, fminf(1.2f, t - Tr));
+      if (ar != 0.f) { const float co = cosf(ar), si = sinf(ar); float r2[3], u2[3]; for (int j = 0; j < 3; j++) { r2[j] = right[j] * co + up[j] * si; u2[j] = up[j] * co - right[j] * si; } memcpy(right, r2, 12); memcpy(up, u2, 12);
+        static double lg; if (now_s() - lg > 1.0) { lg = now_s(); LOG("MPVR_GAME_ROLL_1247: the front hand rolls the weapon %.0f deg (front hand turned %.0f, main %.0f)", ar * 57.3f, Tf0 * 57.3f, Tr * 57.3f); } } }
+
     { const float tl=sqrtf(handDistance2); const float ey[3]={0.f,1.f,0.f}; float upT[3]; qrot(mq,ey,upT); const float E3[3]={handDelta[0]/tl,handDelta[1]/tl,handDelta[2]/tl}; float E1[3]={E3[1]*upT[2]-E3[2]*upT[1],E3[2]*upT[0]-E3[0]*upT[2],E3[0]*upT[1]-E3[1]*upT[0]}; const float e1=sqrtf(E1[0]*E1[0]+E1[1]*E1[1]+E1[2]*E1[2])+1.e-6f; for(int j=0;j<3;++j)E1[j]/=e1; const float E2[3]={E1[1]*E3[2]-E1[2]*E3[1],E1[2]*E3[0]-E1[0]*E3[2],E1[0]*E3[1]-E1[1]*E3[0]}; for(int j=0;j<3;++j)gunT[j]=A1[2]*E1[j]+A2[2]*E2[j]+u0[2]*E3[j]; }   // the barrel in tracking space, for the virtual hand
     for(int j=0;j<3;++j){cax[0][j]=right[j];cax[1][j]=up[j];cax[2][j]=fw[j];}
     // Virtual offhand follows the REAL gun at the brown pump wood. Its mesh,
@@ -3759,6 +3771,23 @@ int gun_clip919(int key, int setTo) {   /* DEV919: the clip of Max's weapon set 
 int gun_mag_clip1071(int key, int setTo, int autoOk) {   /* MPVR_MAGSYS_DEV1071: the clip of Max's weapon of that kind; autoOk 0: the game does not reload it, 1: it may */
     const int c = gun_clip919(key, setTo); for (int i = 0; i < g_nPlayerWs; i++) { const uint8_t* ws = (const uint8_t*)g_playerWs[i]; if (ws && holster_ground_key(*(const int*)(ws + 0x2d0)) == key) { const int id = *(const int*)(ws + 0x2d0); if (autoOk == 0) gun_no_auto922(id); else if (autoOk == 1) gun_auto_ok923(id); if (id >= 0 && id < 256) { if (autoOk == 0) g_magOwn1111[id] = true; else if (autoOk == 1) g_magOwn1111[id] = false; }   /* DEV1115: owned at once (DEV924 emptied the clip when the reload was turned off) */   /* DEV1111 */ break; } }
     LOG("MPVR_MAGSYS_DEV1071: key %d clip %d -> %d (auto %d)", key, c, setTo, autoOk); return c; }
+/* MPVR_DROP_CULL_1252 */
+int g_gdn1252, g_gsk1252;
+static bool wall_between1253(const void* room, const float* e, const float* p) { extern bool vr_level_hit_dump(const void*, const float[3], const float[3], uint8_t[0xc0]);   /* MPVR_DROP_VIS_1253 */
+    const float s = g_worldScale; const float b[3] = {p[0], p[1] + .08f * s, p[2]}; float ab[3], L = 0.f; for (int k = 0; k < 3; k++) { ab[k] = b[k] - e[k]; L += ab[k] * ab[k]; } L = sqrtf(L); if (L < .5f * s) return false;
+    alignas(8) uint8_t lc[0xc0]; if (!vr_level_hit_dump(room, e, b, lc)) return false; const float* f = (const float*)lc;
+    for (int q = 0; q < 2; q++) { float u = 0.f, off = 0.f; for (int k = 0; k < 3; k++) u += (f[q * 3 + k] - e[k]) * ab[k] / L; if (!(u > .02f * s && u < L - .3f * s)) continue;
+        for (int k = 0; k < 3; k++) { const float d = f[q * 3 + k] - (e[k] + ab[k] / L * u); off += d * d; } if (off < .02f * s * .02f * s) return true; }
+    return false; }
+namespace dcull1252 { static unsigned char s_hid1253[2][64]; static unsigned s_tk1253; static int s_wall1253;   /* MPVR_DROP_VIS_1253 */
+static float d2(const float* p, const CamSave& b) { float s = 0.f; for (int k = 0; k < 3; k++) { const float d = p[k] - b.pos[k]; s += d * d; } return s; }
+/* marks the n nearest within r (world units) */
+template <class T, class F> static void pick(const T* a, int n, const CamSave& b, F ok, bool* out, int& drawn, int& skipped) { const float R = 25.f * g_worldScale, R2 = R * R; float dd[64]; int ix[64], m = 0;   /* MPVR_DROP_VIS_1253: 25 m, walls */
+    const int c = n == 48 ? 1 : 0; s_tk1253++; const void* rm = vr_max_room();
+    for (int i = 0; i < n && i < 64; i++) { out[i] = false; if (!ok(a[i])) continue; const float q = d2(a[i].pos, b); if (q > R2) { skipped++; continue; }
+      if ((s_tk1253 + i) % 8 == 0) s_hid1253[c][i] = wall_between1253(rm, b.pos, a[i].pos) ? 1 : 0; if (s_hid1253[c][i]) { skipped++; s_wall1253++; continue; } dd[m] = q; ix[m++] = i; }
+    for (int x = 0; x < m; x++) for (int y = x + 1; y < m; y++) if (dd[y] < dd[x]) { float t = dd[x]; dd[x] = dd[y]; dd[y] = t; int u = ix[x]; ix[x] = ix[y]; ix[y] = u; }
+    for (int x = 0; x < m; x++) if (x < 12) { out[ix[x]] = true; drawn++; } else skipped++; } }
 void gun_ground_emit(const CamSave& base) {
     if (g_clipSet917.key) { if (now_s() > g_clipSet917.t) { LOG("MPVR_WEAPON_ROUNDS_DEV917: %d: no weapon set of Max to load", g_clipSet917.key); g_clipSet917.key = 0; }   /* DEV917 */
       else for (int i = 0; i < g_nPlayerWs; i++) { uint8_t* ws = (uint8_t*)g_playerWs[i]; const int bk925 = g_clipSet917.key == 2 ? 1 : g_clipSet917.key == 8 ? 7 : g_clipSet917.key; if (!ws || holster_ground_key(*(const int*)(ws + 0x2d0)) != bk925) continue;   /* DEV925 */
@@ -3837,11 +3866,15 @@ void gun_ground_emit(const CamSave& base) {
         { static unsigned lastFrame; if (lastFrame != g_stereoFrame773) { lastFrame = g_stereoFrame773; trig_diag_774(); la_step(); if (tn - g_thrownT > 0.004) { thrown_step(g_thrownT + (tn - g_thrownT) * 0.5); thrown_step(tn); } }   // DEV773: once per frame, before the first eye: one position for both eyes (two half steps: the fall as before)
           else { static double told; if (tn - told > 1.0) for (const auto& t : g_thrown) if (t.on && t.drop && !t.rest) { told = tn; LOG("MPVR_DROP_STEREO_DEV773: weapon %d is falling, this draw %.1f ms after its step, same position (before: stepped again if > 4 ms)", t.key, (tn - g_thrownT) * 1000.0); break; } } }
         const void* room = vr_max_room();
+        static bool thOk1252[64]; static int dn1252, sk1252; extern int g_gdn1252, g_gsk1252; int& gdn1252 = g_gdn1252; int& gsk1252 = g_gsk1252; static double tl1252; const int nth1252 = (int)(sizeof g_thrown / sizeof g_thrown[0]);   /* MPVR_DROP_CULL_1252 */
+        dcull1252::pick(g_thrown, nth1252, base, [&](const auto& t) { return t.on && !(t.room != room || (t.oRoom && t.oRoom != room && !(t.drop && t.phys890))); }, thOk1252, dn1252, sk1252);
+        if (now_s() - tl1252 > 5.0) { tl1252 = now_s(); LOG("MPVR_DROP_CULL_1252 MPVR_DROP_VIS_1253: thrown / dropped weapons drawn %d, skipped %d; lying weapons drawn %d, skipped %d; of the skipped behind a wall %d (per eye, 5 s)", dn1252, sk1252, gdn1252, gsk1252, dcull1252::s_wall1253); dn1252 = sk1252 = gdn1252 = gsk1252 = 0; dcull1252::s_wall1253 = 0; }
         for (auto& t : g_thrown) {
             if (t.on && t.vis880 >= 0 && !g_thrown[t.vis880].on) { t.vis880 = -1; t.t0 = now_s(); t.pair2_894 = true; LOG("MPVR_PAIR_DROP_DEV891: the first of the pair was taken: the second %d stays where it lies, a drop of its own", t.key); }   /* DEV891 */
             if ((t.vis880 >= 0 || t.pair879) && now_s() - t.t0 < 4.0) { static double tl882[32]; const int ti = (int)(&t - g_thrown); if (now_s() - tl882[ti] > 0.2) { tl882[ti] = now_s();   /* DEV882 */
                 LOG("MPVR_PAIR_DIAG_DEV882: %s %d (slot %d): on %d, room ok %d (own room ok %d), rest %d, at %.2f %.2f %.2f, ammo box %d, exact %d", t.vis880 >= 0 ? "second" : "first", t.key, ti, (int)t.on, (int)(t.room == room), (int)(!t.oRoom || t.oRoom == room), (int)t.rest, t.pos[0], t.pos[1], t.pos[2], (int)(t.drop && holster_extra_pair(t.key) && !holster_beretta_spare_ok(t.key)), (int)t.hasEx); } }
-            if (!t.on || t.room != room || (t.oRoom && t.oRoom != room && !(t.drop && t.phys890))) continue;   // DEV833 / DEV893 / DEV901: an enemy's drop from every room, other resting weapons only in their own room
+            if (!t.on || t.room != room || (t.oRoom && t.oRoom != room && !(t.drop && t.phys890))) continue;
+            if (!thOk1252[&t - g_thrown] && !(t.on && !t.rest && now_s() - t.t0 < 3.0)) continue;   /* MPVR_DROP_CULL_1252: far or past the 10 nearest (a falling one always) */   // DEV833 / DEV893 / DEV901: an enemy's drop from every room, other resting weapons only in their own room
             float p[3], a[3][3];
             float tax1164[3][3]; memcpy(tax1164, t.ax, sizeof tax1164);
             { float dp[3] = {t.pos[0], t.pos[1] - t.lift, t.pos[2]}; for (int h = 0; h < 2; h++) { const float e = g_handWorldValid[h] ? pull_e1163(h, &t) : 0.f; if (e > 0.f) { pull_turn1164(e, t.pos, g_handWorld[h], tax1164); for (int k = 0; k < 3; k++) dp[k] += (g_handWorld[h][k] - dp[k]) * e; } } world_to_track(base, dp, false, p); }   // DEV219   /* MPVR_WEAPON_MAGNET_1163/1164 */
@@ -3866,8 +3899,10 @@ void gun_ground_emit(const CamSave& base) {
     static decltype(g_ground) ground1621; static decltype(g_amIt) amIt1621; static decltype(g_small) small1621; static unsigned eyes1621 = ~0u, eyesS1621 = ~0u;   /* MPVR_ITEM_STEREO_DEV1621: their places come while an eye is being rendered: the first eye had the last frame's, the second this one's */
     if (eyes1621 != g_stereoFrame773) { eyes1621 = g_stereoFrame773; memcpy(&ground1621, &g_ground, sizeof g_ground); memcpy(&amIt1621, &g_amIt, sizeof g_amIt); }
     else { static double tl; float mx = 0.f; int key = 0; for (int i = 0; i < 48; i++) if (g_ground[i].item && g_ground[i].item == ground1621[i].item && now - g_ground[i].t < 0.1) { float d = 0.f; for (int k = 0; k < 3; k++) d += (g_ground[i].pos[k] - ground1621[i].pos[k]) * (g_ground[i].pos[k] - ground1621[i].pos[k]); if (d > mx) { mx = d; key = g_ground[i].key; } } if (sqrtf(mx) > 0.002f * g_worldScale && now - tl > 0.5) { tl = now; LOG("MPVR_ITEM_STEREO_DEV1621: the game's %d moves: the eyes would have been %.1f cm apart, now one place", key, sqrtf(mx) / g_worldScale * 100.f); } }
+    static bool gOk1252[48]; { extern int g_gdn1252, g_gsk1252; dcull1252::pick(ground1621, 48, base, [&](const auto& g) { return g.item && g.room == vr_max_room() && now - g.t <= 0.3; }, gOk1252, g_gdn1252, g_gsk1252); }   /* MPVR_DROP_CULL_1252 */
     for (const auto& g : ground1621) {
         if (!g.item || g.room != vr_max_room() || now - g.t > 0.3) continue;
+        if (!gOk1252[&g - ground1621]) continue;   /* MPVR_DROP_CULL_1252 */
         { bool still = false; for (const auto& q : g_ground) still |= q.item == g.item; if (!still) continue; }
         float p[3], a[3][3];
         float gax1164[3][3]; memcpy(gax1164, g.ax, sizeof gax1164);

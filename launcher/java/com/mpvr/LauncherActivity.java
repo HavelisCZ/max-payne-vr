@@ -291,7 +291,7 @@ public class LauncherActivity extends Activity {
             final boolean[] on = {crash > 0, stereo > 0, body > 0, shake > 1, false, slow > 5 && slow * 4 > play, false, false}; final String[] w = {"it crashed", "the picture was wrong", "Max's body was wrong", "something was shaking", "", "it was slow", "", ""}; StringBuilder s = new StringBuilder(); int n = 0; for (int i = 0; i < 8; i++) if (on[i]) { s.append(n++ > 0 ? ", " : "").append(w[i]); }
             final int fn = n; final String fs = s.toString(), fc = "crash " + crash + ", stereo " + stereo + ", body " + body + ", shaking " + shake + ", slow " + slow + " of " + play + " (5 s parts)\n" + ex;
             log("MPVR_REPORT_1179: the last game: crash " + crash + ", stereo " + stereo + ", body " + body + ", shaking " + shake + ", slow " + slow + " of " + play);
-            ui.post(() -> { repFound = stamp > done ? fn : 0; repWhat = fs; repCounts = fc; repStamp = stamp; for (int i = 0; i < 8; i++) repTick[i] = repFound > 0 && on[i]; repBar(); });
+            ui.post(() -> { repFound = 0; repWhat = fs; repCounts = fc; repStamp = stamp; for (int i = 0; i < 8; i++) repTick[i] = false; log("MPVR_REPORT_QUIET_1238: nothing shown or ticked by itself (found " + fn + ": " + fs + "), only what the player reports"); repBar(); });   // MPVR_REPORT_QUIET_1238: the launcher never says by itself that there was a problem
         }, "report-scan").start();
     }
     void repBar() {   // the second row of the window

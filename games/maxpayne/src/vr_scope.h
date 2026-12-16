@@ -2,6 +2,8 @@
 #include <atomic>
 #include <cmath>
 #include "gun.h"
+bool armory_hand_full1610(int);   /* MPVR_SCOPE_KEEP_1239 */
+bool host_thumbrest(int hand);   /* MPVR_SCOPE_TOUCH_1242 */
 bool holster_sniper_usable();   // MPVR_SCOPE_USE_0910 (holsters.cpp)
 extern int g_repHeld[2]; extern double g_repHeldT[2]; extern float g_heldM[2][16]; extern int g_heldRp[2]; extern float g_scopeM[16]; extern double g_scopeT;   /* DEV816 */ float host_grip_value(int hand);   /* DEV817 */ extern float g_puLens1347[3]; extern int g_scopeMn1347, g_heldMn1347[2];   /* MPVR_PU_DEV1347 */   // DEV805 (armory.h)
 
@@ -28,7 +30,7 @@ static bool mnL;   // MPVR_PU_DEV1347: the lens is the Mosin's PU
 static bool gsL;   /* MPVR_GS_SCOPE_DEV1387: the lens is the game sniper's */
 static void gs_center1387(const float* m){armory_gs_lens1387(m,center);for(int k=0;k<3;k++)center[k]+=right[k]*(g_gsScopeOff[0]*.01f)+up[k]*(g_gsScopeOff[1]*.01f);static double tl;if(now_s()-tl>5.0){tl=now_s();LOG("MPVR_GS_SCOPE_DEV1387: the optic on THE GAME SNIPER: behind its own eyepiece, its own offsets %.2f %.2f %.2f cm (at %.3f %.3f %.3f)",g_gsScopeOff[0],g_gsScopeOff[1],g_gsScopeOff[2],center[0],center[1],center[2]);}}
 static void mn_center1347(const float* m){float ax[3][3];for(int c=0;c<3;c++){const float l=fmaxf(sqrtf(dot(m+c*4,m+c*4)),1e-6f);for(int k=0;k<3;k++)ax[c][k]=m[c*4+k]/l;}for(int k=0;k<3;k++){const float a0=m[4+k]*.02f-m[8+k]*.03f+m[12+k];center[k]=a0+ax[0][k]*g_puLens1347[0]+ax[1][k]*(g_puLens1347[1]-.02f)+ax[2][k]*(g_puLens1347[2]+.03f);}}   // the Mosin is drawn 1:1 about its anchor (mn_fix {0, .02, -.03}): the same here
-static void lens(float* c){for(int k=0;k<3;k++)c[k]=mnL?center[k]:gsL?center[k]+forward[k]*(g_gsScopeOff[2]*.01f):center[k]+forward[k]*((g_scopeBaseZ+g_scopeOffZ)*.01f);}
+static void lens(float* c){for(int k=0;k<3;k++)c[k]=mnL?center[k]-forward[k]*.02f /* MPVR_SCOPE_KEEP_1240: the PU picture 2 cm nearer the eye */:gsL?center[k]+forward[k]*(g_gsScopeOff[2]*.01f):center[k]+forward[k]*((g_scopeBaseZ+g_scopeOffZ)*.01f);}
 static bool playing(){return g_stereoOn&&g_firstPerson>.5f&&g_isInGame&&*g_isInGame&&!(g_isInMenu&&*g_isInMenu);}
 static void refresh(const void* player){
     static auto arsenal=(const void*(*)(const void*))dlsym(g_lib,"_ZNK11X_Character16getWeaponArsenalEv");
@@ -55,7 +57,7 @@ static void install(){
 static uint32_t buttons(uint32_t b,bool inPlay){
     const bool pressed=(b&4u)!=0;
     if(inPlay&&sniper){
-        if(pressed&&!useDown){enabled=!enabled.load();LOG("MPVR_SCOPE_09544: optic %s",enabled?"ON":"OFF");}
+        { static bool tw; static double tt; const bool th=::host_thumbrest(1); if(th&&!tw&&now_s()-tt>.3){tt=now_s();enabled=!enabled.load();LOG("MPVR_SCOPE_TOUCH_1242: the right touch: the optic %s",enabled?"ON":"OFF (nothing drawn)");} tw=th; }   /* MPVR_SCOPE_TOUCH_1242: not the use button */
         b&=~4u;
     }
     useDown=pressed;
@@ -82,15 +84,17 @@ static bool aligned(const HostStereoEye& eye){
     // Keep the image visible from an oblique rear view, not only inside
     // the original 6.5 cm cylinder. No extra render when the rifle is far away.
     const float viewRadius=.065f*g_scopeBaseScale*g_scopeScale+fmaxf(relief,0.f)*1.7320508f;
-    return relief>.015f&&relief<.75f&&dot(d,d)<.85f*.85f&&radius2<viewRadius*viewRadius;
+    (void)relief;(void)radius2;(void)viewRadius; const bool in=dot(d,d)<1.5f*1.5f;   /* MPVR_SCOPE_ALWAYS_1241: held = the picture from every angle */
+    { static double tl; static bool was=true; if(was!=in&&now_s()-tl>1.0){tl=now_s();LOG("MPVR_SCOPE_ALWAYS_1241: the eye %.0f cm from the lens: the picture %s",sqrtf(dot(d,d))*100.f,in?"made":"NOT made (over 1.5 m)");} was=in; }
+    return in;
 }
 // DEV805: the HD sniper: the lens on the rear of the model's scope (model space: 13.75 cm above the grip, 3.4 cm ahead of it), the drawn matrix of the hand that holds it
 static bool hdLens,s_menu;static float s_menuDepth[2];
 static bool held_frame(){
-    { static bool was; const bool gr=host_grip_value(0)>.3f||host_grip_value(1)>.3f; if(!gr){ if(was){was=false;LOG("MPVR_SCOPE_GONE_DEV817: no grip squeezed: the optic goes");} return false; } was=true; }   // DEV817: let go: gone at once
+    { static bool was; const bool gr=host_grip_value(0)>.3f||host_grip_value(1)>.3f||::armory_hand_full1610(0)||::armory_hand_full1610(1)||(g_repHeld[0]==8&&now_s()-g_repHeldT[0]<.25)||(g_repHeld[1]==8&&now_s()-g_repHeldT[1]<.25);   /* MPVR_SCOPE_KEEP_1240: the game says a hand holds the sniper */   /* MPVR_SCOPE_KEEP_1239: a hand that holds the rifle keeps the optic */ if(!gr){ if(was){was=false;LOG("MPVR_SCOPE_GONE_DEV817: no grip squeezed: the optic goes");} return false; } was=true; }   // DEV817: let go: gone at once
     for(int h=0;h<2;h++){
-        if(g_repHeld[h]!=8||g_heldRp[h]!=8||now_s()-g_repHeldT[h]>=.08)continue;
-        if(g_heldMn1347[h]<0)continue; mnL=g_heldMn1347[h]>0;   // MPVR_PU_DEV1347: a Mosin without its PU: iron sights
+        if(g_repHeld[h]!=8||g_heldRp[h]!=8||now_s()-g_repHeldT[h]>=.25)continue;
+        if(g_heldMn1347[h]<0)continue; mnL=g_heldMn1347[h]>0; { static double tl; const double late=now_s()-g_repHeldT[h]; if(late>=.08&&now_s()-tl>2.0){tl=now_s();LOG("MPVR_SCOPE_KEEP_1239: the hand's frame came %.0f ms late: the optic stays",late*1e3);} }   // MPVR_PU_DEV1347: a Mosin without its PU: iron sights
         const float* m=g_heldM[h];
         const float lx=sqrtf(dot(m,m)),ly=sqrtf(dot(m+4,m+4)),lz=sqrtf(dot(m+8,m+8));
         if(lx<1e-4f||ly<1e-4f||lz<1e-4f)return false;
@@ -98,7 +102,7 @@ static bool held_frame(){
         gsL=!mnL&&armory_gs_hand(h);if(mnL)mn_center1347(m);else if(gsL)gs_center1387(m);else for(int k=0;k<3;k++)center[k]=m[12+k]+m[4+k]*.1375f-m[8+k]*.034f+right[k]*((g_scopeBaseX+g_scopeOffX)*.01f)+up[k]*((g_scopeBaseY+g_scopeOffY)*.01f);
         return true;
     }
-    if(now_s()-g_scopeT<.08){   // DEV816: the front hand alone holds it
+    if(now_s()-g_scopeT<.25){   // DEV816: the front hand alone holds it
         mnL=g_scopeMn1347>0;   // MPVR_PU_DEV1347
         const float* m=g_scopeM; const float lx=sqrtf(dot(m,m)),ly=sqrtf(dot(m+4,m+4)),lz=sqrtf(dot(m+8,m+8)); if(lx<1e-4f||ly<1e-4f||lz<1e-4f)return false;
         for(int k=0;k<3;k++){right[k]=m[k]/lx;up[k]=m[4+k]/ly;forward[k]=-m[8+k]/lz;}
@@ -180,6 +184,7 @@ static void draw(const HostStereoEye& eye,const uint8_t* camera,int w,int h){
     GLint previous;glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&previous);
     if(!init(w,h)){glBindFramebuffer(GL_FRAMEBUFFER,previous);return;}
     glBindFramebuffer(GL_FRAMEBUFFER,previous);glViewport(0,0,w,h);
+    if(!enabled)return;   /* MPVR_SCOPE_TOUCH_1242: off = no lens at all */
     float L[3];lens(L);
     float c[3],r[3],u[3],d[3];for(int k=0;k<3;k++)d[k]=L[k]-eye.pos[k];
     if(dot(d,forward)<.02f){glBindFramebuffer(GL_FRAMEBUFFER,previous);return;}   // never a huge lens at or in front of the eye

@@ -1,38 +1,24 @@
 {
-  "versionCode": 1237,
-  "versionName": "1.3.6",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.6",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.6/MP_N_HaveliSkywalker_1.3.6.apk",
-  "size": 1028338589,
-  "sha256": "35ae4e9be433e4bac1502737309b974aea9b63ad651199778ef2e6076f24c12d",
+  "versionCode": 1253,
+  "versionName": "1.3.7",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.7",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.7/MP_N_HaveliSkywalker_1.3.7.apk",
+  "size": 1028371357,
+  "sha256": "50515afa478341b773ec9b3e46c1188ab41f631c4f98b03e8ae6184b0cea22a0",
   "news": [
-    "Fixed: every weapon lying on the ground (enemy drops too) is drawn as the weapon it really is: an enemy Desert Eagle is no longer drawn as your revolver",
-    "Fixed: a weapon taken from the ground stays itself in the hand, it does not turn into the weapon of your loadout",
-    "Fixed: the revolver no longer loses its attachments for a moment after a cutscene",
-    "Fixed: Max's outfit textures (trousers, sleeves) could be broken after a level load",
-    "New: a better default sword grip (position in the hand, the second hand on the handle, fingers)",
-    "Fixed: the case goes on the back only into a free holster, weapons go into the case only with its lid open, the case is not grabbed by the hand at a weapon's foregrip",
-    "Fixed: after a mission you are back at the table facing the book (the settings board only after a pause)",
-    "Fixed: the chapter recording of a scene with no marked enemies, fewer frame drops with many torn bodies"
+    "Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model",
+    "Fixed: dead and torn bodies out of sight (behind walls, other floors) are not drawn",
+    "Fixed: twisting the weapon with the front hand works in the game as in the menu, the front hand no longer lets go of the weapon",
+    "New: SETTINGS > CONTROLS > BUTTONS & AIMING and the settings board (REALISM): SWAP L3 / R3 (jump / crouch)",
+    "New: the Mosin sniper rifle tears limbs like the shotgun",
+    "Fixed: the 2D scope no longer disappears while aiming; the right thumb rest touch turns the whole scope off and on; the Mosin scope picture moved 2 cm toward the eye"
   ],
   "patches": [
     {
-      "from": 1233,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.6/MP_N_1233_to_1237.mpnd",
-      "size": 13743077,
-      "sha256": "991066fa6b41e3dff13425cdbccdbc4624b346be7662917d7639fb1df377ef1e"
-    },
-    {
-      "from": 1232,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.6/MP_N_1232_to_1237.mpnd",
-      "size": 13743059,
-      "sha256": "4fd20d94b4cdde4199035cceba2ad5b0eb56f13718eaaadf57435369dac5d79e"
-    },
-    {
-      "from": 1231,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.6/MP_N_1231_to_1237.mpnd",
-      "size": 13743047,
-      "sha256": "93854accff6b0a59b4794fba362abc50f150cb66d9d614e1eecdbdb9db880ad6"
+      "from": 1237,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.7/MP_N_1237_to_1253.mpnd",
+      "size": 13800686,
+      "sha256": "f64732dbc30a73987cea2ab64d535b41c3ba46f5521fc6b641e4d25de224743c"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

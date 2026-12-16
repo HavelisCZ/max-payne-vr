@@ -19,7 +19,16 @@ struct Context {
 };
 static Context context;
 static void (*original_stop_scene_fill)();
+/* MPVR_SCENE_GPU_1244: GPU ms per frame of the game's eye render, in parts */
+namespace gsc1244 { enum { kQ = 256, kN = 4 }; static GLuint q[kQ]; static signed char qk[kQ]; static unsigned head, tail; static bool ok; static int cur = -1;
+static double acc[kN], tLog; static int nfr; static const char* const kName[kN] = {"game world + characters", "our layers (hands, weapons, blood)", "game after our layers", "scope's extra render"};
+static void begin(int k) { if (cur >= 0) return; if (!ok) { glGenQueries(kQ, q); ok = true; } if (head - tail >= kQ - 1) return; const unsigned i = head % kQ; glBeginQuery(0x88BF, q[i]); qk[i] = (signed char)k; head++; cur = k; }
+static void end() { if (cur < 0) return; glEndQuery(0x88BF); cur = -1; }
+static void sw(int from, int to) { if (cur != from) return; end(); begin(to); }
+static void frame() { if (cur >= 0) return; bool any = false; while (tail != head) { const unsigned i = tail % kQ; GLuint av = 0; glGetQueryObjectuiv(q[i], GL_QUERY_RESULT_AVAILABLE, &av); if (!av) break; GLuint ns = 0; glGetQueryObjectuiv(q[i], GL_QUERY_RESULT, &ns); if (qk[i] >= 0 && qk[i] < kN) acc[(int)qk[i]] += ns * 1e-6; tail++; any = true; } if (any) nfr++;
+    const double t = now_s(); if (tLog <= 0.0) tLog = t; if (t - tLog > 5.0 && nfr > 0) { LOG("MPVR_SCENE_GPU_1244: GPU ms/frame (both eyes): %s %.2f | %s %.2f | %s %.2f | %s %.2f | total %.2f", kName[0], acc[0] / nfr, kName[1], acc[1] / nfr, kName[2], acc[2] / nfr, kName[3], acc[3] / nfr, (acc[0] + acc[1] + acc[2] + acc[3]) / nfr); for (double& a : acc) a = 0; nfr = 0; tLog = t; } } }
 static void stop_scene_fill(){
+    gsc1244::sw(0, 1);   /* MPVR_SCENE_GPU_1244 */
     gore_scene1183();   /* MPVR_GORE_1183: before the hands */
     if(context.eye && !context.consumed && g_overrideOn && g_firstPerson>.5f){
         context.consumed=true;
@@ -44,6 +53,7 @@ static void stop_scene_fill(){
             rec_badge_draw(*context.eye);   // DEV308
         }
     }
+    gsc1244::sw(1, 2);   /* MPVR_SCENE_GPU_1244 */
     original_stop_scene_fill();
 }
 static bool install(){

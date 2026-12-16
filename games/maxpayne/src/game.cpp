@@ -1,3 +1,5 @@
+#include <algorithm>
+namespace dc1248 { static void begin(); static void end(); }   /* MPVR_DRAW_COUNT_1248 */
 #include <thread>
 #include <unistd.h>
 extern float g_mbShow;   /* MPVR_HANDS_ONLY_DEV1431 */
@@ -2243,7 +2245,7 @@ static void cinemenu_scope(const HostStereoFrame& sf,int eye,int w,int h){
     const GLboolean cull=glIsEnabled(GL_CULL_FACE),blend=glIsEnabled(GL_BLEND);
     if(eye==0){
         vr_scope::imageReady=false;
-        if((vr_scope::aligned(sf.eye[0])||vr_scope::aligned(sf.eye[1]))&&vr_scope::init(w,h)){
+        if(vr_scope::enabled&&(vr_scope::aligned(sf.eye[0])||vr_scope::aligned(sf.eye[1]))&&vr_scope::init(w,h)){   /* MPVR_SCOPE_TOUCH_1242 */
             float ev[16],vp[16],keep[16];cinemenu_scene::eye_matrix(vr_scope::opticEye,ev);
             for(int c=0;c<4;c++)for(int r=0;r<4;r++){float s=0;for(int k=0;k<4;k++)s+=ev[k*4+r]*cinemenu_scene::s_lastM[c*4+k];vp[c*4+r]=s;}
             memcpy(keep,cinemenu_house::s_vpLater,64);const double t=cinemenu_house::s_timeLater;
@@ -3016,7 +3018,10 @@ static uintptr_t hk_gm_render(void* self) {
             geocap_eye_begin(e);   // MPVR_GEOCAP_DEV1046
             maxcap_eye_begin1358(e);   /* MPVR_MAXCAP_DEV1358 */
             gore_eye_begin1183(lrc, cam);   /* MPVR_GORE_1183 */
+            if (e == 0 && !vr_scope::rendering) { vrhands_scene::gsc1244::frame(); dc1248::begin(); } vrhands_scene::gsc1244::begin(vr_scope::rendering ? 3 : 0);   /* MPVR_SCENE_GPU_1244 */
             orig_gm_render(self);
+            vrhands_scene::gsc1244::end();   /* MPVR_SCENE_GPU_1244 */
+            if (e == 0 && !vr_scope::rendering) dc1248::end();   /* MPVR_DRAW_COUNT_1248 */
             geocap_eye_end();
             maxcap_eye_end1358();
             vrhands_scene::context={};
@@ -3771,6 +3776,7 @@ static void hk_swap_buffers() {
 
 
 static void (*real_glDrawElements)(GLenum, GLsizei, GLenum, const void*);
+static void (*real_glDrawArrays)(GLenum, GLint, GLsizei);   /* MPVR_DRAW_ARRAYS_1251 */
 static void (*real_glClear)(GLbitfield);
 static void (*real_glBlendFunc)(GLenum, GLenum);
 static void (*real_glBlendFuncSeparate)(GLenum, GLenum, GLenum, GLenum);
@@ -3800,8 +3806,18 @@ static void hk_glDepthMask(GLboolean f) { g_depthWrite = f; real_glDepthMask(f);
 #include "capture_stub.h"
 
 bool gore1183_draw(unsigned mode, int count, unsigned type, const void* idx);   /* MPVR_GORE_1183 (gore_game1183.h) */
+/* MPVR_DRAW_COUNT_1248 */
+namespace dc1248 { static bool on; static double tl; static int draws, blended, ad, ab; static long long av, avB;   /* MPVR_DRAW_ARRAYS_1251 */ static long long tris, trisB; struct P { unsigned p; int d, b; long long t; }; static P ps[24]; static int np;
+static void count(GLenum mode, GLsizei n) { if (!on) return; GLint pr = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &pr); const bool bl = glIsEnabled(GL_BLEND); const long long t = mode == GL_TRIANGLES ? n / 3 : n > 2 ? n - 2 : 0;
+    draws++; tris += t; if (bl) { blended++; trisB += t; } int k = -1; for (int i = 0; i < np; i++) if (ps[i].p == (unsigned)pr) { k = i; break; } if (k < 0 && np < 24) { k = np++; ps[k] = P{(unsigned)pr, 0, 0, 0}; } if (k >= 0) { ps[k].d++; ps[k].t += t; if (bl) ps[k].b++; } }
+static void arrays(GLsizei n) { if (!on) return; ad++; av += n; if (glIsEnabled(GL_BLEND)) { ab++; avB += n; } }
+static void begin() { const double t = now_s(); if (t - tl < 5.0) return; tl = t; on = true; draws = blended = 0; ad = ab = 0; av = avB = 0; tris = trisB = 0; np = 0; }
+static void end() { if (!on) return; on = false; P s[24]; memcpy(s, ps, sizeof s); std::sort(s, s + np, [](const P& a, const P& b) { return a.t > b.t; }); char b[512]; int o = 0;
+    for (int i = 0; i < np && i < 6; i++) o += snprintf(b + o, sizeof b - o, " | prog %u: %d draws (%d blended) %lld tris", s[i].p, s[i].d, s[i].b, s[i].t);
+    LOG("MPVR_DRAW_COUNT_1248: one eye of the game: %d draws (%d blended), %lld triangles (%lld blended), %d programs%s", draws, blended, tris, trisB, np, b);
+    LOG("MPVR_DRAW_ARRAYS_1251: one eye of the game, glDrawArrays: %d draws (%d blended), %lld vertices (%lld blended)", ad, ab, av, avB); } }
 static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const void* idx) {
-    if (g_overrideOn) g_eyeDraws++;
+    if (g_overrideOn) { g_eyeDraws++; dc1248::count(mode, count); }
     if (g_mdTrace > 0 && !g_overrideOn) { GLint vp[4]; glGetIntegerv(GL_VIEWPORT, vp); MDLOG("  draw n=%d fb=%u blend=%x/%x vp=%d,%d,%d,%d", (int)count, g_boundFbo_fwd, g_blendSrc, g_blendDst, vp[0], vp[1], vp[2], vp[3]); }
     if (g_inSwapScreen && g_stereoOn && g_isInGame && *g_isInGame && g_isInMenu && !*g_isInMenu) return;  // touch-control overlay (gameplay only), see hk_swap_screen
     if (g_traceFrames > 0) trace_draw(mode, count, type, idx);
@@ -3820,13 +3836,13 @@ static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const voi
     if (hudDraw) real_glBlendFunc(g_blendSrc, g_blendDst);   // the game's own state back
     if (g_traceFrames > 0) trace_after_draw();
 }
-
+static void hk_glDrawArrays(GLenum mode, GLint first, GLsizei n) { if (g_overrideOn) dc1248::arrays(n); real_glDrawArrays(mode, first, n); }   /* MPVR_DRAW_ARRAYS_1251 */
 
 
 static void install_gl_tracking() {
 #define PATCH_GL(name) real_##name = (decltype(real_##name))dlsym(RTLD_DEFAULT, #name); got_patch(SO_NAME, #name, (void*)hk_##name)
     // These two do real work (the transparent HUD background; dropping the touch overlay and counting an eye's draws for the black-eye check).
-    PATCH_GL(glClear); PATCH_GL(glDrawElements);
+    PATCH_GL(glClear); PATCH_GL(glDrawElements); PATCH_GL(glDrawArrays);   /* MPVR_DRAW_ARRAYS_1251 */
     real_glBlendFuncSeparate = (decltype(real_glBlendFuncSeparate))dlsym(RTLD_DEFAULT, "glBlendFuncSeparate");
     PATCH_GL(glBlendFunc);   // (tracks the game's blend function; see the HUD draw in hk_glDrawElements)
     PATCH_GL(glDepthMask);   // DEV319: tracks the game's depth writes (the club's light beams)

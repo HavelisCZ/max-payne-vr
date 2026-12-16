@@ -30,15 +30,16 @@ extern bool g_storyCine;      // game.cpp: a story scene is on
 extern float g_cutsceneMode;  // game.cpp: CUTSCENE MODE 0 IMMERSIVE VR, 1 CINEMA SCREEN        // MPVR_MIXED_DUAL_0955: second_weapon_on
 
 extern uint32_t vr_scope_filter_buttons(uint32_t,bool);
+float g_swapL3R3_1249 = 0.f;   /* MPVR_SWAP_L3R3_1249: 1 = R3 jumps, L3 crouches */
 static bool jump_dodge_active();
 static double s_jumpUntil1487;   /* MPVR_L3_JUMP_DEV1487: the game's jump (its cross) pressed until then */
 extern bool g_classic936; bool holster_weapon_l3(); bool holster_discman_l3();
 static void jump_tick1487(const HostInput& in) {   /* a short left stick click (no right stick with it, not the Discman, not CLASSIC's left-hand loading click) = one jump */
-    static bool down, r3Seen; static double t0; const double tn = now_s(); const bool l3 = in.recenter;
+    static bool down, r3Seen; static double t0; const double tn = now_s(); const bool sw1249 = g_swapL3R3_1249 > .5f; const bool l3 = sw1249 ? (in.buttons & 0x20u) != 0 : in.recenter;   /* MPVR_SWAP_L3R3_1249 */
     if (l3 && !down) { down = true; t0 = tn; r3Seen = false; }
-    if (down && (in.buttons & 0x20u)) r3Seen = true;
+    if (down && (sw1249 ? in.recenter : (in.buttons & 0x20u) != 0)) r3Seen = true;
     if (!l3 && down) { down = false; const bool ok = !r3Seen && tn - t0 < 0.35 && !holster_discman_l3() && !(g_classic936 && holster_weapon_l3()) && !(g_isInMenu && *g_isInMenu);
-        if (ok) { s_jumpUntil1487 = tn + 0.15; LOG("MPVR_L3_JUMP_DEV1487: the left stick click: JUMP (game)"); } }
+        if (ok) { s_jumpUntil1487 = tn + 0.15; LOG("MPVR_L3_JUMP_DEV1487 MPVR_SWAP_L3R3_1249: the %s stick click: JUMP (game)", sw1249 ? "right" : "left"); } }
 }
 static uint32_t bullet_time_mask();
 
@@ -93,10 +94,10 @@ static int hk_gamepad_buttons(int port) {
         if (g_modCrouch > 0.5f) {   // MPVR_CROUCH_0910: a short R3 press (not with the left stick click = recenter) switches crouching; R3 goes no further
             static bool down, leftSeen;
             static double t0;
-            const bool rc = (b & 0x20u) != 0;
+            const bool sw1249 = g_swapL3R3_1249 > .5f; const bool rc = sw1249 ? in.recenter : (b & 0x20u) != 0;   /* MPVR_SWAP_L3R3_1249 */
             const double tn = now_s();
             if (rc && !down) { down = true; t0 = tn; leftSeen = false; }
-            if (down && in.recenter) leftSeen = true;
+            if (down && (sw1249 ? (b & 0x20u) != 0 : in.recenter)) leftSeen = true;
             if (!rc && down) {
                 down = false;
                 if (!leftSeen && tn - t0 < 0.5 && !(g_isInMenu && *g_isInMenu)) { g_crouchOn = !g_crouchOn; host_haptic(25); LOG("MPVR_CROUCH_0910: crouch %s", g_crouchOn ? "ON" : "OFF"); }
