@@ -1,15 +1,15 @@
 {
-  "versionCode": 1290,
+  "versionCode": 1291,
   "versionName": "1.4.0",
   "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.4.0",
   "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_HaveliSkywalker_1.4.0.apk",
   "size": 1028543666,
-  "sha256": "fa260f341dd2e6e0e9670fc4458c35c970fdb3d5268758ffeb65dff5ec6306ba",
+  "sha256": "704a240e7b972f784407c6c5712f4042c1e3e414a746d0ba12970c6315c88ac8",
   "news": [
     "New: SETTINGS board > CALIBRATION > AIM LINES: a red line out of the barrel, a green line out of the real controller and its outline; STRAIGHTEN puts the barrel on the controller, LIKE BERETTA turns every weapon to aim as the Beretta",
     "New: SETTINGS board > MAX BODY > ARM CALIBRATION (ADVANCED): shoulder, elbow, wrist, palm and arm turn for the left and the right arm",
     "Improved: new default calibration of every weapon, fingers, hands and spin (it replaces yours once, your old files are backed up in zaloha_caldef1290)",
-    "Fixed: calibrating a weapon in the hand no longer moves it in the body holsters, on the table, in the rack or in the cabinet",
+    "Fixed: weapons in the body holsters, on the table, on the wall and in the cabinet are straight again; calibrating a weapon or fingers in the hand never moves them",
     "Fixed: thrown and dropped weapons, magazines, grenades and Molotovs fly from where you held them (with your calibration)",
     "Fixed: the muzzle flash and the shot start always at the barrel end; the case fires out of its barrel cutout; the other hand keeps its own flash while one hand holds the case",
     "Fixed: FINGER CALIBRATION: right trigger = next joint, left trigger = back; the weapon does not fire while it is on",
@@ -18,9 +18,15 @@
   "patches": [
     {
       "from": 1278,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1278_to_1290.mpnd",
-      "size": 13820514,
-      "sha256": "7bfd592f48e6abe0bd0bc37f6f2ed6b9b7bc6ffab017d8279a5eb5d293cd28b3"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1278_to_1291.mpnd",
+      "size": 13820179,
+      "sha256": "c36b9e1a697afdeeaa28929b844d0c8c299d483310724343e3d4bbe4f7d41398"
+    },
+    {
+      "from": 1290,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1290_to_1291.mpnd",
+      "size": 13790307,
+      "sha256": "47d0eb72b5db5e4b8ac5b325114230f6e694fa0ae382a6a3c8f2d1bec2a3650b"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"
