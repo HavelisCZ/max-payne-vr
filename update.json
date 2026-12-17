@@ -1,26 +1,26 @@
 {
-  "versionCode": 1278,
-  "versionName": "1.3.9",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.9",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.9/MP_N_HaveliSkywalker_1.3.9.apk",
-  "size": 1028354973,
-  "sha256": "13b94da589ea559095b73f21561c207526fa500b4eb5b8b3b6acd1603aaa6d76",
+  "versionCode": 1290,
+  "versionName": "1.4.0",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.4.0",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_HaveliSkywalker_1.4.0.apk",
+  "size": 1028543666,
+  "sha256": "fa260f341dd2e6e0e9670fc4458c35c970fdb3d5268758ffeb65dff5ec6306ba",
   "news": [
-    "Fixed: the ammo holster at the belt no longer moves away with the hand that takes the Molotov or the lighter (it could end up at the face); a holster that moved above the chest goes back to the belt",
-    "Fixed: one thing per hand: a hand holding the lighter, painkillers, a grenade, a Molotov or the Discman no longer takes a magazine or shells with its trigger",
-    "Fixed: the ammo holster and the case on the back are moved ONLY with SETTINGS board > CALIBRATION > HOLSTERS BY HAND (buttons no longer move or save them by accident)",
-    "New: HOLSTERS BY HAND moves every slot by hand: 4 front and 2 back weapon holsters, painkillers / lighter, grenade / Molotov, the Discman and the ammo holster; while it is on each slot shows its game model and a coloured ball",
-    "Improved: CALIBRATION > RESTORE (press twice) makes the game fresh as at its first start: weapons, holsters and their places, grips, fingers, hands, body, house and settings (your files are backed up, saves stay)",
-    "Improved: new default holster places and calibration",
-    "Fixed: the Discman is controlled by the hand that holds it; the game is muted only in the Ragna Rock club",
-    "Fixed: enemies are no longer hidden behind the muzzle flash; enemy weapons show in the scope; taking a weapon out of the case is easier"
+    "New: SETTINGS board > CALIBRATION > AIM LINES: a red line out of the barrel, a green line out of the real controller and its outline; STRAIGHTEN puts the barrel on the controller, LIKE BERETTA turns every weapon to aim as the Beretta",
+    "New: SETTINGS board > MAX BODY > ARM CALIBRATION (ADVANCED): shoulder, elbow, wrist, palm and arm turn for the left and the right arm",
+    "Improved: new default calibration of every weapon, fingers, hands and spin (it replaces yours once, your old files are backed up in zaloha_caldef1290)",
+    "Fixed: calibrating a weapon in the hand no longer moves it in the body holsters, on the table, in the rack or in the cabinet",
+    "Fixed: thrown and dropped weapons, magazines, grenades and Molotovs fly from where you held them (with your calibration)",
+    "Fixed: the muzzle flash and the shot start always at the barrel end; the case fires out of its barrel cutout; the other hand keeps its own flash while one hand holds the case",
+    "Fixed: FINGER CALIBRATION: right trigger = next joint, left trigger = back; the weapon does not fire while it is on",
+    "Fixed: REALISM > SWAP L3 / R3 (JUMP / CROUCH) works on the board"
   ],
   "patches": [
     {
-      "from": 1266,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.9/MP_N_1266_to_1278.mpnd",
-      "size": 13753270,
-      "sha256": "d1e6e57a5fb6b6674cca792c666b6bda68591a65d9134f00e183ebcab9d2ae7e"
+      "from": 1278,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1278_to_1290.mpnd",
+      "size": 13820514,
+      "sha256": "7bfd592f48e6abe0bd0bc37f6f2ed6b9b7bc6ffab017d8279a5eb5d293cd28b3"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

@@ -1865,7 +1865,7 @@ const char* gfx_panel_set1354(int r, int v) { if (r == 12) return dyn_set1189(v)
 /* MPVR_SET_PANELS_DEV1355: the rows of the four signs (patch_dev1355/make_panels.py) */
 struct SpRow1355 { int item; int n; float v[10]; const char* lab[10]; const char* name; };   /* MPVR_LANG_BOARD_DEV1503: 9 options */   /* DEV1451: 8 options */
 static const char* const kSpTitle1355[4] = {"PLAYER / BODY", "COMFORT", "REALISM", "AUDIO"};
-static const int kSpRows1355s[4] = {8, 14, 12, 9};   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
+static const int kSpRows1355s[4] = {8, 14, 13, 9};   /* MPVR_SWAP_ROW_1287: + SWAP L3 / R3 */   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
 static const SpRow1355 kSp1355[4][14] = {
   {
     {S_BODY_HANDS, 3, {0.0f, 1.0f, 2.0f}, {"ORIGINAL", "FPS ARMS", "MAX BODY"}, "HANDS MODEL"},
@@ -1940,6 +1940,29 @@ const char* mbody_set1364(int r, int k) {   /* k < 0: the row's name (SHOW: the 
         LOG("MPVR_MBODY_RESET_DEV1431: %d values from mpvr_mbody_def1431.txt (the delivered ones)", nd); for (int i = 0; i < 5; i++) settings_on_change(kMbItem1364[i]); settings_on_change(S_MB_SHOW); options_save_now(); snprintf(b, sizeof b, "MAX BODY CALIBRATION RESET"); }
     else return "";
     LOG("MPVR_MBODY_BOARD_DEV1364: row %d option %d: %s (cal side %.0f up %.0f fwd %.0f turn %.0f size %.0f show %.0f, saved)", r, k, b, g_mbCal[0], g_mbCal[1], g_mbCal[2], g_mbCal[3], g_mbCal[4], g_mbShow); return b; }
+/* MPVR_MBODY_ARMS_1279: MAX BODY > ARM CALIBRATION (ADVANCED): each arm's shoulder, elbow, wrist (cm: + up, + right, + forward), turn, twist (deg); MPVR_PALM_1280: the empty palm up, right (cm), turn (deg); both arms on one page */
+float g_mbArm1279[2][13]; static bool s_mbArmLd1279;
+static void mbarm_file1279(const char* nm, bool save) { char p[600]; snprintf(p, sizeof p, "%s/%s", g_root, nm);
+    if (save) { if (FILE* f = fopen(p, "w")) { for (int s = 0; s < 2; s++) { for (int i = 0; i < 13; i++) fprintf(f, "%s%.1f", i ? " " : "", g_mbArm1279[s][i]); fputc(10, f); } fclose(f); } return; }
+    for (int s = 0; s < 2; s++) for (int i = 0; i < 13; i++) g_mbArm1279[s][i] = 0.f;
+    if (FILE* f = fopen(p, "r")) { char l[400]; for (int s = 0; s < 2 && fgets(l, sizeof l, f); s++) { char* c = l; for (int i = 0; i < 13; i++) { char* e = nullptr; const float v = strtof(c, &e); if (e == c) break; c = e; if (v > -91.f && v < 91.f) g_mbArm1279[s][i] = v; } } fclose(f); } }
+static void mbarm_load1279() { if (s_mbArmLd1279 || !g_root[0]) return; s_mbArmLd1279 = true; mbarm_file1279("mpvr_mbarm1279.txt", false);
+    for (int s = 0; s < 2; s++) LOG("MPVR_MBODY_ARMS_1279: loaded arm %d: shoulder %.0f %.0f %.0f elbow %.0f %.0f %.0f wrist %.0f %.0f turn %.0f twist %.0f palm %.0f %.0f turn %.0f", s, g_mbArm1279[s][0], g_mbArm1279[s][1], g_mbArm1279[s][2], g_mbArm1279[s][3], g_mbArm1279[s][4], g_mbArm1279[s][5], g_mbArm1279[s][6], g_mbArm1279[s][7], g_mbArm1279[s][8], g_mbArm1279[s][9], g_mbArm1279[s][10], g_mbArm1279[s][11], g_mbArm1279[s][12]); }
+extern "C" const float* mbarm_get1279(int side) { mbarm_load1279(); return g_mbArm1279[side ? 1 : 0]; }
+int mbarm_val1279(int r) { return -1; }
+float mbarm_num1279(int side, int r) { mbarm_load1279(); return r >= 0 && r < 13 ? g_mbArm1279[side ? 1 : 0][r] : 0.f; }
+const char* mbarm_set1279(int r, int k, int* page) {   /* rows 0-12: options 0 1 left -/+, 3 4 right -/+ (2, 5 its value); row 13: reset left, reset right, back */
+    static char b[160]; mbarm_load1279();
+    static const char* const nm[13] = {"SHOULDER UP / DOWN", "SHOULDER LEFT / RIGHT", "SHOULDER FORWARD / BACK", "ELBOW UP / DOWN", "ELBOW LEFT / RIGHT", "ELBOW FORWARD / BACK", "WRIST UP / DOWN", "WRIST LEFT / RIGHT", "ARM TURN", "ARM TWIST", "PALM UP / DOWN", "PALM LEFT / RIGHT", "PALM TURN"};
+    if (r >= 0 && r < 13) { const bool dg = r == 8 || r == 9 || r == 12; const char* u = dg ? " DEG" : " CM";
+        if (k == 0 || k == 1 || k == 3 || k == 4) { const int sd = k >= 3 ? 1 : 0; float& v = g_mbArm1279[sd][r]; const float lim = dg ? 90.f : 30.f; v = fminf(lim, fmaxf(-lim, v + (k % 3 ? 1.f : -1.f) * (dg ? 2.f : 1.f))); mbarm_file1279("mpvr_mbarm1279.txt", true);
+            snprintf(b, sizeof b, "%s ARM %s: %+.0f%s", sd ? "RIGHT" : "LEFT", nm[r], v, u); }
+        else snprintf(b, sizeof b, "%s: LEFT %+.0f%s  RIGHT %+.0f%s", nm[r], g_mbArm1279[0][r], u, g_mbArm1279[1][r], u); }
+    else if (r == 13 && (k == 0 || k == 1)) { float keep[13]; memcpy(keep, g_mbArm1279[1 - k], sizeof keep); mbarm_file1279("mpvr_mbarm_def1279.txt", false); memcpy(g_mbArm1279[1 - k], keep, sizeof keep); mbarm_file1279("mpvr_mbarm1279.txt", true);
+        snprintf(b, sizeof b, "%s ARM: RESET TO THE DEFAULT", k ? "RIGHT" : "LEFT"); }
+    else if (r == 13) { *page = 6; snprintf(b, sizeof b, "SETTINGS: MAX BODY"); }
+    else return "";
+    LOG("MPVR_MBODY_ARMS_1279: board row %d option %d: %s (saved)", r, k, b); return b; }
 const char* sp_panel_set1355(int p, int r, int k) {   /* MPVR_SET_PANELS_DEV1355: k < 0 = the next option; the VR menu's own change + save */
     if (r < 0 || r >= sp_panel_rows1355(p)) return ""; const SpRow1355& w = kSp1355[p][r]; float* v = g_panelItems[w.item].value; if (!v) return ""; static char b[128];
     if (k < 0) k = (sp_panel_val1355(p, r) + 1) % w.n; if (k >= w.n) return ""; if (sp_panel_val1355(p, r) == k && fabsf(*v - w.v[k]) < 1e-4f) { snprintf(b, sizeof b, "%s: %s (ALREADY SET)", w.name, w.lab[k]); return b; }

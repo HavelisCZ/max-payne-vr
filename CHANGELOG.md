@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 (build 1290)
+
+- New: SETTINGS board > CALIBRATION > AIM LINES: a red line out of the barrel, a green line out of the real controller and its outline; STRAIGHTEN puts the barrel on the controller, LIKE BERETTA turns every weapon to aim as the Beretta
+- New: SETTINGS board > MAX BODY > ARM CALIBRATION (ADVANCED): shoulder, elbow, wrist, palm and arm turn for the left and the right arm
+- Improved: new default calibration of every weapon, fingers, hands and spin (it replaces yours once, your old files are backed up in zaloha_caldef1290)
+- Fixed: calibrating a weapon in the hand no longer moves it in the body holsters, on the table, in the rack or in the cabinet
+- Fixed: thrown and dropped weapons, magazines, grenades and Molotovs fly from where you held them (with your calibration)
+- Fixed: the muzzle flash and the shot start always at the barrel end; the case fires out of its barrel cutout; the other hand keeps its own flash while one hand holds the case
+- Fixed: FINGER CALIBRATION: right trigger = next joint, left trigger = back; the weapon does not fire while it is on
+- Fixed: REALISM > SWAP L3 / R3 (JUMP / CROUCH) works on the board
+
 ## 1.3.9 (build 1278)
 
 - Fixed: the ammo holster at the belt no longer moves away with the hand that takes the Molotov or the lighter (it could end up at the face); a holster that moved above the chest goes back to the belt

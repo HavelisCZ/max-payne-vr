@@ -78,6 +78,7 @@ static void factory1425(AAssetManager* am, const char* root) {
             for (size_t j = 0; j < dl.size(); j++) if (!used[j]) { out += dl[j]; out += '\n'; pr++; }
             const std::string tmp = sp + ".tmp"; if (FILE* f = fopen(tmp.c_str(), "wb")) { const bool ok = fwrite(out.data(), 1, out.size(), f) == out.size(); if (fclose(f) == 0 && ok) rename(tmp.c_str(), sp.c_str()); } } }
     LOG("MPVR_FACTORY_RESET_DEV1425: done: %d place / state files back as delivered, %d calibration / settings files kept, %d failed, %d prop values; the old ones in %s", w, kept, fail, pr, bk); }
+static int caldef1290(AAssetManager* am, const char* root);
 static void extract(const char* root) {
     if (!g_app || !g_app->activity || !g_app->activity->assetManager || !root || !*root) return;
     AAssetManager* am = g_app->activity->assetManager; const double t0 = now_s(); int wrote = 0, kept = 0;
@@ -92,9 +93,17 @@ static void extract(const char* root) {
     { AAsset* a = AAssetManager_open(am, "mpvr_bundle/config/mpvr_settings.txt", AASSET_MODE_BUFFER); if (a) { std::string t((const char*)AAsset_getBuffer(a), (size_t)AAsset_getLength(a)); AAsset_close(a); std::string o; size_t q = 0;
       while (q < t.size()) { size_t e = t.find((char)10, q); if (e == std::string::npos) e = t.size(); if (!t.compare(q, 2, "mb")) { o += t.substr(q, e - q); o += (char)10; } q = e + 1; }
       if (FILE* f = fopen((std::string(root) + "/mpvr_mbody_def1431.txt").c_str(), "w")) { fputs(o.c_str(), f); fclose(f); } } }   /* MPVR_MBODY_RESET_DEV1431 */
+    { const std::string mk = std::string(root) + "/mpvr_caldef1290.done"; if (FILE* t0 = fopen(mk.c_str(), "r")) fclose(t0); else { const int w = caldef1290(am, root); if (FILE* t1 = fopen(mk.c_str(), "w")) { fputs("done\n", t1); fclose(t1); } LOG("MPVR_CALDEF_1290: the author's calibration of 17. 12. given to this player once: %d files (old ones in zaloha_caldef1290)", w); } }
+    { AAsset* a = AAssetManager_open(am, "mpvr_bundle/config/mpvr_mbarm1279.txt", AASSET_MODE_BUFFER); if (a) { if (FILE* f = fopen((std::string(root) + "/mpvr_mbarm_def1279.txt").c_str(), "w")) { fwrite(AAsset_getBuffer(a), 1, (size_t)AAsset_getLength(a), f); fclose(f); } AAsset_close(a); } }   /* MPVR_MBODY_ARMS_1279 */
     LOG("MPVR_MOD_BUNDLE_DEV386: %d files written from the APK, %d already there (%.0f ms)", wrote, kept, (now_s() - t0) * 1000.0);
 }
 static bool cal1220(const char* n) { if (strncmp(n, "mpvr_", 5) || strstr(n, "restore_") || (strstr(n, "sword") && !strstr(n, "sword_fist"))) return false; if (strstr(n, "sword_fist")) return true;   /* MPVR_CAL_RESTORE_1226 */ static const char* const k[] = {"finger", "handcal", "foregrip", "grip", "palm", "_cal.", "_cal", "calref", "calibration", "vmuz", "spin", "magprof", "slide", "front_", "item_hand", "armreach", "armsets", "whud", "scope_default", "calprof"}; for (const char* x : k) if (strstr(n, x)) return true; return false; }   /* MPVR_CAL_RESTORE_1220 */
+static int caldef1290(AAssetManager* am, const char* root) {   /* MPVR_CALDEF_1290: only the calibration files, no settings, nothing else */
+    std::vector<std::string> apk; if (AAssetDir* d = AAssetManager_openDir(am, "mpvr_bundle/config")) { while (const char* n = AAssetDir_getNextFileName(d)) if (cal1220(n)) apk.push_back(n); AAssetDir_close(d); }
+    const std::string bk = std::string(root) + "/zaloha_caldef1290"; mkdir(bk.c_str(), 0777); int w = 0;
+    for (const std::string& n : apk) { rename((std::string(root) + "/" + n).c_str(), (bk + "/" + n).c_str()); if (copy_asset(am, "mpvr_bundle/config/" + n, std::string(root) + "/" + n)) w++; else rename((bk + "/" + n).c_str(), (std::string(root) + "/" + n).c_str()); }
+    if (copy_asset(am, "mpvr_bundle/config/mpvr_restcal1281.txt", std::string(root) + "/mpvr_restcal1281.txt")) w++;   /* the rest calibration of the holsters, the table, the cabinet = the author's */
+    return w; }
 static int calrestore1220(AAssetManager* am, const char* root) {
     char bk[700]; snprintf(bk, sizeof bk, "%s/zaloha_calrestore", root); mkdir(bk, 0775); snprintf(bk, sizeof bk, "%s/zaloha_calrestore/%ld", root, (long)time(nullptr)); mkdir(bk, 0775); int w = 0, moved = 0, fail = 0; std::vector<std::string> apk;
     if (AAssetDir* d = AAssetManager_openDir(am, "mpvr_bundle/config")) { while (const char* n = AAssetDir_getNextFileName(d)) if (cal1220(n)) apk.push_back(n); AAssetDir_close(d); }
