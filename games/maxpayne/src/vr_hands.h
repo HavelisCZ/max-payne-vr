@@ -8,6 +8,7 @@ bool magsys_pin_hands_mv(HostHand* hh);   /* DEV1088 (mirova_magsys.h) */ bool a
 #include "vr_hands_calibration.h"
 #include "vr_hands_data.h"
 #include "vr_watch_face.h"
+bool holster_adjusting1503();   /* MPVR_HOLSTER_SHOW_1275 */
 #include "vr_watch_model_data.h"
 #include "holsters.h"             // MPVR_HOLSTERS_0954: holstered weapons, drawn with the hands
 #include "gun.h"                 // read active weapon, never change weapon physics
@@ -529,7 +530,7 @@ static void draw(const HostStereoEye& eye,const HostHand hands[2],bool leftGrip,
                 fpsarms::pose(s,&O.x,&X.x,&Y.x,&Z.x,currentEye.pos,currentEye.quat,s==0?leftGrip:rightGrip,s==0?leftTrigger:rightTrigger);}
         }
         {   // MPVR_HOLSTERS_0954: holster stand-ins and markers, already in LOCAL space
-            int hc=0;const HolsterVert* hv=menuOnly?nullptr:holster_mesh(&hc);
+            int hc=0;const HolsterVert* hv=(menuOnly&&!::holster_adjusting1503())?nullptr:holster_mesh(&hc);   /* MPVR_HOLSTER_SHOW_1275 */
             for(int i=0;i<hc && n<int(sizeof(v)/sizeof(*v));++i){
                 const HolsterVert& q=hv[i];
                 v[n++]={{q.p[0],q.p[1],q.p[2]},{q.n[0],q.n[1],q.n[2]},{q.c[0],q.c[1],q.c[2]},q.uv[0],q.uv[1],q.material};   // MPVR_HOLSTER_MODELS_DEV11: + texture coordinates

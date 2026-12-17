@@ -2071,7 +2071,8 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
             { static bool r3Prev, crouchOn; bool armory_calib_active(); bool am_grab_edit_active(); bool holster_discman_r3(); const bool r3=(in.buttons&0x20u)!=0&&!in.recenter&&!g_ieOn&&!armory_calib_active()&&!am_grab_edit_active()&&!holster_discman_r3();   /* DEV512, DEV1006 */ if(r3&&!r3Prev){crouchOn=!crouchOn;LOG("MPVR_MENU_CROUCH_DEV261: crouch %s",crouchOn?"ON":"OFF");} r3Prev=r3; cinemenu_rig::r.crouchIn=crouchOn?1.f:0.f; }   // DEV261: R3 toggles
             { bool armory_stick_busy(); bool armory_fh_edit_on(); const float turnX=g_snapDeg<-0.5f||g_ieOn||armory_stick_busy()||armory_fh_edit_on()||g_lighterStickBusy?0.f:in.axes[2];   /* MPVR_TURN_OFF_1204 */   // MPVR_PLACE_HAND_DEV383: placing an armory object: the right stick turns the object, not the player
             bool armory_calib_active(); const bool calW=g_ieOn||armory_calib_active()||armory_fh_edit_on();   // DEV390: calibrating a weapon: the left stick moves the weapon, not the player
-            if(cinemenu_rig::update(sf,dt,(calW||g_loco1120<0.5f)?0.f:in.axes[0],(calW||g_loco1120<0.5f)?0.f:in.axes[1],turnX,g_moveHead>0.5f,sf.hand[0],g_snapDeg,g_turnSpeed,cinemenu_scene::walk_now))g_blinkFrames=3; }
+            int holster_dm_stick1267(bool*); bool dmY1267; const bool dmL1267=holster_dm_stick1267(&dmY1267)==0;   /* MPVR_DISCMAN_HAND_1267 */
+            if(cinemenu_rig::update(sf,dt,(calW||g_loco1120<0.5f||dmL1267)?0.f:in.axes[0],(calW||g_loco1120<0.5f||(dmL1267&&dmY1267))?0.f:in.axes[1],turnX,g_moveHead>0.5f,sf.hand[0],g_snapDeg,g_turnSpeed,cinemenu_scene::walk_now))g_blinkFrames=3; }
             if(fabsf(in.axes[1])<.3f&&fabsf(in.axes[3])<.3f&&!(in.buttons&0x300))armed=true;
             if(fabsf(in.axes[0])<.3f&&fabsf(in.axes[2])<.3f)sideArmed=true;
         }
@@ -2724,6 +2725,7 @@ static void frame_start() { const double t = nowms(); if (tPrev > 0.0) { const d
 }
 static uintptr_t hk_gm_render(void* self) {
     cpu1258::frame_start(); cpu1258::Scope sc1258(0);   /* MPVR_CPU_SPLIT_1258 */
+    vrhands_scene::cpu1271_frame();   /* MPVR_CPU_PARTS_1271 */
     { void death1262_tick(); death1262_tick(); }   /* MPVR_DEATH_AB_1262: every frame, also in the death scene */
     roscoe_tick();   /* DEV1020 */
     MDLOG("  GameMode::renderMode called by the game");
@@ -3026,7 +3028,7 @@ static uintptr_t hk_gm_render(void* self) {
             g_redirectFbo = g_eyeFbo;
             rec_badge_frame(sf);   // DEV308
             roscoe_eye_begin();   /* DEV1019 */
-            if(!vr_scope::rendering)vrhands_scene::context={&eyePose,sf.hand,cam,false};else vrhands_scene::context={};
+            if(!vr_scope::rendering)vrhands_scene::context={&eyePose,sf.hand,cam,false};else vrhands_scene::context={&eyePose,nullptr,cam,false};   /* MPVR_SCOPE_ENEMY_GUNS_1270: the optic: no hands = only the enemies' weapons */
             geocap_eye_begin(e);   // MPVR_GEOCAP_DEV1046
             maxcap_eye_begin1358(e);   /* MPVR_MAXCAP_DEV1358 */
             gore_eye_begin1183(lrc, cam);   /* MPVR_GORE_1183 */
@@ -3840,11 +3842,14 @@ static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const voi
     bool hudDraw = (g_stereoWorldFrame || g_cineFrame) && real_glBlendFuncSeparate && !g_redirectFbo && (g_boundFbo_fwd == 0 || g_boundFbo_fwd == g_fbo || (g_eyeFbo && g_boundFbo_fwd == g_eyeFbo));
     if (hudDraw) real_glBlendFuncSeparate(g_blendSrc, g_blendDst, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     // DEV319: in the club the game's blended surfaces (light beams, glows) do not write depth in the eyes' world: they hid the dancer and the guns
-    const bool noDepth = g_overrideOn && g_depthWrite && real_glDepthMask && glIsEnabled(GL_BLEND) && ragna_in_club();
+    extern double g_muzT1268; const bool flash1268 = g_isInGame && *g_isInGame && now_s() - g_muzT1268 < 0.3;   /* MPVR_FLASH_NODEPTH_1268 */
+    const bool noDepth = g_overrideOn && g_depthWrite && real_glDepthMask && glIsEnabled(GL_BLEND) && (flash1268 || ragna_in_club());
+    if (noDepth && flash1268) { static unsigned n; static double t; n++; if (now_s() - t > 2.0) { t = now_s(); LOG("MPVR_FLASH_NODEPTH_1268: the muzzle flash: %u blended draws kept out of the depth (last blend %x/%x, %d indices): the enemies behind it stay visible", n, g_blendSrc, g_blendDst, (int)count); n = 0; } }
     if (noDepth) { static unsigned n; static double t; n++; if (now_s() - t > 10.0) { t = now_s(); LOG("MPVR_CLUB_BEAMS_DEV319: %u blended draws kept out of the depth (blend %x/%x)", n, g_blendSrc, g_blendDst); n = 0; } real_glDepthMask(GL_FALSE); }
-    if (!(g_overrideOn && gore1183_draw(mode, count, type, idx)))   /* MPVR_GORE_1183 */
-    if (!(g_isInGame && *g_isInGame && fpsarms::maxmenu1360::outfit_game1595(mode, count, type, idx)))   /* MPVR_OUTFIT_GAME_DEV1595 */
-    real_glDrawElements(mode, count, type, idx);
+    { const double t1271 = cpu1271::ms(); bool sk1271 = g_overrideOn && gore1183_draw(mode, count, type, idx);   /* MPVR_GORE_1183 */
+    if (!sk1271) sk1271 = g_isInGame && *g_isInGame && fpsarms::maxmenu1360::outfit_game1595(mode, count, type, idx);   /* MPVR_OUTFIT_GAME_DEV1595 */
+    const double t2_1271 = cpu1271::ms(); cpu1271::add(5, t2_1271 - t1271);   /* MPVR_CPU_PARTS_1271 */
+    if (!sk1271) { real_glDrawElements(mode, count, type, idx); if (g_overrideOn) { cpu1271::add(6, cpu1271::ms() - t2_1271); cpu1271::nd++; } } }
     if (noDepth) real_glDepthMask(GL_TRUE);
     if (hudDraw) real_glBlendFunc(g_blendSrc, g_blendDst);   // the game's own state back
     if (g_traceFrames > 0) trace_after_draw();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.9 (build 1278)
+
+- Fixed: the ammo holster at the belt no longer moves away with the hand that takes the Molotov or the lighter (it could end up at the face); a holster that moved above the chest goes back to the belt
+- Fixed: one thing per hand: a hand holding the lighter, painkillers, a grenade, a Molotov or the Discman no longer takes a magazine or shells with its trigger
+- Fixed: the ammo holster and the case on the back are moved ONLY with SETTINGS board > CALIBRATION > HOLSTERS BY HAND (buttons no longer move or save them by accident)
+- New: HOLSTERS BY HAND moves every slot by hand: 4 front and 2 back weapon holsters, painkillers / lighter, grenade / Molotov, the Discman and the ammo holster; while it is on each slot shows its game model and a coloured ball
+- Improved: CALIBRATION > RESTORE (press twice) makes the game fresh as at its first start: weapons, holsters and their places, grips, fingers, hands, body, house and settings (your files are backed up, saves stay)
+- Improved: new default holster places and calibration
+- Fixed: the Discman is controlled by the hand that holds it; the game is muted only in the Ragna Rock club
+- Fixed: enemies are no longer hidden behind the muzzle flash; enemy weapons show in the scope; taking a weapon out of the case is easier
+
 ## 1.3.8 (build 1266)
 
 - Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model

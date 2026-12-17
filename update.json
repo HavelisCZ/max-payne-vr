@@ -1,24 +1,26 @@
 {
-  "versionCode": 1266,
-  "versionName": "1.3.8",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.8",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.8/MP_N_HaveliSkywalker_1.3.8.apk",
-  "size": 1028371357,
-  "sha256": "0acb2916a5f9a80784ccd53e264447829e840ad35d7d3b168f6a18d71f8a48eb",
+  "versionCode": 1278,
+  "versionName": "1.3.9",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.3.9",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.9/MP_N_HaveliSkywalker_1.3.9.apk",
+  "size": 1028354973,
+  "sha256": "13b94da589ea559095b73f21561c207526fa500b4eb5b8b3b6acd1603aaa6d76",
   "news": [
-    "Fixed: heavy frame drops that built up during a fight (gone only after a save or a load): weapons dropped by enemies are no longer drawn behind walls, and far ones use a lighter model",
-    "Fixed: dead and torn bodies out of sight (behind walls, other floors) are not drawn",
-    "Fixed: twisting the weapon with the front hand works in the game as in the menu, the front hand no longer lets go of the weapon",
-    "New: SETTINGS > CONTROLS > BUTTONS & AIMING and the settings board (REALISM): SWAP L3 / R3 (jump / crouch)",
-    "New: the Mosin sniper rifle tears limbs like the shotgun",
-    "Fixed: the 2D scope no longer disappears while aiming; the right thumb rest touch turns the whole scope off and on; the Mosin scope picture moved 2 cm toward the eye"
+    "Fixed: the ammo holster at the belt no longer moves away with the hand that takes the Molotov or the lighter (it could end up at the face); a holster that moved above the chest goes back to the belt",
+    "Fixed: one thing per hand: a hand holding the lighter, painkillers, a grenade, a Molotov or the Discman no longer takes a magazine or shells with its trigger",
+    "Fixed: the ammo holster and the case on the back are moved ONLY with SETTINGS board > CALIBRATION > HOLSTERS BY HAND (buttons no longer move or save them by accident)",
+    "New: HOLSTERS BY HAND moves every slot by hand: 4 front and 2 back weapon holsters, painkillers / lighter, grenade / Molotov, the Discman and the ammo holster; while it is on each slot shows its game model and a coloured ball",
+    "Improved: CALIBRATION > RESTORE (press twice) makes the game fresh as at its first start: weapons, holsters and their places, grips, fingers, hands, body, house and settings (your files are backed up, saves stay)",
+    "Improved: new default holster places and calibration",
+    "Fixed: the Discman is controlled by the hand that holds it; the game is muted only in the Ragna Rock club",
+    "Fixed: enemies are no longer hidden behind the muzzle flash; enemy weapons show in the scope; taking a weapon out of the case is easier"
   ],
   "patches": [
     {
-      "from": 1253,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.8/MP_N_1253_to_1266.mpnd",
-      "size": 13761213,
-      "sha256": "a97fd0a02e87dcc06440b0fd95b22a149fe13f51cfadbfa8b91c125a05ca40d6"
+      "from": 1266,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.3.9/MP_N_1266_to_1278.mpnd",
+      "size": 13753270,
+      "sha256": "d1e6e57a5fb6b6674cca792c666b6bda68591a65d9134f00e183ebcab9d2ae7e"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

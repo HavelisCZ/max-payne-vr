@@ -742,7 +742,9 @@ bool ragna_in_club() {   // DEV316: the Ragna Rock level is being played (holste
     return false;
 #endif
 }
-void ragna_dancer_draw(const HostStereoEye& eye, float depthA, float depthB) { ragna::draw(eye, depthA, depthB); }
+bool ragna_level1267() { static int was = -1; const bool r = ragna::g_club && g_isInGame && *g_isInGame; if ((int)r != was) { was = (int)r; LOG("MPVR_DISCMAN_RAGNA_1267: %s: the Discman %s the game's background", r ? "RAGNA ROCK level" : "not the club", r ? "silences" : "does not silence"); } return r; }   // the Ragna Rock level
+static const bool kDancerOff1272 = true;   /* MPVR_DANCER_OFF_1272: the dancer not drawn (the user adds him back later) */
+void ragna_dancer_draw(const HostStereoEye& eye, float depthA, float depthB) { if (kDancerOff1272) { static bool lg; if (!lg) { lg = true; LOG("MPVR_DANCER_OFF_1272: the Ragna Rock dancer is switched off (not drawn)"); } return; } ragna::draw(eye, depthA, depthB); }
 void ragna_dancer_action(int what) {   // 0 place here, 1 save, 2 reset to default, 3 status
     using namespace ragna;
     if (what == 0) {

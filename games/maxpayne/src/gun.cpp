@@ -749,8 +749,9 @@ static void* beretta_fx_redirect(const void* set, bool flash);   /* MPVR_DUAL_FX
 static const char* particle_name1256(const void* msg);   /* DEV1256 (below) */
 static void native_flash_log1461(int wid, const void* msg, int hand) { static double t; if (now_s() - t < 1.0) return; t = now_s(); const char* pn = particle_name1256(msg);
     LOG("MPVR_NATIVE_FLASH_DEV1461: weapon %d hand %d: the game's own 3D flash %s at its muzzle (no flat flash over it)", wid, hand, pn ? pn : "?"); }
+double g_muzT1268 = -10.0;   /* MPVR_FLASH_NODEPTH_1268: when the player's muzzle flash was played (game.cpp) */
 static uintptr_t muz_play1497(void* self, const void* msg) {   /* MPVR_MUZ_FIX_DEV1497: a muzzle particle played with the set moved to the calibrated muzzle */
-    const char* pn = particle_name1256(msg); GunT* g = gun_for(self); if (!g || !pn || strncasecmp(pn, "muzzle", 6)) return orig_ws_particle_play(self, msg);
+    const char* pn = particle_name1256(msg); GunT* g = gun_for(self); if (!g || !pn || strncasecmp(pn, "muzzle", 6)) return orig_ws_particle_play(self, msg); g_muzT1268 = now_s();   /* MPVR_FLASH_NODEPTH_1268 */
     { typedef const char* (*Bn)(const void*); static Bn bn; static bool tried; if (!tried) { tried = true; bn = g_lib ? (Bn)dlsym(g_lib, "_ZNK37X_ParticleSystemMessage_PlayAnimation11getBoneNameEv") : nullptr; } const char* b = bn ? bn(msg) : nullptr; snprintf(s_muzBone1590[g->left ? 0 : 1], sizeof s_muzBone1590[0], "%s", b ? b : ""); }   /* MPVR_MUZ_BONE_DEV1590 */
     { const int h1591 = g->left ? 0 : 1; muz_emit1591(pn, s_muzO1591[h1591]); snprintf(s_muzN1591[h1591], sizeof s_muzN1591[0], "%s", pn); }   /* MPVR_GAME_FLASH_AT_DEV1591 */
     s_muzSet1497 = self; s_muzHand1497 = g->left ? 0 : 1; s_muzUsed1497 = 0; const uintptr_t r = orig_ws_particle_play(self, msg); const int used = s_muzUsed1497; { const int h1543 = s_muzHand1497; if (h1543 >= 0 && h1543 < 2) { s_muzLateSet1543[h1543] = self; s_muzLateT1543[h1543] = now_s(); s_muzLateN1543[h1543] = 0; } }   /* MPVR_MUZ_LATE_DEV1543 */ s_muzSet1497 = nullptr; s_muzHand1497 = -1;
@@ -4087,6 +4088,8 @@ void gun_ammo_release_amount(int key) {   // holsters.cpp: the weapon is on the 
 }
 void gun_lw_gone(int, const char*, const float*); void gun_lw_taken(const void* p) { if (!gun_ce_active() && g_itEdit <= 0.5f) { const Thrown& tk = *(const Thrown*)p; gun_lw_gone(tk.lwKey, gun_ce_level(), tk.lwp); } if (gun_ce_active() || g_itEdit > 0.5f) lw_remove(*(const Thrown*)p); }   // DEV682
 void gun_level_reset() {   // MPVR_LEVEL_RESET_0910
+    { int th = 0, gr = 0, he = 0; for (auto& t : g_thrown) th += t.on ? 1 : 0; for (auto& g : g_ground) gr += g.item ? 1 : 0; for (auto& h : g_heldItems) he += h.item ? 1 : 0;
+      LOG("MPVR_LEVEL_LEFTOVER_1271: a new level: left from the old one %d thrown / dropped weapons, %d lying weapons, %d held items (all cleared now, ragdolls and gore too)", th, gr, he); }
     rag1599_reset();   /* MPVR_RAGDOLL_DEV1599 */
     g_lwSpawned = false; g_lwResetT = now_s(); for (int& lp : g_nbLastPocket) lp = -1;   // DEV689
     g_dropQuietUntil = now_s() + 3.0;   // DEV307

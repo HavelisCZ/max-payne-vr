@@ -264,6 +264,7 @@ static float hk_gamepad_axis(int port, int axis) {
     }
     { bool am_grab_edit_active(); if ((axis == 2 || axis == 3) && am_grab_edit_active()) return 0.f; }   // DEV512
     if (axis == 2 && g_snapDeg < -0.5f && !(g_isInMenu && *g_isInMenu)) { static bool lg; if (!lg) { lg = true; LOG("MPVR_TURN_OFF_1204: turning OFF: the right stick does not turn the player"); } return 0.f; }   /* MPVR_TURN_OFF_1204 */
+    { int holster_dm_stick1267(bool*); bool yb; if (holster_dm_stick1267(&yb) == 0 && (axis == 0 || (axis == 1 && yb))) return 0.f; }   /* MPVR_DISCMAN_HAND_1267: the left stick is the Discman's volume */
     { extern float g_loco1120; if ((axis == 0 || axis == 1) && g_loco1120 < 0.5f && !(g_isInMenu && *g_isInMenu)) { static bool lg; if (!lg) { lg = true; LOG("MPVR_LOCO_OFF_1120: locomotion OFF: the left stick does not move the player"); } return 0.f; } }
     { bool armory_calib_active(); bool finger_editor_active(); if (armory_calib_active() && (axis == 0 || axis == 1 || ((axis == 2 || axis == 3) && (!(g_aimActive && g_stereoWorldPrev) || finger_editor_active())))) return 0.f; }   /* DEV414: the finger editor: no turning while aiming either */   // DEV388: the sticks calibrate
     if (g_aimActive && g_stereoWorldPrev) {

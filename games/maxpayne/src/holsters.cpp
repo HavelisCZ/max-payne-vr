@@ -379,6 +379,7 @@ static void request_equip(const void* player, int id) {
 static constexpr bool kDrawStandIns = false;   // 0.9.5.6: no box stand-ins (user request: no helper polygons)
 static HolsterVert g_mesh[48000];   /* MPVR_TWOSIDE_0910: two-sided models */   // MPVR_HOLSTER_MODELS_DEV11: five stored weapon models (at most ~6000 vertices)
 static int g_meshN;
+static bool s_noRep1275;   /* MPVR_HOLSTER_SHOW_1275: the house shows the game's own models */
 struct Box { float c[3], h[3]; V col; float mat; };
 static void emit_box(const Holster& f, const Box& b, float lift = 0.f) {
     static const int faces[6][4][3] = {   // each face: 4 corners (signs of x,y,z), outward normal = the axis with equal sign
@@ -472,7 +473,7 @@ bool g_remFrBody1233[64], g_frBody1233;   /* MPVR_ANTON_BACK_1233: the frame is 
 float g_remFr[64][13]; int g_remNFr, g_remFrBase = -1; bool g_remFrAnton[64]; int g_remFrVar[64]; int armory_variant_key(int); int g_frAntonCtx = -1;   /* DEV1189: g_frAntonCtx = the variant (-1 = by the key) */ bool armory_anton_game();   /* DEV1170: the frame is Anton's shotgun */   // DEV366 / DEV368: HD model frames this frame (tracking space) + the model
 extern float g_repOn[10]; extern bool g_repReady[10]; int armory_rep_of(int key);
 static bool emit_model(const Holster& f, int k) {
-    if (const int rp = armory_rep_of(k); rp >= 0 && rp < 10 && g_repOn[rp] > 0.5f && g_repReady[rp]) {   // DEV366 / DEV368
+    if (const int rp = armory_rep_of(k); !s_noRep1275 && rp >= 0 && rp < 10 && g_repOn[rp] > 0.5f && g_repReady[rp]) {   // DEV366 / DEV368
         if (g_remNFr < 64) { float* d = g_remFr[g_remNFr++]; const V v[4] = {f.pos, f.X, f.Y, f.Z}; for (int i = 0; i < 4; i++) { d[i * 3] = v[i].x; d[i * 3 + 1] = v[i].y; d[i * 3 + 2] = v[i].z; } d[12] = (float)rp; { const int v1189 = g_frAntonCtx > 0 ? g_frAntonCtx : 0;   /* DEV1257: the weapon's own variant (its holster, hand or throw), never one per key */ g_remFrVar[g_remNFr - 1] = v1189; g_remFrAnton[g_remNFr - 1] = v1189 == 1; g_remFrBody1233[g_remNFr - 1] = g_frBody1233; }   /* MPVR_ANTON_BACK_1233 */   /* MPVR_VARIANT_DEV1189 */ } return true; }
     if (k <= 0 || k >= (int)(sizeof holster_models::kModel / sizeof *holster_models::kModel)) return false;
     const holster_models::Model& m = holster_models::kModel[k];
@@ -684,11 +685,21 @@ static bool dm_display_input(const HostInput& in, int hand) {   // DEV649: true 
     const bool rest = host_thumbrest(hand); if (rest && !restP[hand]) restT[hand] = t; const bool brush = !rest && restP[hand] && g_dmDispOn > 0.5f && g_dmDispTouch > 0.01f && t - restT[hand] < g_dmDispTouch; restP[hand] = rest;
     if (brush) { g_dmDisp = !g_dmDisp; host_haptic(15); aP = xP = true; stickDir = 0; if (g_dmDisp) g_dmSel = music_current(); LOG("MPVR_DISCMAN_DISPLAY_DEV649: %s", g_dmDisp ? "shown" : "hidden"); }
     if (g_dmDispOn < 0.5f) g_dmDisp = false; if (!g_dmDisp) return false;
-    const int n = music_track_count(); if (n > 0) { const float y = in.axes[3]; const int dir = y < -0.6f ? -1 : y > 0.6f ? 1 : 0; if (dir != stickDir || (dir != 0 && t > stickT)) { if (dir != 0) { g_dmSel = ((g_dmSel + dir) % n + n) % n; host_haptic(8); stickT = t + (dir != stickDir ? 0.4 : 0.15); } stickDir = dir; } } if (g_dmSel >= n) g_dmSel = 0;
-    const bool a = (in.buttons & 1u) != 0, x = (in.buttons & 4u) != 0; if (((a && !aP) || (x && !xP)) && n > 0) { if (g_dmSel != music_current()) { const bool was = music_playing_now(); music_select(g_dmSel); if (!was) music_toggle(); } else music_toggle(); host_haptic(12); } aP = a; xP = x; return true;
+    const int n = music_track_count(); if (n > 0) { const float y = in.axes[hand * 2 + 1];   /* MPVR_DISCMAN_HAND_1267: the holding hand's stick */ const int dir = y < -0.6f ? -1 : y > 0.6f ? 1 : 0; if (dir != stickDir || (dir != 0 && t > stickT)) { if (dir != 0) { g_dmSel = ((g_dmSel + dir) % n + n) % n; host_haptic(8); stickT = t + (dir != stickDir ? 0.4 : 0.15); } stickDir = dir; } } if (g_dmSel >= n) g_dmSel = 0;
+    const bool a = (in.buttons & (hand == 1 ? 1u : 4u)) != 0, x = false; if (((a && !aP) || (x && !xP)) && n > 0) { if (g_dmSel != music_current()) { const bool was = music_playing_now(); music_select(g_dmSel); if (!was) music_toggle(); } else music_toggle(); host_haptic(12); } aP = a; xP = x; return true;
 }
 static bool g_dmL3, g_dmCapPrev, g_dmPrevX, g_dmPrevY, g_dmPrevL;
 static double g_dmInputStamp;
+// MPVR_DISCMAN_HAND_1267: the hand that holds the Discman controls it: its stick left / right = volume, its buttons previous / next (left X / Y, right A / B),
+// its stick click = play / pause. That stick does not walk (left) or turn (right) meanwhile.
+static int g_dmStickH = -1; static bool g_dmStickY;
+int holster_dm_stick1267(bool* y) { const bool on = now_s() - g_dmInputStamp < 0.25 && g_dmStickH >= 0; if (y) *y = on && g_dmStickY; return on ? g_dmStickH : -1; }
+static void dm_volume1267(float sx, bool start) {
+    void options_save_now(); static double t0; static bool moving; const double t = now_s(); const float dt = start || t0 <= 0.0 ? 0.f : (float)fmin(0.1, t - t0); t0 = t;
+    const float a = fabsf(sx) < 0.3f ? 0.f : (sx - (sx > 0.f ? 0.3f : -0.3f)) / 0.7f;
+    if (a != 0.f) { const float before = g_musicVolume; g_musicVolume = fminf(100.f, fmaxf(0.f, g_musicVolume + a * 60.f * dt)); if ((int)(before / 10.f) != (int)(g_musicVolume / 10.f)) host_haptic(8); moving = true; }
+    else if (moving) { moving = false; options_save_now(); LOG("MPVR_DISCMAN_HAND_1267: volume %.0f %% (stick, saved)", g_musicVolume); }
+}
 extern bool gun_surface_active(); extern void gun_surface_nudge(int mm); extern void gun_surface_save();   // DEV215 (gun.cpp)
 static bool g_sfPrev, g_sfPX, g_sfPY, g_sfPL; static double g_sfNext;
 static bool g_amPrev; static double g_amNext; extern bool gun_ammo_edit_active(); extern void gun_ammo_button(int dir);   // DEV254
@@ -742,14 +753,17 @@ static void discman_input(bool menuControl=false) {
     }
 #endif
     if (cap) {
-        const bool dmShown = dm_display_input(in, menuControl ? g_dmMenuState.hand : g_dmHand); g_lighterStickBusy = dmShown;   // DEV649
-        if (!g_dmCapPrev) { g_dmPrevX = x; g_dmPrevY = y; g_dmPrevL = l; }
-        if (!dmShown && x && !g_dmPrevX) { music_step(-1); host_haptic(12); }
-        if (!dmShown && y && !g_dmPrevY) { music_step(1); host_haptic(12); }
-        { static bool rP; const bool rc = (menuControl ? g_dmMenuState.hand : g_dmHand) == 1 && (in.buttons & 0x20u) != 0; if (!g_dmCapPrev) rP = rc; if ((l && !g_dmPrevL) || (rc && !rP)) { music_toggle(); host_haptic(12); LOG("MPVR_DISCMAN_STICK_DEV654: %s, %s stick, music %s", menuControl ? "menu" : "game", rc ? "right" : "left", music_playing_now() ? "on" : "off"); } rP = rc; }
-        g_dmPrevX = x; g_dmPrevY = y; g_dmPrevL = l;
-        g_dmMask = (menuControl ? g_dmMenuState.hand : g_dmHand) == 1 ? 0x2Cu : 0xCu; g_dmL3 = true;   /* DEV654 */
-    if (dmShown) g_dmMask = 0xDu;   /* DEV649: A too */
+        const int dh = (menuControl ? g_dmMenuState.hand : g_dmHand) == 1 ? 1 : 0;   /* MPVR_DISCMAN_HAND_1267 */
+        const bool dmShown = dm_display_input(in, dh); g_lighterStickBusy = dh == 1;   // DEV649; 1267: the right hand's stick is the Discman's (no turning)
+        g_dmStickH = dh; g_dmStickY = dmShown;
+        const bool pv = (in.buttons & (dh == 1 ? 1u : 4u)) != 0, nx = (in.buttons & (dh == 1 ? 2u : 8u)) != 0, pp = dh == 1 ? (in.buttons & 0x20u) != 0 : l;
+        if (!g_dmCapPrev) { g_dmPrevX = pv; g_dmPrevY = nx; g_dmPrevL = pp; }
+        if (!dmShown && pv && !g_dmPrevX) { music_step(-1); host_haptic(12); LOG("MPVR_DISCMAN_HAND_1267: %s hand %s: previous song", dh ? "right" : "left", dh ? "A" : "X"); }
+        if (!dmShown && nx && !g_dmPrevY) { music_step(1); host_haptic(12); LOG("MPVR_DISCMAN_HAND_1267: %s hand %s: next song", dh ? "right" : "left", dh ? "B" : "Y"); }
+        if (pp && !g_dmPrevL) { music_toggle(); host_haptic(12); LOG("MPVR_DISCMAN_STICK_DEV654: %s, %s stick, music %s", menuControl ? "menu" : "game", dh ? "right" : "left", music_playing_now() ? "on" : "off"); }
+        dm_volume1267(dmShown ? 0.f : in.axes[dh * 2], !g_dmCapPrev);
+        g_dmPrevX = pv; g_dmPrevY = nx; g_dmPrevL = pp;
+        g_dmMask = dh == 1 ? 0x23u : 0xCu; g_dmL3 = dh == 0;   /* DEV654, 1267: only the holding hand's buttons and stick click */
     } else if (ih) {   // DEV325: ITEM IN HAND EDIT: the right stick moves the held item, its click switches forward / up; the game gets neither
         static bool pr3; const bool r3 = (in.buttons & 0x20u) != 0;
         gun_item_edit_stick(in.axes[2], in.axes[3], r3 && !pr3); pr3 = r3; { extern bool gun_item_am_edit(); if (gun_item_am_edit()) in.buttons &= ~0xFu; }
@@ -797,7 +811,7 @@ static void discman_input(bool menuControl=false) {
         g_dmMask &= in.buttons & 0xCu;   // still held after the Discman went back: hidden until let go
         g_dmL3 = g_dmL3 && l;
     }
-    if (!cap) { g_lighterStickBusy = false; if (mpvr_discman_hand() < 0 && !(g_dmMenuActive ? g_dmPlaced : g_dmPutOn)) g_dmDisp = false; }   /* DEV649: the music goes on */ g_dmCapPrev = cap; g_sfPrev = sf; g_edPrev = ed; g_enPrev = en; g_amPrev = am;
+    if (!cap) { g_lighterStickBusy = false; g_dmStickH = -1; if (mpvr_discman_hand() < 0 && !(g_dmMenuActive ? g_dmPlaced : g_dmPutOn)) g_dmDisp = false; }   /* DEV649: the music goes on */ g_dmCapPrev = cap; g_sfPrev = sf; g_edPrev = ed; g_enPrev = en; g_amPrev = am;
     g_dmInputStamp = now_s();
 }
 uint32_t holster_discman_buttons() { return now_s() - g_dmInputStamp < 0.25 ? g_dmMask : 0u; }
@@ -810,36 +824,46 @@ bool holster_discman_l3() { return now_s() - g_dmInputStamp < 0.25 && g_dmL3; }
 void holster_menu_end() {
     g_musicHouse = false; if (g_musicOn < 0.5f) mus::g_play.store(false);   // DEV671
     if(!g_dmMenuActive)return;
-    g_dmMenuActive=false;g_dmMenuDraw=false;g_dmMenuState={};g_lighterStickBusy=false;   /* DEV649 */
+    g_dmMenuActive=false;g_dmMenuDraw=false;g_dmMenuState={};g_lighterStickBusy=false;g_dmStickH=-1;   /* DEV649 */
     // A grip used in a menu must be released before it can draw a gameplay weapon.
     for(int h=0;h<2;h++){g_gripPrev[h]=grip_held(h);g_usedPress[h]=g_gripPrev[h];}
     g_dmCapPrev=false;
 }
 /* MPVR_HOLSTER_HAND_DEV1503: HOLSTERS BY HAND (settings board, CALIBRATION): grip at a holster, the painkiller / lighter slot or the grenade / Molotov
    slot and move it with the hand; let go = saved (the VR menu's own keys). Offsets in the torso frame like the menu numbers. */
+static float g_dmOff1273[3]; static bool s_dmOffLd1273;   /* MPVR_HOLSTER_PLACE_1273: the Discman's belt slot offset (m, torso frame) */
+static void dmoff_io1273(bool save) { char p[600]; snprintf(p, sizeof p, "%s/mpvr_dmoff1273.txt", g_root); s_dmOffLd1273 = true; if (save) { if (FILE* f = fopen(p, "w")) { fprintf(f, "%.4f %.4f %.4f\n", g_dmOff1273[0], g_dmOff1273[1], g_dmOff1273[2]); fclose(f); } return; } if (FILE* f = fopen(p, "r")) { float v[3]; if (fscanf(f, "%f %f %f", v, v + 1, v + 2) == 3) for (int k = 0; k < 3; k++) g_dmOff1273[k] = fminf(0.3f, fmaxf(-0.3f, v[k])); fclose(f); } }
+static V dm_pos1273() { if (!s_dmOffLd1273) dmoff_io1273(false); return vadd(T.neck, vadd(vadd(vmul(T.right, kDiscmanPos[0] + g_dmOff1273[0]), vmul(T.up, kDiscmanPos[1] + g_dmOff1273[1])), vmul(T.fwd, kDiscmanPos[2] + g_dmOff1273[2]))); }
+bool holster_ammo_pose(int kind, float* p, float* ax); void holster_ammo_reset1273();
 float g_hsAdj1503 = 0.f; static int s_ha1503[2] = {-1, -1}; static V s_haG1503[2]; static float s_haO1503[2][3]; static bool s_haGp1503[2];
 bool holster_adjusting1503() { return g_hsAdj1503 > 0.5f; }
 static V nb_slot(); void options_save_now(); extern float g_nbOff[3];
-static float* ha_off1503(int k) { return k < HOLSTER_COUNT ? g_holsterOff[k] : k == HOLSTER_COUNT ? g_pkOff : g_nbOff; }
+static float* ha_off1503(int k) { return k < HOLSTER_COUNT ? g_holsterOff[k] : k == HOLSTER_COUNT ? g_pkOff : k == HOLSTER_COUNT + 1 ? g_nbOff : g_dmOff1273; }   /* MPVR_HOLSTER_PLACE_1273: + the Discman */
 static V ha_pos1503(int k) {
     if (k < HOLSTER_COUNT) return vadd(T.neck, vadd(vadd(vmul(T.right, kHolsterPos[k][0] + g_holsterOff[k][0]), vmul(T.up, kHolsterPos[k][1] + g_holsterOff[k][1])), vmul(T.fwd, kHolsterPos[k][2] + g_holsterOff[k][2])));
     if (k == HOLSTER_COUNT) return vadd(T.neck, vadd(vadd(vmul(T.right, kPkPos[0] + g_pkOff[0]), vmul(T.up, kPkPos[1] + g_pkOff[1])), vmul(T.fwd, kPkPos[2] + g_pkOff[2])));
-    return nb_slot(); }
-static const char* const kHaName1503[HOLSTER_COUNT + 2] = {"LEFT HIP", "RIGHT HIP", "LEFT CHEST", "RIGHT CHEST", "BACK", "LEFT BACK", "PAINKILLERS / LIGHTER", "GRENADE / MOLOTOV"};
-void holster_adjust_reset1503() { holster_reset_positions(); for (int k = 0; k < 3; k++) { g_pkOff[k] = 0.f; g_nbOff[k] = 0.f; } options_save_now(); LOG("MPVR_HOLSTER_HAND_DEV1503: RESET: every holster, the painkiller / lighter and the grenade / Molotov slot back on their places (saved)"); }
+    if (k == HOLSTER_COUNT + 1) return nb_slot(); return dm_pos1273(); }
+static const char* const kHaName1503[HOLSTER_COUNT + 3] = {"LEFT HIP", "RIGHT HIP", "LEFT CHEST", "RIGHT CHEST", "BACK", "LEFT BACK", "PAINKILLERS / LIGHTER", "GRENADE / MOLOTOV", "DISCMAN"};
+void holster_adjust_reset1503() { holster_reset_positions(); for (int k = 0; k < 3; k++) { g_pkOff[k] = 0.f; g_nbOff[k] = 0.f; g_dmOff1273[k] = 0.f; } dmoff_io1273(true); holster_ammo_reset1273(); options_save_now(); LOG("MPVR_HOLSTER_HAND_DEV1503: RESET: every holster, the painkiller / lighter and the grenade / Molotov slot back on their places (saved)"); }
 static void holster_adjust1503(const HostStereoFrame& sf) {
     if (g_hsAdj1503 < 0.5f || !T.valid) { s_ha1503[0] = s_ha1503[1] = -1; return; }
     for (int h = 0; h < 2; h++) { const bool g = sf.hand[h].valid && grip_held(h), ge = g && !s_haGp1503[h]; s_haGp1503[h] = g;
         if (s_ha1503[h] >= 0) { const int k = s_ha1503[h]; float* o = ha_off1503(k);
-            if (!g) { s_ha1503[h] = -1; options_save_now(); host_haptic(60); LOG("MPVR_HOLSTER_HAND_DEV1503: hand %d let go: %s at %.3f %.3f %.3f%s (saved)", h, kHaName1503[k], o[0], o[1], o[2], k == HOLSTER_COUNT + 1 ? " cm" : " m"); continue; }
+            if (!g) { s_ha1503[h] = -1; options_save_now(); if (k == HOLSTER_COUNT + 2) dmoff_io1273(true); host_haptic(60); LOG("MPVR_HOLSTER_HAND_DEV1503: hand %d let go: %s at %.3f %.3f %.3f%s (saved)", h, kHaName1503[k], o[0], o[1], o[2], k == HOLSTER_COUNT + 1 ? " cm" : " m"); continue; }
             const V d = vsub(grip_point(sf.hand[h]), s_haG1503[h]); const float l[3] = {vdot(d, T.right), vdot(d, T.up), vdot(d, T.fwd)};
             const float sc = k == HOLSTER_COUNT + 1 ? 100.f : 1.f, lim = k == HOLSTER_COUNT + 1 ? 40.f : 0.3f;
             for (int i = 0; i < 3; i++) o[i] = fminf(lim, fmaxf(-lim, s_haO1503[h][i] + l[i] * sc)); continue; }
         if (!ge) continue; const V gp = grip_point(sf.hand[h]); int best = -1; float bd = 0.15f, nd = 9.f;
-        for (int k = 0; k < HOLSTER_COUNT + 2; k++) { if (k == s_ha1503[1 - h]) continue; const float d = vlen(vsub(gp, ha_pos1503(k))); nd = fminf(nd, d); if (d < bd) { bd = d; best = k; } }
+        for (int k = 0; k < HOLSTER_COUNT + 3; k++) { if (k == s_ha1503[1 - h] || (k == HOLSTER_COUNT + 2 && g_dmBody1192 < 0.5f)) continue; const float d = vlen(vsub(gp, ha_pos1503(k))); nd = fminf(nd, d); if (d < bd) { bd = d; best = k; } }
+        { float ap[3], aax[9]; for (int q = 1; q <= 2 && best >= 0; q++) if (holster_ammo_pose(q, ap, aax) && vlen(vsub(gp, V{ap[0], ap[1], ap[2]})) < bd) { LOG("MPVR_HOLSTER_PLACE_1273: hand %d: the ammo holster is nearer than %s: it moves the ammo holster", h, kHaName1503[best]); best = -1; nd = 9.f; } }
         if (best < 0) { if (nd < 0.5f) LOG("MPVR_HOLSTER_HAND_DEV1503: hand %d grip %.0f cm from the nearest holster / slot: not taken (15 cm)", h, nd * 100.f); continue; }
         s_ha1503[h] = best; s_haG1503[h] = gp; memcpy(s_haO1503[h], ha_off1503(best), 12); host_haptic(30);
         LOG("MPVR_HOLSTER_HAND_DEV1503: hand %d took %s (%.0f cm) to move it", h, kHaName1503[best], bd * 100.f); } }
+int holster_adjust_points1273(float (*p)[3], int* ty, int maxN) { if (g_hsAdj1503 < 0.5f || !T.valid) return 0; int n = 0;   /* MPVR_HOLSTER_PLACE_1273: every slot to be seen */
+    for (int k = 0; k < HOLSTER_COUNT + 3 && n < maxN; k++) { if (k == HOLSTER_COUNT + 2 && g_dmBody1192 < 0.5f) continue; const V v = ha_pos1503(k); p[n][0] = v.x; p[n][1] = v.y; p[n][2] = v.z; ty[n] = (k < HOLSTER_COUNT ? 0 : k == HOLSTER_COUNT + 2 ? 2 : 1) + (s_ha1503[0] == k || s_ha1503[1] == k ? 10 : 0); n++; }
+    static double lg; if (now_s() - lg > 3.0) { lg = now_s(); LOG("MPVR_HOLSTER_PLACE_1273: HOLSTERS BY HAND on: %d slots shown (weapon holsters, belt items, Discman) + the ammo holster", n); } return n; }
+float holster_adjust_near1273(const float* p) { float bd = 9.f; if (g_hsAdj1503 < 0.5f || !T.valid) return bd; for (int k = 0; k < HOLSTER_COUNT + 3; k++) { if (k == HOLSTER_COUNT + 2 && g_dmBody1192 < 0.5f) continue; bd = fminf(bd, vlen(vsub(V{p[0], p[1], p[2]}, ha_pos1503(k)))); } return bd; }
+void holster_small_model(int kind, const float p[3], const float X[3], const float Y[3], const float Z[3]);   /* MPVR_HOLSTER_SHOW_1275 */
 void holster_menu_update(const HostStereoFrame& sf) {
     const bool entering=!g_dmMenuActive;
     g_dmMenuActive=true;g_dmMenuDraw=false;
@@ -848,10 +872,16 @@ void holster_menu_update(const HostStereoFrame& sf) {
     const bool grip[2]={grip_held(0),grip_held(1)};
     if(sf.valid)update_torso(sf);
     holster_adjust1503(sf);   /* MPVR_HOLSTER_HAND_DEV1503 */
+    if (g_hsAdj1503 > 0.5f && T.valid) { g_meshN = 0; g_remNFr = 0; s_noRep1275 = true; int nm = 0;   /* MPVR_HOLSTER_SHOW_1275: what each slot is */
+        for (int s = 0; s < HOLSTER_COUNT; s++) { int k = slot_key(s); if (k <= 0) k = s < 2 ? K_INGRAM : s < 4 ? K_BERETTA : K_PUMP; if (emit_model(H[s], k)) nm++; else emit_weapon(H[s], k, false); }
+        s_noRep1275 = false; const V X = T.right, Y = T.up, Z = vmul(T.fwd, -1.f);
+        { const V p = ha_pos1503(HOLSTER_COUNT); holster_small_model(1, &p.x, &X.x, &Y.x, &Z.x); }
+        { const V p = ha_pos1503(HOLSTER_COUNT + 1); const V q = vadd(p, vmul(T.right, -0.07f)); holster_small_model(2, &p.x, &X.x, &Y.x, &Z.x); holster_small_model(3, &q.x, &X.x, &Y.x, &Z.x); }
+        static double lg; if (now_s() - lg > 3.0) { lg = now_s(); LOG("MPVR_HOLSTER_SHOW_1275: HOLSTERS BY HAND: %d game weapon models + painkillers, grenade, Molotov shown at their slots (%d vertices)", nm, g_meshN); } }
     V slot{};bool near[2]={false,false};
     const bool tracked=sf.valid&&T.valid;
     if(tracked) {
-        slot=vadd(T.neck,vadd(vadd(vmul(T.right,kDiscmanPos[0]),vmul(T.up,kDiscmanPos[1])),vmul(T.fwd,kDiscmanPos[2])));
+        slot=dm_pos1273();   /* MPVR_HOLSTER_PLACE_1273 */
         float armory_holster_dist(const float* p);   // DEV432: a filled house holster nearer to the hand wins
         if(!g_dmPLoaded){g_dmPLoaded=true;dm_place_io(false);}
         V tgt=slot;if(g_dmPlaced){float Rt[9],pt[3];books_scene_to_track(g_dmPR,g_dmPP,Rt,pt);tgt={pt[0],pt[1],pt[2]};}   // DEV436: where it was put down
@@ -1038,8 +1068,8 @@ void music_game_mute_tick() {   // game thread (every frame) and the audio callb
     static float* vol; static bool muted; static float saved;
     if (!vol && g_lib) vol = (float*)dlsym(g_lib, "_ZN10S_Listener21sm_fGlobalMusicVolumeE");
     if (!vol) return;
-    bool ragna_in_club();   // gun.cpp (ragna_dancer.h, DEV316): in the club the game's music channel is the ambience: kept
-    const bool want = (g_musicOn > 0.5f || g_musicHouse) && mus::count() > 0 && mus::g_play.load() && mus::g_started.load() && !mus::g_appPause.load() && !ragna_in_club();
+    bool ragna_level1267();   // gun.cpp (ragna_dancer.h): MPVR_DISCMAN_RAGNA_1267: the game's background is silenced ONLY in the Ragna Rock level (user's wish)
+    const bool want = (g_musicOn > 0.5f || g_musicHouse) && mus::count() > 0 && mus::g_play.load() && mus::g_started.load() && !mus::g_appPause.load() && ragna_level1267();
     if (want && !muted) { saved = *vol; *vol = 0.f; muted = true; LOG("MPVR_MUSIC_DEV243: Discman plays: the game music is off (was %.2f)", saved); }
     else if (want && *vol != 0.f) { saved = *vol; *vol = 0.f; }   // the game set it meanwhile
     else if (!want && muted) { *vol = saved; muted = false; LOG("MPVR_MUSIC_DEV243: Discman stopped: the game music is back (%.2f)", saved); }
@@ -1075,10 +1105,13 @@ extern float g_nbSel, g_nbOff[3]; int gun_nb_type(int h); bool gun_nb_take(int h
 static V nb_slot() { return vadd(T.neck, vadd(vadd(vmul(T.right, kDiscmanPos[0] - 0.12f + g_nbOff[0] * 0.01f), vmul(T.up, kDiscmanPos[1] + g_nbOff[1] * 0.01f)), vmul(T.fwd, kDiscmanPos[2] + g_nbOff[2] * 0.01f))); }
 bool holster_belt_pose(int w, float* p, float* ax) { if (!T.valid) return false; const V sl = w == 0 ? nb_slot() : vadd(T.neck, vadd(vadd(vmul(T.right, kPkPos[0] + g_pkOff[0]), vmul(T.up, kPkPos[1] + g_pkOff[1])), vmul(T.fwd, kPkPos[2] + g_pkOff[2]))); const V a[3] = {T.right, T.up, vmul(T.fwd, -1.f)}; memcpy(p, &sl, 12); for (int i = 0; i < 3; i++) memcpy(ax + i * 3, &a[i], 12); return true; }   // DEV667
 static float g_icoOff[3][3] = {{0, 0, 0}, {-0.30f, -0.52f, 0.08f}, {-0.30f, -0.52f, 0.08f}}; static bool g_icoLoaded;   /* DEV1105: where the ammo icons hang: right / up / forward from the neck in the torso frame, per ammo kind (1 magazine, 2 shell) */
-static bool ico_ok(const float* v) { const float d = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return d < 1.2f; }   /* DEV1136: anywhere the user puts it (within reach) */   /* DEV1107: a place the hand can reach at the belt, never in the chest / neck */
+static bool ico_ok(const float* v) { const float d = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return d < 1.2f && v[1] < -0.20f && fabsf(v[0]) < 0.60f && fabsf(v[2]) < 0.50f; }   /* MPVR_AMMO_ICON_SAFE_1272: at the body, never above the chest (face) */   /* DEV1136: anywhere the user puts it (within reach) */   /* DEV1107: a place the hand can reach at the belt, never in the chest / neck */
 static void ico_io(bool save) { char p[600]; snprintf(p, sizeof p, "%s/mpvr_ammoicon.txt", g_root); if (!save) { g_icoLoaded = true; if (FILE* f = fopen(p, "r")) { int k; float v[3]; while (fscanf(f, "%d %f %f %f", &k, v, v + 1, v + 2) == 4) if (k >= 1 && k <= 2) { if (ico_ok(v)) memcpy(g_icoOff[k], v, 12); else LOG("MPVR_AMMO_ICON_DEV1107: the saved place of icon %d (%.2f %.2f %.2f) is inside the body: the default is used", k, v[0], v[1], v[2]); } fclose(f); } return; } if (FILE* f = fopen(p, "w")) { for (int k = 1; k <= 2; k++) fprintf(f, "%d %.4f %.4f %.4f\n", k, g_icoOff[k][0], g_icoOff[k][1], g_icoOff[k][2]); fclose(f); } }
 bool holster_ammo_pose(int kind, float* p, float* ax) { if (!T.valid || kind < 1 || kind > 2) return false; if (!g_icoLoaded) ico_io(false); const float* o = g_icoOff[kind]; const V sl = vadd(T.neck, vadd(vadd(vmul(T.right, o[0]), vmul(T.up, o[1])), vmul(T.fwd, o[2]))); const V a[3] = {T.right, T.up, vmul(T.fwd, -1.f)}; memcpy(p, &sl, 12); for (int i = 0; i < 3; i++) memcpy(ax + i * 3, &a[i], 12); return true; }
 void holster_ammo_set(int kind, const float* w) { if (!T.valid || kind < 1 || kind > 2) return; const V d = vsub(V{w[0], w[1], w[2]}, T.neck); const float n[3] = {vdot(d, T.right), vdot(d, T.up), vdot(d, T.fwd)}; if (ico_ok(n)) memcpy(g_icoOff[kind], n, 12); }   /* the icon follows the hand */
+void holster_ammo_reset1273() { const float d[3] = {-0.30f, -0.52f, 0.08f}; for (int k = 1; k <= 2; k++) memcpy(g_icoOff[k], d, 12); ico_io(true); LOG("MPVR_HOLSTER_PLACE_1273: the ammo holster back at the belt (saved)"); }
+void holster_ammo_get1272(int kind, float* n) { if (!g_icoLoaded) ico_io(false); if (kind >= 1 && kind <= 2) memcpy(n, g_icoOff[kind], 12); }   /* MPVR_AMMO_ICON_SAFE_1272 */
+void holster_ammo_put1272(int kind, const float* n) { if (kind >= 1 && kind <= 2 && ico_ok(n)) memcpy(g_icoOff[kind], n, 12); }
 void holster_ammo_save() { ico_io(true); LOG("MPVR_AMMO_ICON_DEV1107: saved: magazine %.2f %.2f %.2f, shell %.2f %.2f %.2f (right / up / forward from the neck)", g_icoOff[1][0], g_icoOff[1][1], g_icoOff[1][2], g_icoOff[2][0], g_icoOff[2][1], g_icoOff[2][2]); }   /* saved when the hand lets go */
 bool holster_nb_frame(float* d) { if (!T.valid) return false; const int ty = g_nbSel > 0.5f ? 32 : 31; if (gun_pocket_of(ty == 31 ? 12 : 13) <= 0) return false; const V a[4] = {nb_slot(), T.right, T.up, vmul(T.fwd, -1.f)}; for (int i = 0; i < 4; i++) { d[i * 3] = a[i].x; d[i * 3 + 1] = a[i].y; d[i * 3 + 2] = a[i].z; } d[12] = (float)ty; d[13] = 3.f; for (int k = 14; k < 20; k++) d[k] = 0.f; d[20] = 1890.f; return true; }
 void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
@@ -1116,7 +1149,7 @@ void holster_update(const HostStereoFrame& sf, const uint8_t* player) {
     if (!T.valid) { static double l1154b; const double t1154 = now_s(); if (t1154 - l1154b > 2.0) { l1154b = t1154; LOG("MPVR_HOLSTER_OFF_WHY_1154: holsters OFF: no torso (T not valid)"); } g_active = false; g_dmHand = -1; return; }
     if (g_musicOn < 0.5f) { g_dmSlotOk = false; g_dmHand = -1; }   // MPVR_DISCMAN_OFF_DEV29: MUSIC (DISCMAN) OFF: no Discman on the body or in a hand
     else {   // MPVR_DISCMAN_DEV16: the belt slot follows the torso
-        g_dmSlot = vadd(T.neck, vadd(vadd(vmul(T.right, kDiscmanPos[0]), vmul(T.up, kDiscmanPos[1])), vmul(T.fwd, kDiscmanPos[2])));
+        g_dmSlot = dm_pos1273();   /* MPVR_HOLSTER_PLACE_1273 */
         g_dmUp = T.up; g_dmFwd = T.fwd; g_dmSlotOk = g_dmBody1192 > 0.5f || g_dmHand >= 0;   /* MPVR_DISCMAN_BODY_1192 */
     }
     {   // MPVR_PAINKILLER_0900: the bottle's slot (upright on the belt, turned by the calibration: yaw about up, pitch about right, roll about forward)
@@ -1612,7 +1645,7 @@ bool holster_stowed_pose(HostHand* out) {
 float g_wallMove[2];   // MPVR_WALL_MOVE_0910: the left stick from pushing along a wall (x right, y back), controls.cpp
 int g_wallGrabHand = -1;   // MPVR_WALL_LEAN_0910: the hand holding on to a wall (-1: none)
 int holster_wall_grab() { return g_wallGrabHand; }
-const HolsterVert* holster_mesh(int* count) { *count = g_active ? g_meshN : 0; return g_mesh; }
+const HolsterVert* holster_mesh(int* count) { *count = (g_active || g_hsAdj1503 > 0.5f) ? g_meshN : 0; return g_mesh; }   /* MPVR_HOLSTER_SHOW_1275: the house too while placing */
 int holster_model_count() { holster_models::ensure(); return holster_models::kAmmoIngram.first + holster_models::kAmmoIngram.count; }   // DEV344: the armory
 void holster_model_vertex(int i, float o[11]) { const auto& s = holster_models::kVerts[i]; memcpy(o, s.p, 12); memcpy(o + 3, s.n, 12); memcpy(o + 6, s.uv, 8); memcpy(o + 8, holster_models::kSlot[s.slot], 12); }
 void holster_model_range(int t, int* f, int* c) { *f = *c = 0; if (t >= 1 && t <= 13) { *f = holster_models::kModel[t].first; *c = holster_models::kModel[t].count; }
@@ -1694,6 +1727,8 @@ void holster_cancel_auto_change(int held) {
 }
 
 // MPVR_HAND_PICKUP_0910: is this hand empty (no weapon, Discman or bottle), and is it behind the back (behind the torso, not below the hips)?
+bool gun_item_in_hand(int); int sword1210_key(int h);
+bool mpvr_hand_busy1275(int h) { if (h < 0 || h > 1) return false; return g_dmHand == h || g_pkHand == h || g_ltHand == h || gun_nb_type(h) || gun_item_in_hand(h) || (g_isInGame && *g_isInGame && g_hold[h] != K_EMPTY) || sword1210_key(h) >= 0; }   /* MPVR_ONE_THING_1275 */
 bool holster_hand_holds(int h) { return h >= 0 && h < 2 && (g_hold[h] != K_EMPTY || g_dmHand == h || g_pkHand == h || gun_nb_type(h)); }   /* DEV1108 */
 bool mpvr_hand_other_holds(int h, int except, const char* who);
 int holster_hold_key1146(int h) { return h >= 0 && h < 2 ? (int)g_hold[h] : -1; } int holster_dm_hand1146() { return g_dmHand; } int holster_pk_hand1146() { return g_pkHand; }   /* MPVR_PICKUP_WHY_1146 */
@@ -2377,9 +2412,12 @@ static bool case_own1307(const uint8_t* player, int key) {   /* MPVR_CASE_OWN_DE
     if (!player || key <= 0 || key >= HOLSTER_KEY_COUNT) return false; if (owned(player, key)) return true; bool holster_grant(int key); int gun_mag_pocket(int key, int delta);
     if (holster_grant(key)) { const int n = gun_mag_pocket(key, -12); LOG("MPVR_CASE_OWN_DEV1307: %s lies in the case but the game took it: given back to Max (the grant's rounds taken off: %d)", kKeyLabel[key], n); }
     return owned(player, key); }
+bool g_caseTook1269[2];   /* MPVR_CASE_TAKE_1269: the take really happened (armory.h) */
 bool holster_case_take(int h, int key) {   /* MPVR_CASE_ARSENAL_DEV1291: a weapon out of the El Mariachi case into the hand (as a caught one) */
     const int pv = h >= 0 && h < 2 ? g_casePendV1305[h] : -1; if (h >= 0 && h < 2) g_casePendV1305[h] = -1;   /* MPVR_CASE_VAR_DEV1305 */
-    const uint8_t* player = player_now(); if (!player || h < 0 || h > 1 || g_hold[h] || key <= 0 || key >= HOLSTER_KEY_COUNT || !case_own1307(player, key)) return false;   /* DEV1307 */
+    const uint8_t* player = player_now(); if (h >= 0 && h < 2) g_caseTook1269[h] = false;
+    if (!player || h < 0 || h > 1 || g_hold[h] || key <= 0 || key >= HOLSTER_KEY_COUNT || !case_own1307(player, key)) { LOG("MPVR_CASE_TAKE_1269: why: hand %d key %d: %s", h, key, !player ? "no player" : h < 0 || h > 1 ? "bad hand" : g_hold[h] ? "the hand holds a weapon" : key <= 0 || key >= HOLSTER_KEY_COUNT ? "bad key" : "the game does not give Max this weapon"); return false; }   /* DEV1307 */
+    g_caseTook1269[h] = true;
     g_caseTakeV1305[h] = pv; g_hold[h] = key; g_prim = h; g_stow = false; g_usedPress[h] = true; g_releaseFrames[h] = 0; holster_sound(true, key, h); LOG("%s: hand %d took %s out of the case", kMarker, h, kKeyLabel[key]); return true; }
 void holster_case_hold(int h, int key) {   /* MPVR_CASE_GAMEFIRE_DEV1292: the hand holding the El Mariachi case holds its front weapon for the game (0: lets it go quietly) */
     if (h < 0 || h > 1) return; static int mine[2]; const uint8_t* player = player_now();
