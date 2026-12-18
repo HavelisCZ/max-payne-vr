@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.1 (build 1298)
+
+- New: the book on the table is the game menu: LOAD shows your saves, SAVE and RESUME work from the pause; a red line and a cursor show where you point
+- New: in the game hold the left menu (Start) button = save the game, press it twice quickly = load the last save
+- New: the menu at the fireplace is hidden; turn it on in SETTINGS > PLAYER > FIREPLACE MENU
+- New: a poster in the house explains how weapons go into the game
+- Improved: the settings in the book lie above the spine and are brighter
+- Improved: after a finished level you are back at the book on the table, not at the settings board
+- Fixed: after the death A / B loads the last save without a stop in the house
+- Fixed: the menu button in the pause goes back to the game and does not open the pause again
+- Fixed: the Commando holster in the cabinet is back in its own place
+
 ## 1.4.0 (build 1290)
 
 - New: SETTINGS board > CALIBRATION > AIM LINES: a red line out of the barrel, a green line out of the real controller and its outline; STRAIGHTEN puts the barrel on the controller, LIKE BERETTA turns every weapon to aim as the Beretta

@@ -51,6 +51,8 @@ static int hk_gamepad_type(int port) {
 }
 uint8_t* g_isInMenu;
 uint8_t* g_isInGame;
+double g_menuPressT1293 = -99.0;   /* MPVR_MENU_TABLE_1293: the last menu button press in play */
+namespace mission_dev { bool dev_state(bool load); }
 int* g_MovieCount;
 int* g_waitingForMovie;
 int* g_nextPlayingMovie;
@@ -74,6 +76,16 @@ static int hk_gamepad_buttons(int port) {
     { bool am_grab_edit_active(); if (am_grab_edit_active()) b &= ~0x20u; }   // DEV512: R3 switches the radius' stick   // DEV396: + X / Y   // MPVR_WEAPON_CAL_DEV388: A and R3 belong to the calibration
     g_swallowButtons &= b;   // a button that closed the options panel stays hidden from the game until it is let go
     b &= ~g_swallowButtons;
+    {   /* MPVR_QUICK_1293: the menu button in play: hold = save, twice = load, once = pause */
+        timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); const double tn = ts.tv_sec + ts.tv_nsec * 1e-9; static bool was, used, tap; static double down, up, inj = -9.0;
+        const bool play = g_isInGame && *g_isInGame && !(g_isInMenu && *g_isInMenu); const bool m = (in.buttons & 0x10u) != 0;
+        { static double lastT1295 = -9.0; if (tn - lastT1295 > 0.15) { if (m) LOG("MPVR_QUICK_GAP_1295: back after %.1f s away (menu): the held menu button is used up", tn - lastT1295); was = m; used = m; tap = false; } lastT1295 = tn; }   /* MPVR_QUICK_GAP_1295: the controls were not read in the menu: a press from there is not a tap */
+        if (!play) { was = m; used = m; tap = false; }   /* MPVR_QUICK_FIX_1294: a press that began in the menu is used up */
+        else { if (m && !was) { if (tap && tn - up < 0.35) { tap = false; used = true; const bool ok = mission_dev::dev_state(true); host_haptic(80); LOG("MPVR_QUICK_1293: menu button twice: load the last save %s", ok ? "(loading)" : "(NO QUICK-SAVE SLOT)"); } else { down = tn; used = false; } }
+            if (m && !used && tn - down > 0.8) { used = true; tap = false; const bool ok = mission_dev::dev_state(false); host_haptic(150); LOG("MPVR_QUICK_1293: menu button held: the game saved %s", ok ? "(quick slot)" : "(NO QUICK-SAVE SLOT)"); }
+            if (!m && was && !used) { tap = true; up = tn; }
+            if (tap && tn - up >= 0.35) { tap = false; inj = tn; g_menuPressT1293 = tn; LOG("MPVR_QUICK_1293: menu button once: the pause"); }
+            was = m; b &= ~0x10u; if (tn - inj < 0.12) b |= 0x10u; } }
     { uint32_t sword1210_buttons(uint32_t); b &= ~sword1210_buttons(in.buttons); }   /* MPVR_SWORD_1210: B / Y shoot NIGHTWALKER's spikes */
     b &= ~holster_discman_buttons();   // MPVR_MUSIC_DEV19: X / Y belong to the Discman player while it is held
     { uint32_t magsys_saw_buttons(); b &= ~magsys_saw_buttons(); }   /* DEV1127: X opens the sawed-off */

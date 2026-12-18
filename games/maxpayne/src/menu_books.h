@@ -1,3 +1,4 @@
+void mission_reload_slot(int);   /* MPVR_BOOK_LSR_1296 */
 float g_bookBoardM1427[16]; bool g_bookBoardOn1427 = false;   /* MPVR_BOOK_SETTINGS_DEV1427: the settings board above the open book (scene) */
 bool mpvr_hand_other_holds(int h, int except, const char* who);   /* DEV1122 (armory.h) */
 const char* mpvr_mode_sfx943();   /* DEV943: "_classic" in CLASSIC */
@@ -262,6 +263,14 @@ static bool init() {
 // ---- page images (rendered when something changes, never per frame) ----
 struct Rect { int x0, y0, x1, y1; };
 static const Rect kPrev = {24, 478, 150, 532}, kNext = {618, 478, 744, 532}, kStart = {400, 478, 604, 532}, kReplay = {28, 388, 188, 440}, kDelete = {196, 388, 356, 440};
+static const Rect kLsr1296[3] = {{396, 440, 510, 472}, {516, 440, 630, 472}, {636, 440, 748, 472}};   /* MPVR_BOOK_LSR_1296: LOAD / SAVE / RESUME */
+static double s_lsrMsgT1296 = -99.0; static const char* s_lsrMsg1296 = "";
+static int newest_save1296() { int best = -1; time_t bt = 0; char dir[600]; snprintf(dir, sizeof dir, "%s/savegames", g_root);
+    if (DIR* d = opendir(dir)) { while (dirent* e = readdir(d)) { int sl = -1; if (sscanf(e->d_name, "savegame%d", &sl) != 1 || !strstr(e->d_name, ".mps")) continue;
+        char f[900]; snprintf(f, sizeof f, "%s/%s", dir, e->d_name); struct stat st; if (stat(f, &st) == 0 && (best < 0 || st.st_mtime > bt)) { best = sl; bt = st.st_mtime; } } closedir(d); } return best; }
+static bool s_bookMenu1297; static int s_menuFirst1297; static uintptr_t s_menuId1297; static int s_menuN1297 = -1; static double s_menuT1297 = -9.0;   /* MPVR_BOOK_MENU_1297 */
+static bool menu_pick1297(const char* key) { if (now_s() - s_menuT1297 < 0.4) return false; for (int i = 0; i < g_cmNativePage.count; i++) { const auto& r = g_cmNativePage.rows[i]; if (r.enabled && strcasestr(r.label, key)) { s_menuT1297 = now_s(); const bool ok = cinemenu_bridge::request(g_cmNativePage, i, cinemenu_bridge::Select); LOG("MPVR_BOOK_MENU_1297: the game's row %d \"%s\" %s", i, r.label, ok ? "chosen" : "NOT TAKEN"); return ok; } } LOG("MPVR_BOOK_MENU_1297: no enabled row \"%s\" on the page (%d rows)", key, g_cmNativePage.count); return false; }
+static bool lsr_on1296(int i) { const bool run = g_cmPlayed && !g_cmChapterDone; return i == 1 ? run : true; }   /* MPVR_BOOK_MENU_1297: LOAD and RESUME always */
 static const Rect kSet1427 = {160, 478, 392, 532}; static bool s_bookSet1427 = false;   /* MPVR_BOOK_SETTINGS_DEV1427 */
 static const Rect kTab[3] = {{28, 444, 132, 472}, {140, 444, 244, 472}, {252, 444, 356, 472}};   // DEV300
 static Rect row_rect(int i) { return {396, 56 + i * 38, 748, 56 + i * 38 + 36}; }
@@ -301,8 +310,20 @@ static void render_settings1431(int b) {   /* MPVR_BOOK_SETTINGS_PAGE_DEV1431: t
     cinemenu_ui::Canvas cv(kTexW, kTexH); fill(cv, {0, 0, kTexW, kTexH}, 0.075f, 0.068f, 0.062f, 1.f); fill(cv, {382, 0, 386, kTexH}, 0.f, 0.f, 0.f, 0.6f);
     const bool hv = s_hoverBook == b && s_hover == 50; fill(cv, kSet1427, 0.30f, 0.06f, 0.05f, 1.f); frame(cv, kSet1427, hv ? 0.95f : 0.35f, hv ? 0.85f : 0.30f, hv ? 0.5f : 0.22f, 0.9f);
     text(cv, "< CHAPTERS", kSet1427.x0, kSet1427.y0 + 14, 0.62f, true, 1.f, 1, kSet1427.x1 - kSet1427.x0); upload(s_spread, cv); }
+static void render_menu1297(int b) {
+    cinemenu_ui::Canvas cv(kTexW, kTexH); fill(cv, {0, 0, kTexW, kTexH}, 0.075f, 0.068f, 0.062f, 1.f); fill(cv, {382, 0, 386, kTexH}, 0.f, 0.f, 0.f, 0.6f);
+    const bool root = g_cmNativePage.root; const int n = g_cmNativePage.count;
+    text(cv, "GAME MENU", 28, 20, 0.62f, false, 0.8f); text(cv, root ? "MAIN MENU" : g_cmNativePage.heading, 28, 54, 0.9f, true, 1.f);
+    text(cv, "POINT AT A ROW", 28, 120, 0.5f, false, 0.7f); text(cv, "AND PULL THE TRIGGER", 28, 150, 0.5f, false, 0.7f);
+    auto button = [&](const Rect& r, const char* s, bool on, int id) { const bool hv = s_hoverBook == b && s_hover == id; fill(cv, r, on ? 0.30f : 0.12f, on ? 0.06f : 0.11f, on ? 0.05f : 0.10f, 1.f); frame(cv, r, hv ? 0.95f : 0.35f, hv ? 0.85f : 0.30f, hv ? 0.5f : 0.22f, 0.9f); text(cv, s, r.x0, r.y0 + 14, 0.62f, on, on ? 1.f : 0.45f, 1, r.x1 - r.x0); };
+    button(kSet1427, "< CHAPTERS", true, 70); if (!root) button(kPrev, "< BACK", true, 71); if (n > 10) button(kNext, "MORE >", true, 72);
+    for (int i = s_menuFirst1297; i < n && i < s_menuFirst1297 + 10; i++) { const Rect r = row_rect(i - s_menuFirst1297); const auto& w = g_cmNativePage.rows[i];
+        if (s_hoverBook == b && s_hover == 200 + i) { fill(cv, r, 0.30f, 0.05f, 0.04f, 0.55f); frame(cv, r, 0.9f, 0.8f, 0.5f, 0.9f); }
+        text(cv, w.label, r.x0 + 10, r.y0 + 6, 0.52f, w.enabled, w.enabled ? 1.f : 0.40f); }
+    upload(s_spread, cv); }
 static void render_spread(int b) {
     if (b == 0 && s_secret) { render_secret(); return; }   /* DEV1008 */
+    if (s_bookMenu1297) { render_menu1297(b); return; }   /* MPVR_BOOK_MENU_1297 */
     if (s_bookSet1427) { render_settings1431(b); return; }
     if (!g_cmFont || !g_cmFont->ok) return;
     Book& bk = s_b[cb(b)]; if (bk.ch.empty()) return;
@@ -350,6 +371,9 @@ static void render_spread(int b) {
         fill(cv, r, on ? 0.30f : 0.12f, on ? 0.06f : 0.11f, on ? 0.05f : 0.10f, 1.f); frame(cv, r, s_hoverBook == b && s_hover == id ? 0.95f : 0.35f, s_hoverBook == b && s_hover == id ? 0.85f : 0.30f, s_hoverBook == b && s_hover == id ? 0.5f : 0.22f, 0.9f);
         text(cv, s, r.x0, r.y0 + 14, 0.62f, on, on ? 1.f : 0.45f, 1, r.x1 - r.x0);
     };
+    { static const char* const nm[3] = {"LOAD", "SAVE", "RESUME"}; const bool msg = now_s() - s_lsrMsgT1296 < 3.0;   /* MPVR_BOOK_LSR_1296 */
+      for (int i = 0; i < 3; i++) { const Rect& r = kLsr1296[i]; const bool on = lsr_on1296(i), hv = s_hoverBook == b && s_hover == 60 + i; fill(cv, r, on ? 0.30f : 0.12f, on ? 0.06f : 0.11f, on ? 0.05f : 0.10f, 1.f); frame(cv, r, hv ? 0.95f : 0.35f, hv ? 0.85f : 0.30f, hv ? 0.5f : 0.22f, 0.9f);
+          text(cv, msg && i == 1 ? s_lsrMsg1296 : nm[i], r.x0, r.y0 + 7, 0.5f, on, on ? 1.f : 0.45f, 1, r.x1 - r.x0); } }
     button(kSet1427, s_bookSet1427 ? "SETTINGS: OPEN" : "SETTINGS", true, 50); button(kPrev, "< PREV", cur > 0 || (b == 0 && s_part > 0), 1); button(kNext, "NEXT >", cur + 1 < (int)bk.ch.size() || b == 0, 2); button(kStart, open ? "START CHAPTER" : "LOCKED", open, 3);
     upload(s_spread, cv);
 }
@@ -479,7 +503,8 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
     // the pointing hand: the one the book is not following (it may hold the book as well)
     int hb = -1, hh = -1; for (int h = 0; h < 2; h++) if (s_held[h] >= 0) { hb = s_held[h]; hh = s_prim[hb] >= 0 ? s_prim[hb] : h; break; }
     g_bookHeld = hb >= 0;   // DEV276: the house menu behind takes no input while a book is in a hand
-    int hover = -1;
+    int hover = -1; ::g_bookPtH1297 = -1;   /* MPVR_BOOK_POINTER_1297 */
+    if (s_bookMenu1297 && (g_cmNativePage.identity != s_menuId1297 || g_cmNativePage.count != s_menuN1297)) { if (g_cmNativePage.identity != s_menuId1297) s_menuFirst1297 = 0; s_menuId1297 = g_cmNativePage.identity; s_menuN1297 = g_cmNativePage.count; s_dirty = true; }
     if (hb >= 0 && s_b[hb].open >= 0.99f && inputAllowed) {
         const int ph = 1 - hh; const HostHand& p = sf.hand[ph];
         if (p.valid) {
@@ -494,8 +519,11 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
                     const float lx = P[0] * m[0] + P[1] * m[1] + P[2] * m[2], lz = P[0] * m[8] + P[1] * m[9] + P[2] * m[10];
                     const int px = (int)((lx + kHalfW) / (2 * kHalfW) * kTexW), py = (int)((lz + kHalfH) / (2 * kHalfH) * kTexH);
                     if (px >= 0 && px < kTexW && py >= 0 && py < kTexH) {
+                        ::g_bookPtH1297 = ph; for (int k = 0; k < 3; k++) ::g_bookHit1297[k] = p.pos[k] + f[k] * t;   /* MPVR_BOOK_POINTER_1297 */
                         Book& bk = s_b[cb(hb)];
-                        if (s_bookSet1427) { if (in(kSet1427, px, py)) hover = 50; } else if (!(hb == 0 && s_secret) && in(kSet1427, px, py)) hover = 50; else if (in(kPrev, px, py)) hover = 1; else if (in(kNext, px, py)) hover = 2; else if (in(kStart, px, py)) hover = 3; else if (in(kReplay, px, py)) hover = 4; else if (in(kDelete, px, py)) hover = 5; else if (s_vid.n >= 2 && in({28, 444, 356, 472}, px, py)) { const int k = (px - 28) / 112; if (k < s_vid.n) hover = 6 + k; }
+                        if (s_bookMenu1297) { if (in(kSet1427, px, py)) hover = 70; else if (!g_cmNativePage.root && in(kPrev, px, py)) hover = 71; else if (g_cmNativePage.count > 10 && in(kNext, px, py)) hover = 72; else for (int i = s_menuFirst1297; i < g_cmNativePage.count && i < s_menuFirst1297 + 10; i++) if (in(row_rect(i - s_menuFirst1297), px, py)) hover = 200 + i; }   /* MPVR_BOOK_MENU_1297 */
+                        else if (s_bookSet1427) { if (in(kSet1427, px, py)) hover = 50; } else if (!(hb == 0 && s_secret) && in(kSet1427, px, py)) hover = 50; else if (in(kPrev, px, py)) hover = 1; else if (in(kNext, px, py)) hover = 2; else if (in(kStart, px, py)) hover = 3; else if (in(kReplay, px, py)) hover = 4; else if (in(kDelete, px, py)) hover = 5; else if (s_vid.n >= 2 && in({28, 444, 356, 472}, px, py)) { const int k = (px - 28) / 112; if (k < s_vid.n) hover = 6 + k; }
+                        else if (!(hb == 0 && s_secret) && in(kLsr1296[0], px, py)) hover = 60; else if (!(hb == 0 && s_secret) && in(kLsr1296[1], px, py)) hover = 61; else if (!(hb == 0 && s_secret) && in(kLsr1296[2], px, py)) hover = 62;   /* MPVR_BOOK_LSR_1296 */
                         else for (int i = 0; i < (int)bk.ch.size() && i < 10; i++) if (in(row_rect(i), px, py)) hover = 100 + i;
                     }
                 }
@@ -503,7 +531,16 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
             const bool tv = trigger_value(ph ? 5 : 4) > 0.6f;
             if (tv && !s_trigPrev[ph] && hover >= 0) {
                 Book& bk = s_b[cb(hb)]; host_haptic(12);
-                if (hover == 50) { s_bookSet1427 = !s_bookSet1427; s_dirty = true; LOG("MPVR_BOOK_SETTINGS_PAGE_DEV1431: the settings page of the book %s", s_bookSet1427 ? "OPEN" : "closed"); }
+                if (s_bookMenu1297 && hover >= 70) {   /* MPVR_BOOK_MENU_1297: the game's own rows */
+                    if (hover == 70) { s_bookMenu1297 = false; LOG("MPVR_BOOK_MENU_1297: back to the chapters"); }
+                    else if (hover == 71) { if (now_s() - s_menuT1297 > 0.4) { s_menuT1297 = now_s(); cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); LOG("MPVR_BOOK_MENU_1297: BACK on the page %s", g_cmNativePage.heading); } }
+                    else if (hover == 72) { s_menuFirst1297 = s_menuFirst1297 + 10 < g_cmNativePage.count ? s_menuFirst1297 + 10 : 0; }
+                    else if (hover >= 200 && hover - 200 < g_cmNativePage.count && now_s() - s_menuT1297 > 0.4) { const int i = hover - 200; const auto& w = g_cmNativePage.rows[i];
+                        if (g_cmNativePage.root && g_cmPlayed && !g_cmChapterDone && strcasestr(w.label, "resume")) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: Resume Game: back to the paused game"); }
+                        else if (w.enabled) { s_menuT1297 = now_s(); const bool ok = cinemenu_bridge::request(g_cmNativePage, i, cinemenu_bridge::Select); LOG("MPVR_BOOK_MENU_1297: row %d \"%s\" on the page %s: %s", i, w.label, g_cmNativePage.root ? "MAIN" : g_cmNativePage.heading, ok ? "chosen" : "NOT TAKEN"); }
+                        else LOG("MPVR_BOOK_MENU_1297: row %d \"%s\" is off in the game", i, w.label); }
+                    s_dirty = true; }
+                else if (hover == 50) { s_bookSet1427 = !s_bookSet1427; s_dirty = true; LOG("MPVR_BOOK_SETTINGS_PAGE_DEV1431: the settings page of the book %s", s_bookSet1427 ? "OPEN" : "closed"); }
                 else if (hb == 0 && s_secret) { if (hover == 1) s_secret = false; else if (hover >= 100 && hover < 101) s_secretSel = 0;   /* MPVR_NO_MIROVA_DEV1463: Mirova is not part of the Max Payne app */ else if (hover == 3 && false && secret_open()) {   /* MPVR_NO_ROSCOE_DEV1505 */ for (int mi = 0; mi < (int)(sizeof kMissions / sizeof *kMissions); mi++) if (!strcmp(kMissions[mi].id, "part1_level1b")) { const bool ok = mission_dev::map_available((unsigned)mi) && mission_dev::request_start(mi); LOG("MPVR_ROSCOE_DEV1020: the secret level -> %s", ok ? "requested" : "not available"); if (ok) { ::g_roscoeMode = true; ::g_roscoeArmed = true; ::armory_mission_start(); } break; } } s_dirty = true; }   /* DEV1008 */
                 else if (hover == 1) { if (bk.page > 0) bk.page--; else if (hb == 0 && s_part > 0) { s_part--; s_b[s_part].page = (int)s_b[s_part].ch.size() - 1; } s_dirty = true; }   // DEV436: on to the part before
                 else if (hover == 2) { if (bk.page + 1 < (int)bk.ch.size()) bk.page++; else if (hb == 0 && s_part < 2) { s_part++; s_b[s_part].page = 0; } else if (false && hb == 0) s_secret = true;   /* MPVR_NO_ROSCOE_DEV1505 */ s_dirty = true; }   // DEV436: on to the next part
@@ -514,6 +551,10 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
                     LOG("MPVR_BOOKS_DEV246: START %s -> %s", kMissions[idx].id, ok ? "requested" : "not available");
                     if (ok) ::armory_mission_start();   // DEV344
                 }
+                else if (hover >= 60 && hover <= 62) {   /* MPVR_BOOK_LSR_1296 MPVR_BOOK_MENU_1297: through the game's own menu */
+                    if (hover == 62) { if (g_cmPlayed && !g_cmChapterDone) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: RESUME: back to the paused game"); } else { s_bookMenu1297 = true; if (!g_cmNativePage.root) cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); else menu_pick1297("resume"); } }
+                    else { s_bookMenu1297 = true; s_menuN1297 = -1; if (g_cmNativePage.root) menu_pick1297(hover == 60 ? "load" : "save"); else LOG("MPVR_BOOK_MENU_1297: %s: the game shows the page %s, the book shows it", hover == 60 ? "LOAD" : "SAVE", g_cmNativePage.heading); }
+                    host_haptic(30); s_dirty = true; }
                 else if (hover == 4 && s_vid.state == 2) s_replay = true;
                 else if (hover >= 6 && hover <= 8 && hover - 6 < s_vid.n) { s_vidSel = hover - 6; s_dirty = true; }   // DEV300
                 else if (hover == 5 && s_vid.state == 2) { if (s_delArm > 0.0 && now_s() - s_delArm < 4.0) { s_delNow = true; s_delArm = -1.0; } else { s_delArm = now_s(); } s_dirty = true; }
@@ -523,7 +564,7 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
     }
     { ::g_bookBoardOn1427 = false; if (hb >= 0 && s_bookSet1427 && s_b[hb].open >= 0.99f) {   /* MPVR_BOOK_SETTINGS_DEV1427: past the book's top edge, in its plane */
         const float* m = s_curM[hb]; float A[3][3]; for (int a = 0; a < 3; a++) { float l = 0.f; for (int k = 0; k < 3; k++) l += m[a * 4 + k] * m[a * 4 + k]; l = sqrtf(fmaxf(l, 1e-12f)); for (int k = 0; k < 3; k++) A[a][k] = m[a * 4 + k] / l; }
-        const float S = 0.35f; float c[3], Rt[9], Rs[9], ps[3]; for (int k = 0; k < 3; k++) c[k] = m[12 + k] + A[1][k] * (kPageY + 0.004f) - A[2][k] * 0.0171f;   /* MPVR_BOOK_SETTINGS_PAGE_DEV1431: on the spread, above < CHAPTERS */
+        const float S = 0.35f; float c[3], Rt[9], Rs[9], ps[3]; for (int k = 0; k < 3; k++) c[k] = m[12 + k] + A[1][k] * (kThick + 0.004f) - A[2][k] * 0.0171f;   /* MPVR_BOOK_SET_1293: above the spine */   /* MPVR_BOOK_SETTINGS_PAGE_DEV1431: on the spread, above < CHAPTERS */
         for (int r = 0; r < 3; r++) for (int a = 0; a < 3; a++) Rt[r * 3 + a] = A[a][r]; track_to_scene(Rt, c, Rs, ps); to_m4(Rs, ps, S, ::g_bookBoardM1427); ::g_bookBoardOn1427 = true; } }
     if (hover != s_hover || (hb >= 0 ? hb : -1) != s_hoverBook) { s_hover = hover; s_hoverBook = hover >= 0 ? hb : -1; s_dirty = true; }
     if (s_delArm > 0.0 && now_s() - s_delArm >= 4.0) { s_delArm = -1.0; s_dirty = true; }

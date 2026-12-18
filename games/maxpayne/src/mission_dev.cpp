@@ -33,6 +33,7 @@ void armory_mission_start();   // DEV355 (armory.h)
 #error This prototype must never be linked into a production build.
 #endif
 
+double g_reloadBack1294 = -99.0;   /* MPVR_DEATH_LOAD_1294 */
 namespace mission_dev {
 static std::atomic<int> command{0};
 static std::atomic<bool> ready{false};
@@ -243,7 +244,7 @@ static void update(void* self,const void* time,float dt){
     }
     if(s_reload863.load()>=0&&gameplay&&!s_reloadMenu863&&policy.phase!=Phase::SentMenu&&policy.phase!=Phase::WaitMenu){s_reloadMenu863=true;LOG("MPVR_RELOAD_DEV863: back to the main menu");request_menu();}
     if(s_reload863.load()>=0&&s_reloadMenu863&&mainMenu&&quiet&&policy.phase!=Phase::SentStart&&policy.phase!=Phase::SentMenu&&policy.phase!=Phase::WaitMenu){
-        const int sl=s_reload863.exchange(-1);s_reloadMenu863=false;const bool ok=request_load(sl);LOG("MPVR_RELOAD_DEV863: main menu: load slot %d again %s",sl,ok?"queued":"FAILED");
+        const int sl=s_reload863.exchange(-1);s_reloadMenu863=false;const bool ok=request_load(sl);if(ok)::g_reloadBack1294=now_s();LOG("MPVR_RELOAD_DEV863: main menu: load slot %d again %s",sl,ok?"queued":"FAILED");
     }
     if(cine_phase.load()==2&&gameplay&&now_s()-cine_t0>0.5){cine_phase.store(3);request_menu();}   // MPVR_CINEMENU_DEV31
     if((cine_phase.load()==1||cine_phase.load()==3)&&policy.phase==Phase::Failed&&!command.load()){cine_phase.store(0);LOG("MPVR_CINEMENU_DEV31: transition rejected, Classic menu stays");}

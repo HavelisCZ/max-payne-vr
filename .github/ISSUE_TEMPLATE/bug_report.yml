@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: input
     id: version
-    attributes: {label: MP:N version, placeholder: "1.4.0 (build 1291)"}
+    attributes: {label: MP:N version, placeholder: "1.4.1 (build 1298)"}
     validations: {required: true}
   - type: dropdown
     id: headset

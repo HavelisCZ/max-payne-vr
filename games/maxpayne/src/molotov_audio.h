@@ -150,6 +150,7 @@ static inline void tick(const float* h, float yaw, const char* root) {
     { const double th = now - s_soundAt; if (s_soundAt > 0.0 && th >= 0.0 && th < 2.6 && g_bassVol > 1.f) { static double lt = 0.0; if (now - lt > 0.012) { lt = now; const float a = fminf(1.f, 0.95f * expf((float)-th / 0.9f) * (0.65f + 0.35f * sinf((float)th * 58.f)) * g_bassVol * 0.01f); if (a > 0.04f) { host_haptic_tick(0, 16.f, a); host_haptic_tick(1, 16.f, a); } } } }   /* DEV956: the thunder shakes the body */
 }
 }  // namespace menu_rain
+float g_fireMenuOn1296 = 0.f;   /* MPVR_FIRE_MENU_SET_1296: 0 = the fireplace menu hidden (SETTINGS > PLAYER > FIREPLACE MENU) */
 float g_fireMenu1196 = 1.f;   /* MPVR_FIRE_MENU_HIDE_1196 */ float g_fireBoost1195 = 1.f;   /* MPVR_FIRE_LOGS_1195: 1 = the fire alone, more with logs on it */
 static void hearth1195(const float* h, float yaw, const char* root) {   /* MPVR_FIRE_SOUND_1195: the crackling comes from the fire itself: the direction (time + shade between the ears), the distance, duller behind the head, far away and on the upper floor */
     using namespace molsnd; ensure(root); if (!g_ready.load()) return; const float d[3] = {1.15f - h[0], -1.25f - h[1], -8.62f - h[2]}; const float dh = sqrtf(d[0] * d[0] + d[2] * d[2]), r = sqrtf(dh * dh + d[1] * d[1]);

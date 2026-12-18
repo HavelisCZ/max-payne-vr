@@ -80,6 +80,7 @@ static void draw(const float* vp) {
 
 /* MPVR_PAUSE_AT_BOARD_DEV1594: a pause opens the house in front of the settings board (type 53), not at the first spawn */
 extern "C" void pause_at_board1594(const HostStereoFrame* sf, float floor0) {
+    { extern double g_menuPressT1293; timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); const double tn = ts.tv_sec + ts.tv_nsec * 1e-9; if (g_cmPlayed && !g_cmChapterDone && tn - g_menuPressT1293 > 6.0) { LOG("MPVR_MENU_TABLE_1293: the game opened the menu itself (no menu button %.0f s): the house opens at the book, not at the settings board", tn - g_menuPressT1293); return; } }
     if (!g_cmPlayed) return; if (g_cmChapterDone) { LOG("MPVR_MENU_AFTER_MISSION_1236: the mission is over: the house opens at the table (the book), not at the settings board"); return; }
     const armory::Obj* b = nullptr; for (const auto& o : armory::s_obj) if (o.type == 53) b = &o; if (!b) { LOG("MPVR_PAUSE_AT_BOARD_DEV1594: no settings board in the house: the usual place"); return; }
     float m[16]; armory::model_of(*b, m); float nx = m[4], nz = m[6]; const float nl = sqrtf(nx * nx + nz * nz); if (nl < 0.2f) { LOG("MPVR_PAUSE_AT_BOARD_DEV1594: the board lies flat: the usual place"); return; } nx /= nl; nz /= nl;

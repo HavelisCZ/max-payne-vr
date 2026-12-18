@@ -1,32 +1,33 @@
 {
-  "versionCode": 1291,
-  "versionName": "1.4.0",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.4.0",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_HaveliSkywalker_1.4.0.apk",
-  "size": 1028543666,
-  "sha256": "704a240e7b972f784407c6c5712f4042c1e3e414a746d0ba12970c6315c88ac8",
+  "versionCode": 1298,
+  "versionName": "1.4.1",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.4.1",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.1/MP_N_HaveliSkywalker_1.4.1.apk",
+  "size": 1034782056,
+  "sha256": "5ff92660953eb14a7df9f25a237ded3a76bef5d9e7bdc516fbecf95ab4d72c2d",
   "news": [
-    "New: SETTINGS board > CALIBRATION > AIM LINES: a red line out of the barrel, a green line out of the real controller and its outline; STRAIGHTEN puts the barrel on the controller, LIKE BERETTA turns every weapon to aim as the Beretta",
-    "New: SETTINGS board > MAX BODY > ARM CALIBRATION (ADVANCED): shoulder, elbow, wrist, palm and arm turn for the left and the right arm",
-    "Improved: new default calibration of every weapon, fingers, hands and spin (it replaces yours once, your old files are backed up in zaloha_caldef1290)",
-    "Fixed: weapons in the body holsters, on the table, on the wall and in the cabinet are straight again; calibrating a weapon or fingers in the hand never moves them",
-    "Fixed: thrown and dropped weapons, magazines, grenades and Molotovs fly from where you held them (with your calibration)",
-    "Fixed: the muzzle flash and the shot start always at the barrel end; the case fires out of its barrel cutout; the other hand keeps its own flash while one hand holds the case",
-    "Fixed: FINGER CALIBRATION: right trigger = next joint, left trigger = back; the weapon does not fire while it is on",
-    "Fixed: REALISM > SWAP L3 / R3 (JUMP / CROUCH) works on the board"
+    "New: the book on the table is the game menu: LOAD shows your saves, SAVE and RESUME work from the pause; a red line and a cursor show where you point",
+    "New: in the game hold the left menu (Start) button = save the game, press it twice quickly = load the last save",
+    "New: the menu at the fireplace is hidden; turn it on in SETTINGS > PLAYER > FIREPLACE MENU",
+    "New: a poster in the house explains how weapons go into the game",
+    "Improved: the settings in the book lie above the spine and are brighter",
+    "Improved: after a finished level you are back at the book on the table, not at the settings board",
+    "Fixed: after the death A / B loads the last save without a stop in the house",
+    "Fixed: the menu button in the pause goes back to the game and does not open the pause again",
+    "Fixed: the Commando holster in the cabinet is back in its own place"
   ],
   "patches": [
     {
-      "from": 1278,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1278_to_1291.mpnd",
-      "size": 13820179,
-      "sha256": "c36b9e1a697afdeeaa28929b844d0c8c299d483310724343e3d4bbe4f7d41398"
+      "from": 1291,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.1/MP_N_1291_to_1298.mpnd",
+      "size": 16362717,
+      "sha256": "261d39e7ac2c5e1a534f47aa04f6cbbd18873ae36dd381c9ada74177cf02c465"
     },
     {
-      "from": 1290,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.0/MP_N_1290_to_1291.mpnd",
-      "size": 13790307,
-      "sha256": "47d0eb72b5db5e4b8ac5b325114230f6e694fa0ae382a6a3c8f2d1bec2a3650b"
+      "from": 1278,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.4.1/MP_N_1278_to_1298.mpnd",
+      "size": 16389338,
+      "sha256": "db6b1bbd38b5d3df4c43bc37c4dd9427d6bd7887073f2f4df0515a6f66617868"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

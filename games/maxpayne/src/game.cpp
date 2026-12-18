@@ -1,3 +1,6 @@
+extern double g_reloadBack1294;   /* MPVR_DEATH_LOAD_1294 */
+int g_bookPtH1297 = -1; float g_bookHit1297[3];   /* MPVR_BOOK_POINTER_1297 */
+double g_bookBack1296 = -99.0;   /* MPVR_BOOK_LSR_1296: RESUME in the book */
 #include <algorithm>
 namespace dc1248 { static void begin(); static void end(); }   /* MPVR_DRAW_COUNT_1248 */
 #include <thread>
@@ -2080,6 +2083,9 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
         bool trig=false;
         for(int hnd=0;hnd<2;hnd++){const bool tv=trigger_value(hnd?5:4)>0.6f;if(tv&&!trigPrev[hnd]&&hnd==g_cmPointHand)trig=true;trigPrev[hnd]=tv;}
         if(b&&!bPrev&&originalCount&&g_cmPointHand>=0&&!(g_cmPlayed&&g_cmNativePage.root))cinemenu_bridge::request(g_cmNativePage,0,cinemenu_bridge::Back);   // MPVR_MENU_POINT_DEV389: only pointing at the panel
+        { const double tb = now_s() - ::g_reloadBack1294;   /* MPVR_DEATH_LOAD_1294: the death reload was sent in the main menu: close the house menu like the menu button */
+          if (tb > 0.5 && tb < 8.0 && grace <= 0 && g_cmNativePage.root && originalCount) { ::g_reloadBack1294 = -99.0; cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); LOG("MPVR_DEATH_LOAD_1294: the death reload sent: the house menu closes by itself (%.1f s)", tb); } }
+        if (now_s() - ::g_bookBack1296 < 1.0 && grace <= 0 && g_cmPlayed && !g_cmChapterDone && g_cmNativePage.root && originalCount) { ::g_bookBack1296 = -99.0; cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); LOG("MPVR_BOOK_LSR_1296: RESUME: back to the game"); }
         {   // MPVR_PAUSE_TOGGLE_0900: the menu button closes the pause menu it opened (the first page's Back, as B), after it was let go
             static bool mArmed; static double mSeen;
             const bool m=(in.buttons&0x10u)!=0;
@@ -2142,7 +2148,7 @@ static GLuint cq_program(const char* vs,const char* fs){GLuint v=glCreateShader(
     GLuint p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);glDeleteShader(v);glDeleteShader(f);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){LOG("MPVR_CINEMENU_ENV_DEV52: panel shader failed");glDeleteProgram(p);return 0;}return p;}
 static void cinemenu_draw_panel(const HostStereoFrame& sf,int eye,const float* vpScene){
     const float fade=nightmare_title::menu_alpha()*::g_fireMenu1196;   /* MPVR_FIRE_MENU_HIDE_1196 */
-    if(fade<=0.f)return;
+    if(fade<=0.f&&::g_bookPtH1297<0)return;   /* MPVR_BOOK_POINTER_1297: the book line needs the programs */
     if(!g_cqProg){
         g_cqProg=cq_program("#version 300 es\nlayout(location=0) in vec2 aC; uniform mat4 uVP; uniform vec3 uC,uR,uU; out vec2 vT;\nvoid main(){ vT=aC+0.5; gl_Position=uVP*vec4(uC+uR*aC.x+uU*aC.y,1.0); }",
             "#version 300 es\nprecision mediump float; in vec2 vT; uniform sampler2D uT; uniform float uAlpha,uVMax,uBacking; out vec4 o; void main(){ vec4 c=texture(uT,vec2(vT.x,vT.y*uVMax)); float edge=min(min(vT.x,1.0-vT.x),min(vT.y,1.0-vT.y)); float back=smoothstep(0.0,0.025,edge)*0.76*uBacking; c.a+=back*(1.0-c.a); o=c*uAlpha; }");
@@ -2157,6 +2163,7 @@ static void cinemenu_draw_panel(const HostStereoFrame& sf,int eye,const float* v
         glGenVertexArrays(1,&g_clVao);glBindVertexArray(g_clVao);glGenBuffers(1,&g_clVbo);glBindBuffer(GL_ARRAY_BUFFER,g_clVbo);glBufferData(GL_ARRAY_BUFFER,6*3*4,nullptr,GL_DYNAMIC_DRAW);
         glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,12,(void*)0);glBindVertexArray(0);
     }
+    if(fade<=0.f)return;
     if(!g_cmTex||!cinemenu_rig::r.panelPlaced)return;
     const auto& R=cinemenu_rig::r;
     const float c=cosf(R.panelYaw),s2=sinf(R.panelYaw);
@@ -2361,6 +2368,30 @@ static void intro_actors(const HostStereoFrame& sf, int eye, int w, int h, const
     if (eye == 0) { g_frame++; if (st == 1 && ++n == 300) { ih_done(); LOG("MPVR_CITY_DEV1007: the hands at the choice run"); } }
     if (st == 1) { const float hm = g_handsModel, ct = g_bodyCoat; g_handsModel = 1.f; g_bodyCoat = 1.f; constexpr float nearPlane = .05f, farPlane = 3000.f; vrhands::draw(sf.eye[eye], sf.hand, grip_held(0), grip_held(1), trigger_value(4), trigger_value(5), w, h, (farPlane + nearPlane) / (farPlane - nearPlane), -2.f * farPlane * nearPlane / (farPlane - nearPlane), true); g_handsModel = hm; g_bodyCoat = ct; }
     g_ieHint1009 = -1.0; if (g_ieOn || now_s() < g_ieHint1009) { if (eye == 0) rec_badge_frame(sf); rec_badge_draw(sf.eye[eye]); } }
+static void book_line1298(const HostStereoFrame& sf,int eye){   /* MPVR_BOOK_LINE_AFTER_1298: after the book, on top */
+    if(!g_clProg)return;
+    if(::g_bookPtH1297>=0&&::g_bookPtH1297<2&&sf.hand[::g_bookPtH1297].valid){   /* MPVR_BOOK_POINTER_1297: the line to the book and the cursor */
+        const HostHand& bh=sf.hand[::g_bookPtH1297];const float* B=::g_bookHit1297;const float* E=sf.eye[eye].pos;
+        float d[3]={B[0]-bh.pos[0],B[1]-bh.pos[1],B[2]-bh.pos[2]},e2[3]={E[0]-bh.pos[0],E[1]-bh.pos[1],E[2]-bh.pos[2]};
+        float sd[3]={d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]};const float l=sqrtf(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
+        if(l>1e-6f){
+            glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            float ev[16];cinemenu_scene::eye_matrix(sf.eye[eye],ev);glUseProgram(g_clProg);glUniformMatrix4fv(g_clVP,1,GL_FALSE,ev);glBindVertexArray(g_clVao);glBindBuffer(GL_ARRAY_BUFFER,g_clVbo);
+            for(int k=0;k<3;k++)sd[k]*=0.002f/l;
+            const float v[18]={bh.pos[0]-sd[0],bh.pos[1]-sd[1],bh.pos[2]-sd[2], B[0]-sd[0],B[1]-sd[1],B[2]-sd[2], B[0]+sd[0],B[1]+sd[1],B[2]+sd[2],
+                               bh.pos[0]-sd[0],bh.pos[1]-sd[1],bh.pos[2]-sd[2], B[0]+sd[0],B[1]+sd[1],B[2]+sd[2], bh.pos[0]+sd[0],bh.pos[1]+sd[1],bh.pos[2]+sd[2]};
+            glUniform4f(g_clCol,0.75f,0.10f,0.06f,0.8f);glBufferSubData(GL_ARRAY_BUFFER,0,sizeof v,v);glDrawArrays(GL_TRIANGLES,0,6);
+            float ed[3]={E[0]-B[0],E[1]-B[1],E[2]-B[2]};float a1[3];for(int k=0;k<3;k++)a1[k]=sd[k]*(0.006f/0.002f);
+            float a2[3]={ed[1]*a1[2]-ed[2]*a1[1],ed[2]*a1[0]-ed[0]*a1[2],ed[0]*a1[1]-ed[1]*a1[0]};const float l2=sqrtf(a2[0]*a2[0]+a2[1]*a2[1]+a2[2]*a2[2]);
+            if(l2>1e-6f){for(int k=0;k<3;k++)a2[k]*=0.006f/l2;
+                const float c[18]={B[0]-a1[0]-a2[0],B[1]-a1[1]-a2[1],B[2]-a1[2]-a2[2], B[0]+a1[0]-a2[0],B[1]+a1[1]-a2[1],B[2]+a1[2]-a2[2], B[0]+a1[0]+a2[0],B[1]+a1[1]+a2[1],B[2]+a1[2]+a2[2],
+                                   B[0]-a1[0]-a2[0],B[1]-a1[1]-a2[1],B[2]-a1[2]-a2[2], B[0]+a1[0]+a2[0],B[1]+a1[1]+a2[1],B[2]+a1[2]+a2[2], B[0]-a1[0]+a2[0],B[1]-a1[1]+a2[1],B[2]-a1[2]+a2[2]};
+                glUniform4f(g_clCol,1.0f,0.92f,0.70f,0.95f);glBufferSubData(GL_ARRAY_BUFFER,0,sizeof c,c);glDrawArrays(GL_TRIANGLES,0,6);}
+            glBindVertexArray(0);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);
+            static double lg;if(now_s()-lg>5.0){lg=now_s();LOG("MPVR_BOOK_LINE_AFTER_1298 MPVR_BOOK_POINTER_1297: hand %d points at the book: line and cursor drawn after the book",::g_bookPtH1297);}
+        }
+    }
+}
 static void cinemenu_draw_actors(const HostStereoFrame& sf,int eye,int w,int h,const float* vpScene) {
     const bool credits=eye==0?endcredits::update(sf):g_creditsOn;   // DEV305: the journey credits own the menu while they play
     if(eye==0){q2ab_tick1412();gpt1188::frame();}   /* MPVR_Q2_AB_DEV1412 */ gpt1188::begin(2,eye); if(!credits&&!g_secretEnv)cinemenu_draw_panel(sf,eye,vpScene); gpt1188::end();
@@ -2372,6 +2403,7 @@ static void cinemenu_draw_actors(const HostStereoFrame& sf,int eye,int w,int h,c
         gpt1188::begin(3,eye); if(!g_secretEnv)painkillers::draw(sfA844,eye,vpScene); gpt1188::end();
         if(eye==0&&!credits&&!g_secretEnv)menu_books::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   // MPVR_BOOKS_DEV246
         gpt1188::begin(3,eye); if(!g_secretEnv)menu_books::draw(sfA844,eye,vpScene); gpt1188::end();
+        if(!g_secretEnv&&!credits)book_line1298(sfA844,eye);   /* MPVR_BOOK_LINE_AFTER_1298 */
         if(eye==0&&!credits&&!g_secretEnv)lamp_update1193(sf,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   /* MPVR_HOUSE_LAMP_1193 */
         if(!g_secretEnv&&cinemenu_house::s_env==0){if(eye==0&&!credits)wardrobe1594::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);gpt1188::begin(3,eye);wardrobe1594::draw(vpScene);gpt1188::end();}   /* MPVR_OUTFITS_DEV1594 */
         { const double t0h = ::now_s();
