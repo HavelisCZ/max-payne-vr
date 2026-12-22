@@ -36,6 +36,18 @@ void sword1210_fist(int, const float*, const float (*)[3], const float* const*) 
 void sword1210_house_draw(const float*) {}
 unsigned sword1210_buttons(unsigned) { return 0; }
 void sword1210_text(const char*) {}
+int fpsarms_hand_pts1303(int, float*, int); bool fpsarms_hand_mid1353(int, float*);
+void rag1202_swing(int, int, int, float) {}
+float g_melee1202 = 0.f;
+namespace rag { struct V { float x, y, z; }; }
+namespace ragg {
+static bool man_near1353(const float*) { return false; }
+static void hand_points1353(int, const rag::V*, int, const void*) {}
+static void hand1352(int, const float*, const float*, const void*, const void*, bool, bool) {}
+static void hold_palm1335(int, const float (*)[3], const float*, const void*, const void*, bool) {}
+static bool hold_busy1335(int) { return false; }
+static bool shield1335(const float*, const float*, const float*) { return false; }
+}
 float g_gore1183 = 0.f;
 bool gore1183_draw(unsigned, int, unsigned, const void*) { return false; }
 void gore1183_eye() {}

@@ -15,6 +15,7 @@ bool gun_ce_turn(float) { return false; }
 int gun_ce_room_index(const void*) { return -1; }
 const void* gun_ce_room_rt(int) { return nullptr; }
 const char* gun_ce_level() { return ""; }
+const char* classic_level1350() { return ""; }
 bool gun_ce_mode() { return false; }
 bool gun_ce_active() { return false; }
 void gun_ce_triple() {}

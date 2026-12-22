@@ -514,6 +514,7 @@ static void melee_tilt(const GunT* g, float rot[9], float pos[3]);
 static void* (*orig_ws_render)(void*, bool);
 static bool drop_hides_set(const void* ws);   // MPVR_ENEMY_DROP_0910 (below)
 // DEV583: enemies' weapons: the HD model at the place of the game's object
+bool classic_orig1348();   /* MPVR_CLASSIC_EXP_1348 */
 static struct { const void* set; const void* owner; int key; double t; } g_npcHd[24];
 static bool ground_room_matrix(const void* item, float M[12], bool* same);
 static void ground_transform(const float in[12], const float M[12], float out[12]);
@@ -550,7 +551,7 @@ static void* hk_ws_render(void* self, bool b) {
     extern bool g_storyCine;   /* DEV685 */ if (r && !g_storyCine && !is_player_ws(self) && *(const int*)((const uint8_t*)self + 0x2d0) == 13) { extern float g_molotovHd; int am_model_of(int); if (g_molotovHd > 0.5f && am_model_of(32) > 0) if (const void* owner = gun_ce_char_of_set(self)) {   // DEV647: an enemy's Molotov: HD (key -32: armory.h's frames)
             int slot = -1; for (int i = 0; i < 24; i++) if (g_npcHd[i].set == self) { slot = i; break; } if (slot < 0) { const double now = now_s(); for (int i = 0; i < 24; i++) if (now - g_npcHd[i].t > 0.5) { slot = i; break; } }
             if (slot >= 0) { if (g_npcHd[slot].set != self) LOG("MPVR_ENEMY_MOLOTOV_DEV647: set %p holds one", self); g_npcHd[slot].set = self; g_npcHd[slot].owner = owner; g_npcHd[slot].key = -32; g_npcHd[slot].t = now_s(); return nullptr; } } }
-    if (r && !g_storyCine && !is_player_ws(self) && !*(void* const*)((const uint8_t*)r + 0x130)) {   // MPVR_ENEMY_HD_DEV583
+    if (r && !classic_orig1348() && !g_storyCine && !is_player_ws(self) && !*(void* const*)((const uint8_t*)r + 0x130)) {   // MPVR_ENEMY_HD_DEV583   /* MPVR_CLASSIC_EXP_1348: the enemies with the game's own guns */
         extern float g_repOn[10]; extern bool g_repReady[10];
         const int wid = *(const int*)((const uint8_t*)self + 0x2d0), rp = wid == 7 ? 0 : wid == 5 ? 1 : wid == 3 || wid == 4 ? 2 : wid == 6 ? 3 : wid == 11 ? 4 : wid == 8 || wid == 9 ? 5 : wid == 14 ? 6 : wid == 10 ? 7 : wid == 15 ? 8 : -1;
         if (rp >= 0 && g_repOn[rp] > 0.5f && g_repReady[rp]) if (const void* owner = gun_ce_char_of_set(self)) {
@@ -857,7 +858,7 @@ static uintptr_t hk_ws_shoot_msg(void* self, const void* msg) {
     { bool magsys_game_blocked_mv(int); int holster_ground_key(int); const int wid2 = *(const int*)((const uint8_t*)self + 0x2d0); if (g && !drop && (wid2 == 3 || wid2 == 4 || wid2 == 5 || wid2 == 8 || wid2 == 9 || wid2 == 15 || holster_ground_key(wid2) == 9) && magsys_game_blocked_mv(g->left ? 0 : 1)) { drop = true; static double tb; if (now_s() - tb > 1.0) { tb = now_s(); LOG("MPVR_SLIDE_TRACE_DEV1107: hand %d: the slide is back / no round in the chamber: no shot", g->left ? 0 : 1); } } }   /* DEV1107 */
     if (g && *(const int*)((const uint8_t*)self + 0x2d0) == 7) { extern bool g_pumpNeed[2]; double magsys_pump_rack_t(int); static double lastShot[2]; const int hh8 = g->left ? 0 : 1; const double tn8 = now_s(); LOG("MPVR_PUMP_RATE_TRACE_DEV1108: hand %d: the game asks for a shot %.0f ms after the last one, %.0f ms after the rack, needs a rack %d, dropped before %d", hh8, (tn8 - lastShot[hh8]) * 1000.0, (tn8 - magsys_pump_rack_t(hh8)) * 1000.0, (int)g_pumpNeed[hh8], (int)drop); if (!drop && !g_pumpNeed[hh8]) lastShot[hh8] = tn8; }   /* DEV1108 */
     if (g && !drop && *(const int*)((const uint8_t*)self + 0x2d0) == 5) { bool armory_flint_game_hand(int); bool armory_flint_try_fire(int); const int fh = g->left ? 0 : 1; if (armory_flint_game_hand(fh) && !armory_flint_try_fire(fh)) drop = true; { bool armory_rev_game_hand(int); bool armory_rev_try_fire(int); if (armory_rev_game_hand(fh) && !armory_rev_try_fire(fh)) drop = true; } }   /* MPVR_REVOLVER_DEV1246 */   /* MPVR_FLINT_DEV1185 */
-    if (g && !drop && *(const int*)((const uint8_t*)self + 0x2d0) == 7) { extern bool g_pumpNeed[2]; bool armory_pump_on(); if (g_pumpNeed[g->left ? 0 : 1] && armory_pump_on()) { drop = true; static double tl; if (now_s() - tl > 1.0) { tl = now_s(); LOG("MPVR_PUMP_DEV1058: hand %d: not racked: no shot", g->left ? 0 : 1); } } }   /* DEV1058 */
+    if (g && !drop && *(const int*)((const uint8_t*)self + 0x2d0) == 7) { extern bool g_pumpNeed[2]; bool armory_pump_on(); if (g_pumpNeed[g->left ? 0 : 1] && !g_classic936 && armory_pump_on()) { drop = true; static double tl; if (now_s() - tl > 1.0) { tl = now_s(); LOG("MPVR_PUMP_DEV1058: hand %d: not racked: no shot", g->left ? 0 : 1); } } }   /* DEV1058 */
     if (g && !drop) { const int wid1386 = *(const int*)((const uint8_t*)self + 0x2d0); if (wid1386 == 8 || wid1386 == 9) { float armory_uzi_gap1386(); static double last1386[2] = {-10.0, -10.0}; static int nDrop1386; const int h1386 = g->left ? 0 : 1; const double tn = now_s(); const double gap = armory_uzi_gap1386() * 0.95;   /* MPVR_INGRAM_RATE_DEV1386 */
         if (tn - last1386[h1386] < gap) { drop = true; nDrop1386++; } else { if (tn - last1386[h1386] < 1.0) { static double tl; if (tn - tl > 2.0) { tl = tn; LOG("MPVR_INGRAM_RATE_DEV1386: hand %d: a round %.0f ms after the last (the house Uzi %.0f ms), %d too early dropped so far", h1386, (tn - last1386[h1386]) * 1000.0, armory_uzi_gap1386() * 1000.0, nDrop1386); } } last1386[h1386] = tn; } } }
     if (g_objLog) LOG("AnimateShooting for set %p (%s): %s, anim index +0x2d4 %d, ammo %d", self, g ? (g->left ? "left gun" : "right gun") : "not a tracked gun", drop ? "DROPPED" : "passed on", *(const int*)((uint8_t*)self + 0x2d4), *(const int*)((uint8_t*)self + 0x2dc));
@@ -866,7 +867,7 @@ static uintptr_t hk_ws_shoot_msg(void* self, const void* msg) {
     if (g) g_gunQuietUntil[(int)(g - g_gun)] = drop ? now_s() + 0.35 : 0.0;
     if (g && !drop && *(const int*)((const uint8_t*)self + 0x2dc) > 0) { const int h1501 = g->left ? 0 : 1; if (s_prOpen1501[h1501]) { s_prOpen1501[h1501] = false; s_prN1501[1]++; } }   /* MPVR_SHOT_LEDGER_DEV1501: the shot closes its press */
     if (g && !drop && *(const int*)((const uint8_t*)self + 0x2dc) > 0) g_gunShotAt[(int)(g - g_gun)] = now_s();
-    if (g && !drop && *(const int*)((const uint8_t*)self + 0x2dc) > 0 && *(const int*)((const uint8_t*)self + 0x2d0) == 7) { extern bool g_pumpNeed[2]; bool armory_pump_on(); if (armory_pump_on()) g_pumpNeed[g->left ? 0 : 1] = true; }   /* DEV1058: the next shot waits for the pump */
+    if (g && !drop && *(const int*)((const uint8_t*)self + 0x2dc) > 0 && *(const int*)((const uint8_t*)self + 0x2d0) == 7) { extern bool g_pumpNeed[2]; bool armory_pump_on(); if (!g_classic936 && armory_pump_on()) g_pumpNeed[g->left ? 0 : 1] = true; }   /* DEV1058: the next shot waits for the pump */
     if (drop) return 0;
     const int clipBefore = *(const int*)((const uint8_t*)self + 0x2dc); if (clipBefore > 0) shot_ev1619(self);   /* MPVR_ROUND_GUARD_DEV1619 */
     uintptr_t result;
@@ -1271,7 +1272,7 @@ static int g_npcIn1115; static float g_pumpOrig1115[2] = {-1.f, -1.f};   /* MPVR
 static void pump_rate_apply() {   /* DEV1109: the manual pump: the game's own cadence of the pump shotgun out of the way (the rack decides), put back when it is off */
     bool armory_pump_on(); if (g_npcIn1115 > 0) return; static float orig = -1.f, origD = -1.f; const void* pl = player_now(); void* ars = pl && arsenal_for_character ? arsenal_for_character(pl) : nullptr; if (!ars || !sw_weapon_db) return;
     uint8_t* db = (uint8_t*)sw_weapon_db(ars, 7); if (!db) return; float* fmax = (float*)(db + 0x98); float* fdef = (float*)(db + 0x9c);
-    if (armory_pump_on()) { if (orig < 0.f) { orig = *fmax; origD = *fdef; } g_pumpOrig1115[0] = orig; g_pumpOrig1115[1] = origD; if (*fmax < 14.f) { *fmax = 15.f; *fdef = 15.f; LOG("MPVR_PUMP_RATE_DEV1109: the pump shotgun's own cadence %.2f / %.2f shots/s -> 15: the rack decides", orig, origD); } }
+    if (!g_classic936 && armory_pump_on()) { if (orig < 0.f) { orig = *fmax; origD = *fdef; } g_pumpOrig1115[0] = orig; g_pumpOrig1115[1] = origD; if (*fmax < 14.f) { *fmax = 15.f; *fdef = 15.f; LOG("MPVR_PUMP_RATE_DEV1109: the pump shotgun's own cadence %.2f / %.2f shots/s -> 15: the rack decides", orig, origD); } }
     else if (orig > 0.f) { *fmax = orig; *fdef = origD; LOG("MPVR_PUMP_RATE_DEV1109: the pump shotgun's own cadence back to %.2f", orig); orig = -1.f; } }
 /* MPVR_NPC_RATE_1115: while one of these lives the pump shotgun's record holds the game's own cadence (the enemies share it with the player) */
 struct NpcRate1115 { float* f = nullptr; float m = 0.f, d = 0.f;
@@ -1914,7 +1915,9 @@ static bool weapon_push_gesture(int hand){
     return hand>=0&&hand<2&&grip_held(hand)&&trigger_value(hand?5:4)>=.6f;
 }
 void blade1209_swing(int hand, const char* name, const float* grip, const float* along, const float* edge); bool blade1209_test();   /* MPVR_BLADE_1209 (ragdoll_game1599.h) */
+extern float g_melee1202; void rag1202_swing(int hand, int kind, int style, float speed);   /* MPVR_MELEE_1202 (ragdoll_game1599.h) */
 static void melee_swing(GunT& g, int hand, const HostHand& hh, const CamSave& base, const float Pc[3], bool bare) {
+    if (bare && g_classic936) return;   /* no fist fighting in CLASSIC */
     static const float kSwingSpeed = 2.5f;   // m/s of the controller in the room
     static float samples[2][2][3];
     static double stamps[2][2], cooldown[2][2];
@@ -1936,7 +1939,7 @@ static void melee_swing(GunT& g, int hand, const HostHand& hh, const CamSave& ba
     if (!ok || t < cool[hand] || !mel_msg_ctor || !mel_msg_dtor || !orig_ws_create || !g.ws || (!bare && holster_stowed()) || !g_isInGame || !*g_isInGame) return;
     const float speed = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) / dt;
     if (bare) {
-        if (speed < 1.f) armed[hand]=true;
+        if (speed < (g_melee1202 > .5f ? 1.5f : 1.f)) armed[hand]=true;   /* MPVR_PUNCH_NOT_GRAB_1352: a quick series of punches */
         if (!armed[hand] || !std::isfinite(speed) || speed > 12.f) return;
     }
     if (!std::isfinite(speed) || speed > 20.f) return;   // MPVR_JUMP_GUARD_0910: no hand moves like this: a tracking glitch
@@ -1951,7 +1954,7 @@ static void melee_swing(GunT& g, int hand, const HostHand& hh, const CamSave& ba
     if (dl < 1e-5f) return;
     for (int k = 0; k < 3; k++) d[k] /= dl;
     if(weapon_push_gesture(hand))thrown_shot_hit(Pc, d, 0.9f, 6.f); // DEV194: only grip + trigger may bat weapons; other melee targets retain their existing behavior
-    cool[hand] = t + 0.45;
+    cool[hand] = t + (bare && g_melee1202 > .5f ? 0.26 : 0.45);
     uint8_t* self = (uint8_t*)g.ws;
     const char* name = "bullet_leadpipe";
     if (!bare && arsenal_for_character && arsenal_weapon_id_by_name) {
@@ -1960,6 +1963,10 @@ static void melee_swing(GunT& g, int hand, const HostHand& hh, const CamSave& ba
         const int bat = arsenal ? arsenal_weapon_id_by_name(arsenal, "baseballbat") : -1;
         if (bat >= 0 && *(const int*)(self + 0x2d0) == bat) name = "bullet_baseballbat";
     }
+    {   /* MPVR_MELEE_1202: what hits and how, for the ragdoll's reaction: the swing seen from the eyes (rel: x right, y up, z forward) */
+        int kind = 0; if (!bare) { kind = 1; const int wid = *(const int*)(self + 0x2d0); const void* pl = player_now(); const void* ar = pl && arsenal_for_character ? arsenal_for_character(pl) : nullptr;
+            if (!strcmp(name, "bullet_baseballbat")) kind = 4; else if (ar && arsenal_weapon_id_by_name && wid >= 0 && wid == arsenal_weapon_id_by_name(ar, "leadpipe")) kind = 3; else if (vr_twohand_long_gun(wid)) kind = 2; }
+        const float ux = rel[0] / dl, uy = rel[1] / dl, uz = rel[2] / dl; const int style = uy > .55f ? 2 : uy < -.60f ? 3 : fabsf(ux) > .60f && fabsf(ux) > fabsf(uz) ? 1 : 0; rag1202_swing(hand, kind, style, speed); }
     // emitting frame: its -y is the swing (the projectiles' own Direction is (0,-1,0)); x the controller's right made square to it
     float r[9];
     const float* cr = g.ctrl;
@@ -2121,7 +2128,7 @@ static uintptr_t hk_proj_hit_char(void* self, const void* m, void* v, void* ch, 
                 s.covered = vr_body_covered(s.from) ? 1 : 0;
                 if (s.covered) LOG("MPVR_VR_COVER_0900: an enemy bullet is blocked by cover (the player's body is behind the level)");
             }
-            if (s.covered) return 0;   // a miss: no hit on the player, the bullet flies on
+            { bool shield1335(const void*, const void*, const void*); if (!s.covered && shield1335(m, v, m2)) s.covered = 1; }   /* MPVR_HOLD_1335 */ if (s.covered) return 0;   // a miss: no hit on the player, the bullet flies on
             break;
         }
     }
@@ -2721,7 +2728,7 @@ static void world_to_track(const CamSave& base, const float W[3], bool dir, floa
 // MPVR_THROW_WORLD_0910: thrown weapons in the game world of Max's room: flight, bounces off the level, lying where they land.
 const void* vr_max_room();   // game.cpp
 bool vr_level_blocked(const void* room, const float from[3], const float to[3]);
-static struct Thrown { float surfDy, lift; int ammoId, ammoAmt; bool on, rest, spare, drop, nativeGone; const void* item; int key; const void* room; float pos[3], vel[3], ax[3][3], w[3], track[3], tgt[3][3], settle; bool rigid; float center[3],dimensions[3],ends[2]; double trackT, t0; bool stay, level; float lwp[3]; bool hasEx; int exPend; float ex[12]; int lwKey; const void* oRoom; float oPos[3], oAx[3][3]; bool pair879; int vis880 = -1; const void* phys890 = nullptr; bool pair2_894 = false; int clip917 = -1; } g_thrown[32];   /* DEV917: the rounds in the enemy's clip */   /* DEV894: the second of a pair, a drop of its own */   /* DEV890: the room an enemy drop really lies in */   // DEV880: the second of a pair (index of the first), no item   /* DEV831: where it came to rest */   /* DEV681: stay */   // tgt / settle: lying down flat after it stopped (settle < 0: no)
+static struct Thrown { float surfDy, lift; int ammoId, ammoAmt; bool on, rest, spare, drop, nativeGone; const void* item; int key; const void* room; float pos[3], vel[3], ax[3][3], w[3], track[3], tgt[3][3], settle; bool rigid; float center[3],dimensions[3],ends[2]; double trackT, t0; bool stay, level; float lwp[3]; bool hasEx; int exPend; float ex[12]; int lwKey; const void* oRoom; float oPos[3], oAx[3][3]; bool pair879; int vis880 = -1; const void* phys890 = nullptr; bool pair2_894 = false; int clip917 = -1; int var1332 = -1; } g_thrown[32];   /* MPVR_OWN_VAR_1332: its own variant (-1: by the key) */   /* DEV917: the rounds in the enemy's clip */   /* DEV894: the second of a pair, a drop of its own */   /* DEV890: the room an enemy drop really lies in */   // DEV880: the second of a pair (index of the first), no item   /* DEV831: where it came to rest */   /* DEV681: stay */   // tgt / settle: lying down flat after it stopped (settle < 0: no)
 
 static bool drop_hide873(const void* item, int key, const float* ipos) {   // DEV873: the game's item of a drop not linked yet is not drawn next to its fall
     { const int kf = key == 1 || key == 2 ? 1 : key == 7 || key == 8 ? 7 : 0;   /* DEV898: the pair's second lies without its item: that item is not drawn */
@@ -2872,6 +2879,7 @@ int gun_catch(const float gp[3], bool* spare, int hand) {
     LOG("MPVR_THROW_WORLD_0910: caught at %.2f m (%s)", sqrtf(bd), best->rest ? "lying" : "flying");
     gun_world_grab_consume(hand);
     best->on=false; if(spare)*spare=enemySpare||(best->spare&&!best->drop);
+    { void holster_catch_var1332(int, int, int); holster_catch_var1332(hand, best->key, best->var1332); }   /* MPVR_OWN_VAR_1332 */
     { const float* z724 = g_thrownZ[best - g_thrown]; float dg724 = 0.f, df724 = 0.f; for (int k = 0; k < 3; k++) { const float a = best->track[k] - gp[k], b = a - armory_front_dist(best->key) * z724[k]; dg724 += a * a; df724 += b * b; } LOG("MPVR_PICK_DEV724: hand %d took key %d by its %s: %.0f cm from the grip, %.0f cm from the front", hand, best->key, bestFront ? "front" : "grip", sqrtf(dg724) * 100.f, sqrtf(df724) * 100.f); }
     if(hand>=0&&hand<2){g_heldLw[hand].on=best->level;g_heldLw[hand].key=best->lwKey;memcpy(g_heldLw[hand].p,best->lwp,12);}   /* DEV970 */
     if(best->level){ void gun_lw_taken(const void*); gun_lw_taken(best); }   /* DEV682 */ if(bestFront){g_frontPick.hand=hand;g_frontPick.key=retKey>0?retKey:best->key;g_frontPick.t=now_s();}   /* DEV659 */
@@ -3594,6 +3602,8 @@ static bool item_body_axes(const void* item, float ax[3][3]) { const ItemBody* b
 #include "char_editor_stub.h"
 #include "killcam_log_stub.h"
 #include "ragdoll_stub.h"
+bool shield1335(const void* m, const void* v, const void* c) { return ragg::shield1335((const float*)m, (const float*)v, (const float*)c); }   /* MPVR_HOLD_1335 */
+bool hold_busy1335(int h) { return ragg::hold_busy1335(h); }
 #include "ragna_dancer.h"   // DEV310
 // DEV650: a Discman put down in the game: kept in the world, given back in tracking space every frame
 static struct { bool on, pending; const void* room; float w[3], wa[3][3]; DiscmanDraw t; } g_dmPut;
@@ -3901,9 +3911,9 @@ void gun_ground_emit(const CamSave& base) {
             { float dp[3] = {t.pos[0], t.pos[1] - t.lift, t.pos[2]}; for (int h = 0; h < 2; h++) { const float e = g_handWorldValid[h] ? pull_e1163(h, &t) : 0.f; if (e > 0.f) { pull_turn1164(e, t.pos, g_handWorld[h], tax1164); for (int k = 0; k < 3; k++) dp[k] += (g_handWorld[h][k] - dp[k]) * e; } } world_to_track(base, dp, false, p); }   // DEV219   /* MPVR_WEAPON_MAGNET_1163/1164 */
             for (int i = 0; i < 3; i++) { world_to_track(base, tax1164[i], true, a[i]); const float l = sqrtf(a[i][0] * a[i][0] + a[i][1] * a[i][1] + a[i][2] * a[i][2]); if (l > 1e-6f) for (float& c : a[i]) c /= l; }
             memcpy(t.track, p, 12); t.trackT = tn; memcpy(g_thrownZ[&t - g_thrown], a[2], 12);   // DEV477
-            { extern float g_remFr[64][13]; extern int g_remNFr; if (t.hasEx && g_remNFr < 64) { float* d = g_remFr[g_remNFr++]; exact_to_track(base, t.ex, d); d[12] = (float)(armory_rep_of(t.key) + 20); { extern bool g_remFrAnton[64]; extern int g_remFrVar[64]; int holster_world_var1257(int); const int v1189 = !t.drop ? holster_world_var1257(t.key) : 0;   /* DEV1257 */ g_remFrVar[g_remNFr - 1] = v1189; g_remFrAnton[g_remNFr - 1] = v1189 == 1; }   /* MPVR_VARIANT_DEV1189 */ continue; } }   // DEV782
+            { extern float g_remFr[64][13]; extern int g_remNFr; if (t.hasEx && g_remNFr < 64) { float* d = g_remFr[g_remNFr++]; exact_to_track(base, t.ex, d); d[12] = (float)(armory_rep_of(t.key) + 20); { extern bool g_remFrAnton[64]; extern int g_remFrVar[64]; int holster_world_var1257(int); const int v1189 = !t.drop || g_classic936 ? holster_world_var1257(t.key) : 0;   /* DEV1257 */ g_remFrVar[g_remNFr - 1] = v1189; g_remFrAnton[g_remNFr - 1] = v1189 == 1; }   /* MPVR_VARIANT_DEV1189 */ continue; } }   // DEV782
             if (t.drop && holster_extra_pair(t.key) && !holster_beretta_spare_ok(t.key)) holster_ammo_mesh(p, a[2], t.rest ? holster_model_below(t.key, t.ax) : 0.f, t.key);   // DEV231: the ammo box
-            else { { extern int g_frAntonCtx; int holster_world_var1257(int); int armory_variant_key(int); g_frAntonCtx = holster_world_var1257(t.key); }   /* MPVR_GROUND_OWN_1237: lying / dropped: the variant the hand will get, never the loadout's */   /* MPVR_GROUND_VAR_1229 */   /* DEV1257 */   /* MPVR_VARIANT_DEV1189 */ holster_world_model(p, a[0], a[1], a[2], t.key); { extern int g_frAntonCtx; g_frAntonCtx = -1; }   /* DEV1170 */   // flying, or lying on its side (set when it settled)
+            else { { extern int g_frAntonCtx; int holster_world_var1257(int); int armory_variant_key(int); g_frAntonCtx = t.var1332 >= 0 ? t.var1332 : holster_world_var1257(t.key); { extern bool g_frWorld1331; g_frWorld1331 = true; } }   /* MPVR_GAME_REST_DRAW_1331 */   /* MPVR_GROUND_OWN_1237: lying / dropped: the variant the hand will get, never the loadout's */   /* MPVR_GROUND_VAR_1229 */   /* DEV1257 */   /* MPVR_VARIANT_DEV1189 */ holster_world_model(p, a[0], a[1], a[2], t.key); { extern int g_frAntonCtx; g_frAntonCtx = -1; extern bool g_frWorld1331; g_frWorld1331 = false; }   /* DEV1170 */   // flying, or lying on its side (set when it settled)
             }   // DEV880: 8.79's copy beside it removed
             if (g_surfDbg > 0.5f && g_spot.valid && g_spot.t == &t && t.rest) {   // DEV213 markers: red = engine collision under it, green = the model's lowest point
                 const float lo[3] = {t.pos[0], t.pos[1] - holster_model_below(t.key, t.ax) * g_worldScale, t.pos[2]}, co[3] = {t.pos[0], g_spot.coll, t.pos[2]};
@@ -3930,7 +3940,7 @@ void gun_ground_emit(const CamSave& base) {
         { float gw[3] = {g.pos[0], g.pos[1], g.pos[2]}; for (int h = 0; h < 2; h++) { const float e = g_handWorldValid[h] ? pull_e1163(h, g.item) : 0.f; if (e > 0.f) { pull_turn1164(e, g.pos, g_handWorld[h], gax1164); for (int k = 0; k < 3; k++) gw[k] += (g_handWorld[h][k] - gw[k]) * e; } } world_to_track(base, gw, false, p); }   /* MPVR_WEAPON_MAGNET_1163/1164: on its way to the hand, turning */
         for (int i = 0; i < 3; i++) { world_to_track(base, gax1164[i], true, a[i]); const float l = sqrtf(a[i][0] * a[i][0] + a[i][1] * a[i][1] + a[i][2] * a[i][2]); if (l > 1e-6f) for (float& c : a[i]) c /= l; }
         if (holster_extra_pair(g.key) && !holster_beretta_spare_ok(g.key)) holster_ammo_mesh(p, a[2], holster_model_below(g.key, g.ax), g.key);   // DEV231
-        else { extern int g_frAntonCtx; int armory_variant_key(int); int holster_world_var1257(int); g_frAntonCtx = holster_world_var1257(g.key); holster_world_model(p, a[0], a[1], a[2], g.key); g_frAntonCtx = -1;   /* MPVR_GROUND_OWN_1237 */   /* MPVR_GROUND_VAR_1229: as it will be in the hand */
+        else { extern int g_frAntonCtx; int armory_variant_key(int); int holster_world_var1257(int); g_frAntonCtx = holster_world_var1257(g.key); { extern bool g_frWorld1331; g_frWorld1331 = true; holster_world_model(p, a[0], a[1], a[2], g.key); g_frWorld1331 = false; } g_frAntonCtx = -1;   /* MPVR_GAME_REST_DRAW_1331 */   /* MPVR_GROUND_OWN_1237 */   /* MPVR_GROUND_VAR_1229: as it will be in the hand */
             static int lk = -1, lv = -9; const int v = holster_world_var1257(g.key); if (g.key != lk && armory_variant_key(g.key) != v) LOG("MPVR_GROUND_OWN_1237: key %d lying in the level drawn as ITS OWN weapon (variant %d), not as the loadout's variant %d", g.key, v, armory_variant_key(g.key)); if (g.key != lk || v != lv) { lk = g.key; lv = v; LOG("MPVR_GROUND_VAR_1229: key %d lying in the level drawn as variant %d (the one the hand gets)", g.key, v); } }   // exactly as the game places it
     }
     if (const uint8_t* pl1012 = player_now()) for (auto& hi : g_heldItems) { if (!hi.item || hi.hand < 0) continue; for (auto& g : g_small) if (g.item == hi.item && now - g.t > 0.03) { void* it = hi.item; const int h = hi.hand, kd = g.kind; if (g_handWorldValid[h] && now - g_handWorldT < 0.25 && pickup_item_in_room(it)) { hk_item_pickup(it, (void*)pl1012); if (held_find(it) && pickup_item_in_room(it)) { g.room = vr_max_room(); g.t = now; small_held_place(g, kd, h, g_worldScale); hi.seen = now; static double tl; if (now - tl > 3.0) { tl = now; LOG("MPVR_HELD_ROOM_DEV1012: the game does not draw the item in hand %d (its room): placed at the hand", h); } } } break; } }   /* DEV1012 */
@@ -4177,9 +4187,14 @@ void gun_unarmed_frame(const HostStereoFrame& sf,const CamSave& base,bool enable
             if(held.valid && (held.left?0:1)==hand) occupied=true;
         if(g_vrTwoHandAttached && g_vrTwoHandSupport==hand) occupied=true;
         if(holster_hand_has_prop(hand)) occupied=true;
+        HostHand hm1353 = sf.hand[hand];   /* MPVR_SKIN_GRAB_1353: the hand that is drawn, not the controller */
+        if (!g_classic936 && enabled && !fresh && player && sf.valid && sf.hand[hand].valid) { float m[3]; if (fpsarms_hand_mid1353(hand, m) && fabsf(m[0] - hm1353.pos[0]) + fabsf(m[1] - hm1353.pos[1]) + fabsf(m[2] - hm1353.pos[2]) < .35f) memcpy(hm1353.pos, m, 12); float ax[3][3], c[3]; hand_world(hm1353, base, ax, c);
+            if (!occupied && ragg::man_near1353(c)) { static float b[4096 * 3]; const int n = fpsarms_hand_pts1303(hand, b, 4096); if (n > 0) { rag::V o[48]; const int k = n < 48 ? n : 48; for (int i = 0; i < k; i++) { HostHand q = sf.hand[hand]; memcpy(q.pos, b + (size_t)((long long)i * n / k) * 3, 12); hand_world(q, base, ax, c); o[i] = {c[0], c[1], c[2]}; } ragg::hand_points1353(hand, o, k, vr_room_of(player)); } } }
+        {   /* MPVR_HOLD_1335 */ const bool can = !g_classic936 /* MPVR_CLASSIC_SEPARATE_1350 */ && enabled && !fresh && player && sf.valid && sf.hand[hand].valid && !occupied && grip_held(hand); float hx[3][3] = {}, hp[3] = {}; if (can) hand_world(sf.hand[hand], base, hx, hp); ragg::hold_palm1335(hand, hx, hp, player, can ? vr_room_of(player) : nullptr, can); }
+        {   /* MPVR_TOUCH_1352: the hand, whatever it does or holds */ const bool can = !g_classic936 && enabled && !fresh && player && sf.valid && sf.hand[hand].valid; float hx[3][3] = {}, hp[3] = {}; if (can) hand_world(hm1353, base, hx, hp); ragg::hand1352(hand, hp, base.pos, player, can ? vr_room_of(player) : nullptr, can, occupied); }
         GunT fist={};
         if(enabled && !fresh && player && sf.valid && sf.hand[hand].valid &&
-           !occupied && g_nPlayerWs>0) {
+           !occupied && !ragg::hold_busy1335(hand) && g_nPlayerWs>0) {
             fist.ws=g_playerWs[0];
             float axes[3][3],pos[3];hand_world(sf.hand[hand],base,axes,pos);
             memcpy(fist.ctrl,axes,sizeof axes);

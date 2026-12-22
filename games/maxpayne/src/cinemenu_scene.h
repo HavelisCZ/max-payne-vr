@@ -6,6 +6,7 @@ extern "C" void gltag1520(const char* tag, int eye);   /* MPVR_GL_TRACE_DEV1520 
 #pragma once
 #include <GLES3/gl3.h>
 const char* lamp_fs1193(const char* fs); GLuint lamp_reg1193(GLuint p);   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
+/* MPVR_TV_1338: the start stays at the fireplace (1339) */
 void lamp_begin1193(const HostStereoFrame& sf, int eye); void lamp_end1193(); extern float g_fireMenu1196; void lamp_draw1193(const float* vp); void log_draw_g1195(const float* vp);
 #include <algorithm>
 #include <cmath>

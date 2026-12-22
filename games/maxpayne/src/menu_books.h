@@ -9,6 +9,7 @@ const char* mpvr_mode_sfx943();   /* DEV943: "_classic" in CLASSIC */
 // chapter marked in <root>/mpvr_chapters.txt (one mission id per line); the DEV package has every chapter open. Nothing of the menu, the hands or the props is touched:
 // one new header, drawn and updated from cinemenu_draw_actors.
 #pragma once
+int next1339(); bool next1339_go(const char* who); void next1339_set(int m);   /* MPVR_NEXT_CHAPTER_1339 */
 #include <GLES3/gl3.h>
 const char* lamp_fs1193(const char* fs); GLuint lamp_reg1193(GLuint p);   /* MPVR_HOUSE_LAMP_1193 (lamp1193.h) */
 #include <cmath>
@@ -35,6 +36,7 @@ float armory_table_top1420(float x, float z, float y); bool armory_put_frozen142
 void itemgrip_xform(int type, int h, const float* O, const float* HX, const float* HY, const float* HZ, float scale, float* P, float (*A)[3]);   // armory.h (DEV554)
 extern float g_itemGrip[110][6]; void itemgrip_io(bool save); extern float g_fedOn;   /* DEV1163 */
 extern float g_secretOpen; extern bool g_roscoeMode, g_roscoeArmed;   /* DEV1008, DEV1020 */
+bool g_tvVideo1338 = false;   /* MPVR_TV_1338: the television plays the video */
 namespace menu_books {
 static const float kHalfW = 0.16f, kHalfH = 0.115f, kThick = 0.028f, kHinge = 0.014f, kPageY = 0.0204f;
 static const float kDefault[3][7] = {{-0.17f, -1.28f, -1.85f, 0.f, 0.f, 0.f, 1.f}, {0.07f, -1.28f, -1.85f, 0.f, 0.f, 0.f, 1.f}, {0.31f, -1.28f, -1.85f, 0.f, 0.f, 0.f, 1.f}};
@@ -424,6 +426,7 @@ static void hinge_m(float open, float* m) {   // the left part: rotation about t
     m[12] = s * kHinge; m[13] = kHinge - c * kHinge;
 }
 static void mul(const float* a, const float* b, float* o) { for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) { float s = 0; for (int k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } }
+static bool on_body1352() { return !::g_classic936; }   /* MPVR_BODY_ITEMS_1352: not held = in the middle holster, never in the house */
 static void release_hand(int h, const HostStereoFrame& sf) {
     const int b = s_held[h]; s_held[h] = -1; const int o = 1 - h; s_dirty = true;
     if (s_held[o] == b) {   // the other hand keeps it: no jump
@@ -431,6 +434,7 @@ static void release_hand(int h, const HostStereoFrame& sf) {
         LOG("MPVR_BOOKS_DEV266: book %d: the %s hand lets go, the %s hand holds it", b + 1, h ? "right" : "left", o ? "right" : "left"); return;
     }
     LOG("MPVR_BOOKS_DEV246: book %d put back", b + 1);
+    if (on_body1352()) { s_closed1421[b] = false; s_fall = false; ::belt_set1342(1); host_haptic(20); LOG("MPVR_BODY_ITEMS_1352: the book let go: back in the middle holster"); return; }
     s_closed1421[b] = false;   /* MPVR_BOOK_TRIGGER_DEV1421: taken again = open */
     {   // DEV436: where it was let go is its new place, saved (RESET puts it back)
         float Rs[9], ps[3], e[3]; track_to_scene(s_curR[b], s_curP[b], Rs, ps); R_euler(Rs, e);
@@ -449,7 +453,7 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
         const float r = house_rest_y(bp[0], bp[2], bp[1]); if (r < -1e8f || y <= r) { if (r > -1e8f) y = r; s_fall = false; s_vy = 0.f; bp[4] = bp[5] = 0.f; bp[1] = y; save_poses(); LOG("MPVR_BOOKS_DEV438: the book lies at %.3f %.3f %.3f", bp[0], y, bp[2]); }
         else bp[1] = y;
     } else if (s_held[0] == 0 || s_held[1] == 0) s_fall = false;
-    if (now_s() - s_tblT1420 > 0.5 && !s_fall) { s_tblT1420 = now_s();   /* MPVR_PROP_ON_TABLE_DEV1420: a book under the weapon table's top (its old coffee table home, or fallen under it) lies on the top */
+    if (!on_body1352() && now_s() - s_tblT1420 > 0.5 && !s_fall) { s_tblT1420 = now_s();   /* MPVR_PROP_ON_TABLE_DEV1420: a book under the weapon table's top (its old coffee table home, or fallen under it) lies on the top */
         for (int b = 0; b < 3; b++) { if (s_held[0] == b || s_held[1] == b) continue; float* bp = g_bookPose[b]; const float t = ::armory_table_top1420(bp[0], bp[2], bp[1]);
             if (t > bp[1] + 0.02f && t < bp[1] + 1.2f) { LOG("MPVR_PROP_ON_TABLE_DEV1420: BOOK_%d at %.2f %.2f %.2f was under the weapon table: onto its top %.2f", b + 1, bp[0], bp[1], bp[2], t); bp[1] = t; bp[4] = bp[5] = 0.f; s_dirty = true; save_poses(); } } }
     chapvid::housekeeping();   // DEV256: a firefight recording that was still open when the game ended is closed here
@@ -471,7 +475,7 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
             } else {
                 float hp[3]; cinemenu_rig::to_scene(sf.hand[h].pos, hp);
                 int best = -1; float bd = 0.14f * 0.14f;
-                for (int b = 0; b < 1; b++) {   // DEV436: one book
+                for (int b = 0; b < (on_body1352() ? 0 : 1); b++) {   // DEV436: one book; MPVR_BODY_ITEMS_1352: belt1342 gives it
                     if (s_held[0] == b || s_held[1] == b) continue;
                     float m[16], c[3]; rest_m(b, m); book_center(b, m, c);
                     const float d = (hp[0] - c[0]) * (hp[0] - c[0]) + (hp[1] - c[1]) * (hp[1] - c[1]) + (hp[2] - c[2]) * (hp[2] - c[2]);
@@ -536,7 +540,8 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
                     else if (hover == 71) { if (now_s() - s_menuT1297 > 0.4) { s_menuT1297 = now_s(); cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); LOG("MPVR_BOOK_MENU_1297: BACK on the page %s", g_cmNativePage.heading); } }
                     else if (hover == 72) { s_menuFirst1297 = s_menuFirst1297 + 10 < g_cmNativePage.count ? s_menuFirst1297 + 10 : 0; }
                     else if (hover >= 200 && hover - 200 < g_cmNativePage.count && now_s() - s_menuT1297 > 0.4) { const int i = hover - 200; const auto& w = g_cmNativePage.rows[i];
-                        if (g_cmNativePage.root && g_cmPlayed && !g_cmChapterDone && strcasestr(w.label, "resume")) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: Resume Game: back to the paused game"); }
+                        if (g_cmNativePage.root && ::next1339() >= 0 && strcasestr(w.label, "resume")) ::next1339_go("the book's game menu");
+                        else if (g_cmNativePage.root && g_cmPlayed && !g_cmChapterDone && strcasestr(w.label, "resume")) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: Resume Game: back to the paused game"); }
                         else if (w.enabled) { s_menuT1297 = now_s(); const bool ok = cinemenu_bridge::request(g_cmNativePage, i, cinemenu_bridge::Select); LOG("MPVR_BOOK_MENU_1297: row %d \"%s\" on the page %s: %s", i, w.label, g_cmNativePage.root ? "MAIN" : g_cmNativePage.heading, ok ? "chosen" : "NOT TAKEN"); }
                         else LOG("MPVR_BOOK_MENU_1297: row %d \"%s\" is off in the game", i, w.label); }
                     s_dirty = true; }
@@ -552,7 +557,7 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
                     if (ok) ::armory_mission_start();   // DEV344
                 }
                 else if (hover >= 60 && hover <= 62) {   /* MPVR_BOOK_LSR_1296 MPVR_BOOK_MENU_1297: through the game's own menu */
-                    if (hover == 62) { if (g_cmPlayed && !g_cmChapterDone) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: RESUME: back to the paused game"); } else { s_bookMenu1297 = true; if (!g_cmNativePage.root) cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); else menu_pick1297("resume"); } }
+                    if (hover == 62) { if (::next1339() >= 0) ::next1339_go("the book"); else if (g_cmPlayed && !g_cmChapterDone) { ::g_bookBack1296 = now_s(); LOG("MPVR_BOOK_MENU_1297: RESUME: back to the paused game"); } else { s_bookMenu1297 = true; if (!g_cmNativePage.root) cinemenu_bridge::request(g_cmNativePage, 0, cinemenu_bridge::Back); else menu_pick1297("resume"); } }
                     else { s_bookMenu1297 = true; s_menuN1297 = -1; if (g_cmNativePage.root) menu_pick1297(hover == 60 ? "load" : "save"); else LOG("MPVR_BOOK_MENU_1297: %s: the game shows the page %s, the book shows it", hover == 60 ? "LOAD" : "SAVE", g_cmNativePage.heading); }
                     host_haptic(30); s_dirty = true; }
                 else if (hover == 4 && s_vid.state == 2) s_replay = true;
@@ -579,13 +584,14 @@ static void update(const HostStereoFrame& sf, bool inputAllowed) {
     {   // DEV256: the screen of the open book plays the video of the shown chapter (looping); closing the book closes the video
         const bool show = hb >= 0 && s_b[hb].open >= 0.99f && s_vid.state == 2;
         s_vidBook = show ? hb : -1;
-        if (chapvid::play_tick(show ? s_vid.path : std::string(), s_replay && show)) s_dirty = true;   // an error appeared: the page says so
+        if ((show || !::g_tvVideo1338) && chapvid::play_tick(show ? s_vid.path : std::string(), s_replay && show)) s_dirty = true;   // an error appeared: the page says so
         s_replay = false;
     }
 }
 
 static void draw_book(const HostStereoFrame& sf, int eye, const float* vpScene, int b) {
     const int h = (s_held[0] == b || s_held[1] == b) ? (s_prim[b] >= 0 ? s_prim[b] : (s_held[0] == b ? 0 : 1)) : -1;
+    if (h < 0 && on_body1352()) return;   /* MPVR_BODY_ITEMS_1352 */
     float m[16], vp[16];
     if (h >= 0 && sf.hand[h].valid) { memcpy(m, s_curM[b], 64); cinemenu_scene::eye_matrix(sf.eye[eye], vp); }
     else { rest_m(b, m); memcpy(vp, vpScene, 64); }

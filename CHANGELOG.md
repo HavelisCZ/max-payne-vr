@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0 (build 1354)
+
+- New: grab enemies with your empty hands, dead or alive: hold a hostage, use him as a shield, drag, lift and throw bodies with one or both hands; the hand takes him exactly where it touches his body
+- New: your hands are solid: push an arm, the chest or the head aside; throwing his arm away moves only the arm, a hard jerk pulls the whole man
+- New: punches and weapon blows hit with the real reactions again (SETTINGS > PLAYER > MELEE)
+- New: the old CRT television in the house is the game menu too, with its own remote; without the remote it plays your last killcams (SETTINGS > GRAPHICS > KILLCAM ON THE TV turns it off)
+- New: one middle belt holster in the house for the Discman, the book and the TV remote, the thumb switches between them; in a mission only the Discman, and only if you turn on SETTINGS > AUDIO > DISCMAN ON THE BODY
+- New: CLASSIC mode is completely separate from NIGHTMARE: the original weapons, automatic reloading, its own menu in the style of a night city, the full body and its own calibration
+- New: new default calibration of fingers, hands, arms, weapons and aim lines for everybody (it replaces yours once, your old files are kept in zaloha_caldef1351)
+- New: a magazine left in the magwell slides out or in by gravity, your palm can push it home
+- Improved: the red dot and the aim line follow the real barrel of the calibrated weapon
+- Improved: weapons taken in the house go back to their own place by hand
+- Improved: the menu at the fireplace is on again (SETTINGS > PLAYER > FIREPLACE MENU); the music in the menu plays at 50 %
+- Improved: playing seated: Max keeps his legs straight, crouching always works, recentering puts your feet on the floor
+- Fixed: RESUME after a finished chapter starts the next chapter
+- Fixed: the house after a pause always opens standing; HOLSTERS BY HAND turns itself off in the game
+- Fixed: low frame rate in the menu that stayed after an unrelated crash
+
 ## 1.4.1 (build 1298)
 
 - New: the book on the table is the game menu: LOAD shows your saves, SAVE and RESUME work from the pause; a red line and a cursor show where you point

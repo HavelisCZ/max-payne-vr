@@ -637,7 +637,7 @@ static void draw(const HostStereoEye& eye,const HostHand hands[2],bool leftGrip,
                             auto onSleeve1167=[&](int i){float cr[3];qv(rq[i],cC,cr);const float x=rp[i][0]+cr[0],y=rp[i][1]+cr[1],z=rp[i][2]+cr[2];return x*x+y*y<.15f*.15f&&z>-.08f&&z<.45f;};   /* MPVR_HUD_PLACE_1167 */
                             static float oq1167[4],op1167[3];static bool gPrev1167[2];
                             if(have[pi1165]&&!grab[hs]&&!onSleeve1167(pi1165)){have[pi1165]=false;LOG("MPVR_HUD_PLACE_1167: the saved place is off the sleeve: the standard place on it");}
-                            if(g_whPlace1140>.5f&&!g_whPreview1140){g_whPlace1140=0.f;LOG("MPVR_HUD_PLACE_1167: the game goes on: PLACE WRIST HUD off by itself");}
+                            if(g_whPlace1140>.5f&&!g_whPreview1140&&!::g_classic936){g_whPlace1140=0.f;LOG("MPVR_HUD_PLACE_1167: the game goes on: PLACE WRIST HUD off by itself");}
                             if(!have[pi1165]){const float h2=.70710678f;rq[pi1165][0]=0.f;rq[pi1165][1]=0.f;rq[pi1165][2]=h2;rq[pi1165][3]=h2;float cr[3];qv(rq[pi1165],cC,cr);rp[pi1165][0]=-.062f-cr[0];rp[pi1165][1]=-cr[1];rp[pi1165][2]=.10f-cr[2];have[pi1165]=true;}   /* on the outer side of the sleeve, 10 cm from the cuff */
                             float vq[4],vp[3];qm(F,rq[pi1165],vq);{float cr[3],rr[3];qv(rq[pi1165],cC,cr);memcpy(rr,rp[pi1165],12);rr[2]+=(kk1165-1.f)*(rr[2]+cr[2]);qv(F,rr,vp);}for(int k=0;k<3;k++)vp[k]+=Wp[k];
                             const HostHand& oh=hands[1-hs];const bool og=hs==0?rightGrip:leftGrip;
@@ -711,6 +711,7 @@ static void draw(const HostStereoEye& eye,const HostHand hands[2],bool leftGrip,
             glBindVertexArray(dmVao);glDrawElements(GL_TRIANGLES,dmCount,GL_UNSIGNED_SHORT,nullptr);
         }
     }
+    gltag1520("the middle holster (belt1342)", -1); belt_draw1342(eye,depthA,depthB,menuOnly); gltag1520("after the middle holster", -1);   /* MPVR_BELT_1342 */
     if((builtGlass&&wGlass>0)||n>opaqueCount){glEnable(GL_BLEND);glBlendEquationSeparate(GL_FUNC_ADD,GL_FUNC_ADD);
         glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE);glDepthMask(GL_FALSE);
         if(builtGlass&&wGlass>0&&(!fpsarms::active()||builtWatch)&&[&]{watch_pose(hands[0]);if(!fpsarms::active())return true;float m[9],t[3];if(!fpsarms::watch_place(&watchAxisX.x,&watchAxisY.x,&watchAxisZ.x,&watchOrigin.x,m,t))return false;set_pose(m,t);return true;}()){glBindVertexArray(wVao);glDrawElements(GL_TRIANGLES,wGlass,GL_UNSIGNED_INT,(const void*)(size_t(wOpaque)*sizeof(uint32_t)));}

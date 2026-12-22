@@ -1,3 +1,7 @@
+#include "mpvr_legik1316.h"   /* MPVR_LEG_IK_1316 */
+#include "mpvr_legstr1324.h"   /* MPVR_STRAIGHT_LEGS_1324 */
+static float g_w1328;   /* MPVR_STRAIGHT_AFTER_1328 */
+extern "C" { extern float g_floorY1299, g_eyeP1299; extern int g_floorOk1299, g_floorStill1299; }   /* MPVR_FLOOR_1299 (core/main.cpp) */
 extern double g_reloadBack1294;   /* MPVR_DEATH_LOAD_1294 */
 int g_bookPtH1297 = -1; float g_bookHit1297[3];   /* MPVR_BOOK_POINTER_1297 */
 double g_bookBack1296 = -99.0;   /* MPVR_BOOK_LSR_1296: RESUME in the book */
@@ -62,6 +66,7 @@ extern float g_modCrouch;
 #include "subtitles.h"
 #include "holsters.h"   // MPVR_HOLSTERS_0954
 #include "pclang1441.h"   // MPVR_PCLANG_DEV1441
+extern bool g_classic936;
 #include "vr_hands.h"
 #include "vr_weapon_test.h"
 namespace vr_weapon_test { int pending_choice = -1; }
@@ -87,6 +92,8 @@ float g_vignette = 0.6f;     // comfort vignette strength while moving/turning (
 float g_hudDist = 1.5f, g_hudWidth = 1.2f, g_hudFollow = 1.f;
 float g_infBT;   // DEV493: INFINITE BULLET TIME
 float g_crouchExtra = 0.15f; // MPVR_HEIGHT_DEV186: metres of extra R3 crouch, adjustable 0..0.35
+extern "C" { float g_maxSole1299 = 1e9f; double g_maxSoleT1299 = -10.0; float g_floorT1316 = -1e9f; }
+extern "C" { extern float g_stat1313, g_natGame1313, g_maxLegR1313, g_ph1300, g_feetUp1327; }   /* MPVR_FEET_SET_1327 */   /* MPVR_STATURE_GAME_1313 */   /* MPVR_FEET_FLOOR_1299 */
 float g_eyeTweak = 0.f;      // metres added to the eye height
 float g_aimMode = 2.f;       // 0 = right stick aims (original), 1 = right controller aims, 2 = right controller aims while the grip is held
 float g_redDot1204 = 0.f;   /* MPVR_RED_DOT_1204: SETTINGS > COMFORT > RED DOT (AIM) */
@@ -1330,6 +1337,11 @@ static void snap_progress(const uint8_t* lrc) {
     }
 }
 
+bool armory_aim_ray1335(int hand, float lp[3], float ld[3]);   /* MPVR_AIM_BARREL_1335 */
+static bool s_ray1335; static float s_rayO1335[3], s_rayD1335[3];
+static HostHand barrel1335(const HostHand& h, int hand) {   /* the "hand" the line and the dot are drawn from: at the muzzle, looking along the barrel */
+    float p[3], d[3]; HostHand o = h; if (!h.valid || !armory_aim_ray1335(hand, p, d)) return o; const Quat q{h.quat[0], h.quat[1], h.quat[2], h.quat[3]}; const float lp[3] = {p[0], p[1], -p[2]}, ld[3] = {d[0], d[1], -d[2]}; float wp[3]; qrot(q, lp, wp); for (int k = 0; k < 3; k++) o.pos[k] = h.pos[k] + wp[k];
+    Quat t{ld[1] * 1.f, -ld[0] * 1.f, 0.f, 1.f + ld[2]}; const float l = sqrtf(t.x * t.x + t.y * t.y + t.w * t.w); if (l < 1e-4f) return h; t.x /= l; t.y /= l; t.w /= l; const Quat f = qmul(q, t); o.quat[0] = f.x; o.quat[1] = f.y; o.quat[2] = f.z; o.quat[3] = f.w; return o; }
 static float g_aimHitM1208 = -1.f; static unsigned g_aimHitF1208;   /* MPVR_AIM_DOT_1208: metres from the aiming controller to what the aim ray hits (-1 none) */
 static int g_aimHitWhat1208;   /* 1 the level, 2 a character */
 float gun_enc_ray1208(const void* room, const float o[3], const float d[3], float maxT, float sc);
@@ -1337,25 +1349,26 @@ const void* vr_max_room(); bool vr_level_blocked(const void* room, const float f
 static void aim_hit1208() {
     g_aimHitM1208 = -1.f; extern float g_laser; if (g_laser < 0.5f || !g_aimOverride) return;
     const void* room = vr_max_room(); if (!room) return;
-    const float sc = g_worldScale > 1e-6f ? g_worldScale : 1.f, maxT = 40.f * sc; const float* o = g_aimOriginW; const float* d = g_aimDirP;
+    const float sc = g_worldScale > 1e-6f ? g_worldScale : 1.f, maxT = 40.f * sc; const float* o = s_ray1335 ? s_rayO1335 : g_aimOriginW; const float* d = s_ray1335 ? s_rayD1335 : g_aimDirP;   /* MPVR_AIM_BARREL_1335 */
     float hit = maxT; int what = 0;
     const float end[3] = {o[0] + d[0] * maxT, o[1] + d[1] * maxT, o[2] + d[2] * maxT};
     if (vr_level_blocked(room, o, end)) { float lo = 0.f, hi = maxT; for (int i = 0; i < 11; i++) { const float m = 0.5f * (lo + hi), p[3] = {o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m}; if (vr_level_blocked(room, o, p)) hi = m; else lo = m; } hit = hi; what = 1; }
     const float ch = gun_enc_ray1208(room, o, d, hit, sc); if (ch < hit) { hit = ch; what = 2; }
     static int lw = -1; static unsigned n; if (what != lw || n++ % 600 == 0) { lw = what; LOG("MPVR_AIM_DOT_1208: the aim ray hits %s at %.2f m", what == 1 ? "a wall / the level" : what == 2 ? "a character" : "nothing within 40 m", hit / sc); }
-    if (what) { g_aimHitM1208 = 0.10f + hit / sc; g_aimHitWhat1208 = what; g_aimHitF1208 = g_gmFrame; } }
+    if (what) { g_aimHitM1208 = (s_ray1335 ? 0.f : 0.10f) + hit / sc; g_aimHitWhat1208 = what; g_aimHitF1208 = g_gmFrame; } }
 static void update_aim_override(const HostStereoFrame& sf, const CamSave& base) {
     g_aimOverride = false;
     if (g_aimActive && g_aimEngaged && g_firstPerson > 0.5f && g_roomOk) {
         float eyeP[3];
         if (player_eye_position(eyeP)) {
-            memcpy(g_aimOriginW, eyeP, 12);
+            memcpy(g_aimOriginW, eyeP, 12); s_ray1335 = false;
             if (g_aimFromHand > 0.5f && sf.hand[aim_hand()].valid) {   // the shot starts at the controller, so what you see along the barrel is what it hits
                 CamSave tb = base;
                 memcpy(tb.pos, eyeP, 12);
                 float cax[3][3], Pc[3];
                 hand_world(spin_aim(sf.hand[aim_hand()], aim_hand()), tb, cax, Pc);   /* DEV483 */
                 for (int k = 0; k < 3; k++) g_aimOriginW[k] = Pc[k] + cax[2][k] * 0.10f;
+                { float p[3], d[3]; s_ray1335 = armory_aim_ray1335(aim_hand(), p, d); if (s_ray1335) for (int k = 0; k < 3; k++) { s_rayO1335[k] = Pc[k] + g_worldScale * (p[0] * cax[0][k] + p[1] * cax[1][k] + p[2] * cax[2][k]); s_rayD1335[k] = d[0] * cax[0][k] + d[1] * cax[1][k] + d[2] * cax[2][k]; } }
             }
             float cp = cosf(g_cmdAimPitch);
             const float dc[3] = {-sinf(g_cmdAimYaw) * cp, sinf(g_cmdAimPitch), -cosf(g_cmdAimYaw) * cp};  // engine forward for (yaw, pitch)
@@ -1905,6 +1918,7 @@ static char s_logPath1160[600]; static struct sigaction s_old1160[40];   /* MPVR
 struct Bt1160 { void** p; int n, m; };
 static _Unwind_Reason_Code bt_cb1160(struct _Unwind_Context* c, void* a) { Bt1160* b = (Bt1160*)a; const uintptr_t pc = _Unwind_GetIP(c); if (pc && b->n < b->m) b->p[b->n++] = (void*)pc; return b->n < b->m ? _URC_NO_REASON : _URC_END_OF_STACK; }
 static void crash_line1160(int fd, const char* b, int n) { __android_log_write(ANDROID_LOG_FATAL, "MPVR", b); if (fd >= 0 && n > 0) { const ssize_t r = write(fd, b, (size_t)n); (void)r; } }
+static char s_guardRun1346[640]; static bool gpu_lib1346(const char* n) { return n && (strstr(n, "adreno") || strstr(n, "libgsl") || strstr(n, "libllvm") || strstr(n, "libGLES") || strstr(n, "libEGL") || strstr(n, "vulkan")); }   /* MPVR_GPU_GUARD_1346 */
 static void crash_sig1160(int sig, siginfo_t* si, void* uc) {
     static volatile int in1160; if (in1160++) { sigaction(sig, &s_old1160[sig], nullptr); return; }
     const int fd = s_logPath1160[0] ? open(s_logPath1160, O_WRONLY | O_APPEND | O_CREAT, 0666) : -1; char b[700];
@@ -1917,6 +1931,8 @@ static void crash_sig1160(int sig, siginfo_t* si, void* uc) {
     if (fpc) { Dl_info d; if (dladdr((void*)fpc, &d) && d.dli_fname) n = snprintf(b, sizeof b, "MPVR_CRASH_1160:   at %s +0x%lx %s\n", d.dli_fname, (unsigned long)(fpc - (uintptr_t)d.dli_fbase), d.dli_sname ? d.dli_sname : "?"); else n = snprintf(b, sizeof b, "MPVR_CRASH_1160:   at %p\n", (void*)fpc); crash_line1160(fd, b, n); }
     void* pc[40]; Bt1160 bt{pc, 0, 40}; _Unwind_Backtrace(bt_cb1160, &bt);
     for (int i = 0; i < bt.n; i++) { Dl_info d; if (dladdr(pc[i], &d) && d.dli_fname) n = snprintf(b, sizeof b, "MPVR_CRASH_1160:   #%02d %s +0x%lx %s\n", i, d.dli_fname, (unsigned long)((uintptr_t)pc[i] - (uintptr_t)d.dli_fbase), d.dli_sname ? d.dli_sname : "?"); else n = snprintf(b, sizeof b, "MPVR_CRASH_1160:   #%02d %p\n", i, pc[i]); crash_line1160(fd, b, n); }
+    if (s_guardRun1346[0]) { bool gpu = false; Dl_info d; if (fpc && dladdr((void*)fpc, &d)) gpu = gpu_lib1346(d.dli_fname); for (int i = 0; i < bt.n && !gpu; i++) if (dladdr(pc[i], &d)) gpu = gpu_lib1346(d.dli_fname);
+        if (!gpu) unlink(s_guardRun1346); n = snprintf(b, sizeof b, "MPVR_GPU_GUARD_1346: the crash in the menu was %s\n", gpu ? "in the GPU driver: the next start is in the safe mode" : "the game's own: no safe mode, full speed"); crash_line1160(fd, b, n); }
     n = snprintf(b, sizeof b, "MPVR_CRASH_1160: end of the crash report (send this file: Download/MaxPayneVR_log.txt)\n"); crash_line1160(fd, b, n);
     if (fd >= 0) close(fd);
     sigaction(sig, &s_old1160[sig], nullptr); if (sig == SIGABRT) raise(sig); }
@@ -1936,9 +1952,9 @@ static void gpu_guard_arm1116(const char* where) {
     const std::string run = std::string(g_root) + "/mpvr_menu_run.txt", safe = std::string(g_root) + "/mpvr_gpu_safe.txt"; static bool first = true;
     if (first) { first = false; file_log1149(); struct stat st; g_gpuSafe1116 = stat(safe.c_str(), &st) == 0; const bool died = stat(run.c_str(), &st) == 0; if (died && !g_gpuSafe1116) { if (FILE* f = fopen(safe.c_str(), "w")) { fputs("1\n", f); fclose(f); } g_gpuSafe1116 = true; }
         LOG("MPVR_GPU_GUARD_1116: the last start %s; the menu frame finished in parts for good: %s", died ? "DIED in the menu" : "was fine", g_gpuSafe1116 ? "ON" : "off"); }
-    if (FILE* f = fopen(run.c_str(), "w")) { fputs(where, f); fclose(f); } g_guardTo1116 = now_s() + 12.0;
+    if (FILE* f = fopen(run.c_str(), "w")) { fputs(where, f); fclose(f); } g_guardTo1116 = now_s() + 12.0; snprintf(s_guardRun1346, sizeof s_guardRun1346, "%s", run.c_str());   /* MPVR_GPU_GUARD_1346 */
 }
-static void gpu_guard_off1116() { if (g_guardTo1116 > 0.0) { g_guardTo1116 = 0.0; remove((std::string(g_root) + "/mpvr_menu_run.txt").c_str()); } }
+static void gpu_guard_off1116() { if (g_guardTo1116 > 0.0) { g_guardTo1116 = 0.0; s_guardRun1346[0] = 0; remove((std::string(g_root) + "/mpvr_menu_run.txt").c_str()); } }
 void gpu_guard_pause1116() { gpu_guard_off1116(); }   /* the player leaves the app: not a crash */
 static void gpu_guard_tick1116() { if (g_guardTo1116 > 0.0 && now_s() > g_guardTo1116) { gpu_guard_off1116(); LOG("MPVR_GPU_GUARD_1116: 12 s of the menu went well"); } }
 static bool menu_finish928() {   /* DEV928: the Quest 3S driver needs the menu frame's GPU work finished in parts */
@@ -1982,6 +1998,7 @@ static bool g_cmClassic;          // the Classic menu took over (until the next 
 static bool g_ownWorld;           // this frame's stereo world is the menu scene
 bool g_lighterStickBusy;   // DEV610
 bool g_ceStickBusy;   // DEV583: the right stick turns the selected enemy
+int next1339(); bool next1339_go(const char* who); void next1339_set(int m);   /* MPVR_NEXT_CHAPTER_1339 */
 bool g_cmChapterDone;   // DEV579: back in the menu after a finished chapter (mission_dev.cpp)
 void armory_mission_start();   // armory.h
 static bool g_cmPlayed;           // a game was played in this run (RESUME is offered)
@@ -2032,8 +2049,8 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
     g_cmN=originalCount+(extraVr?1:0);
     if (g_cmPageIdentity!=g_cmNativePage.identity) {g_cmPageIdentity=g_cmNativePage.identity;g_cmSel=0;g_cmKey.clear();}
     if(g_cmSel>=g_cmN)g_cmSel=g_cmN?g_cmN-1:0;
-    auto resumeRow=[&](int i){return g_cmPlayed&&g_cmNativePage.root&&i>=0&&i<originalCount&&g_cmNativePage.rows[i].label&&strcasestr(g_cmNativePage.rows[i].label,"resume");};   // DEV579
-    auto enabled=[&](int i){return i==originalCount&&extraVr?true:i>=0&&i<originalCount&&g_cmNativePage.rows[i].enabled&&!resumeRow(i);   /* MPVR_CHAPTER_BOOK_DEV1427: never resume / next chapter here */};
+    auto resumeRow=[&](int i){return (g_cmPlayed||next1339()>=0)&&g_cmNativePage.root&&i>=0&&i<originalCount&&g_cmNativePage.rows[i].label&&strcasestr(g_cmNativePage.rows[i].label,"resume");};   // DEV579
+    auto enabled=[&](int i){return i==originalCount&&extraVr?true:i>=0&&i<originalCount&&(resumeRow(i)?next1339()>=0:g_cmNativePage.rows[i].enabled);   /* MPVR_CHAPTER_BOOK_DEV1427: never resume / next chapter here */};
     // The native menu runs only as a source of rows/actions. Its picture is cleared below.
     g_swallowButtons=0xffffffffu;
     g_cmPointHand=-1;
@@ -2071,7 +2088,7 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
             { static bool lDown, lR3; static double lT; bool armory_calib_active(); bool am_grab_edit_active(); bool armory_fh_edit_on(); const double tn = now_s(); HostInput li{}; host_get_input(&li);   /* MPVR_L3_JUMP_DEV1487: the house jump = a short left stick click */
               if (li.recenter && !lDown) { lDown = true; lT = tn; lR3 = false; } if (lDown && (li.buttons & 0x20u)) lR3 = true;
               if (!li.recenter && lDown) { lDown = false; if (!lR3 && tn - lT < 0.35 && !g_ieOn && !armory_calib_active() && !am_grab_edit_active() && !armory_fh_edit_on()) cinemenu_rig::r.hopReq = true; } }
-            { static bool r3Prev, crouchOn; bool armory_calib_active(); bool am_grab_edit_active(); bool holster_discman_r3(); const bool r3=(in.buttons&0x20u)!=0&&!in.recenter&&!g_ieOn&&!armory_calib_active()&&!am_grab_edit_active()&&!holster_discman_r3();   /* DEV512, DEV1006 */ if(r3&&!r3Prev){crouchOn=!crouchOn;LOG("MPVR_MENU_CROUCH_DEV261: crouch %s",crouchOn?"ON":"OFF");} r3Prev=r3; cinemenu_rig::r.crouchIn=crouchOn?1.f:0.f; }   // DEV261: R3 toggles
+            { static bool r3Prev, crouchOn; bool armory_calib_active(); bool am_grab_edit_active(); bool holster_discman_r3(); const bool r3=(in.buttons&0x20u)!=0&&!in.recenter&&!g_ieOn&&!armory_calib_active()&&!am_grab_edit_active()&&!holster_discman_r3();   /* DEV512, DEV1006 */ { static int gen1341=-1; if(gen1341!=cinemenu_rig::s_placeGen){gen1341=cinemenu_rig::s_placeGen;crouchOn=false;r3Prev=true;} } /* MPVR_HOUSE_STANDS_1341 */ if(r3&&!r3Prev){crouchOn=!crouchOn;LOG("MPVR_MENU_CROUCH_DEV261: crouch %s",crouchOn?"ON":"OFF");} r3Prev=r3; cinemenu_rig::r.crouchIn=crouchOn?1.f:0.f; }   // DEV261: R3 toggles
             { bool armory_stick_busy(); bool armory_fh_edit_on(); const float turnX=g_snapDeg<-0.5f||g_ieOn||armory_stick_busy()||armory_fh_edit_on()||g_lighterStickBusy?0.f:in.axes[2];   /* MPVR_TURN_OFF_1204 */   // MPVR_PLACE_HAND_DEV383: placing an armory object: the right stick turns the object, not the player
             bool armory_calib_active(); const bool calW=g_ieOn||armory_calib_active()||armory_fh_edit_on();   // DEV390: calibrating a weapon: the left stick moves the weapon, not the player
             int holster_dm_stick1267(bool*); bool dmY1267; const bool dmL1267=holster_dm_stick1267(&dmY1267)==0;   /* MPVR_DISCMAN_HAND_1267 */
@@ -2100,7 +2117,8 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
         }
         if(((a&&!aPrev&&g_cmPointHand>=0)||trig)&&enabled(g_cmSel)) {   // DEV389: A only pointing at the panel
             if(extraVr&&g_cmSel==originalCount){options_open();grace=10;}
-            else { if(resumeRow(g_cmSel)){armory_mission_start();LOG("MPVR_CHAPTER_DONE_DEV579: NEXT CHAPTER");} cinemenu_bridge::request(g_cmNativePage,g_cmSel,cinemenu_bridge::Select); }
+            else if(resumeRow(g_cmSel))next1339_go("the fireplace");
+            else { cinemenu_bridge::request(g_cmNativePage,g_cmSel,cinemenu_bridge::Select); }
             host_haptic(30);
         }
         aPrev=a;bPrev=b;
@@ -2117,7 +2135,7 @@ static bool cinemenu_panel(const HostStereoFrame& sf) {
     const int first=(g_cmSel/pageSize)*pageSize;
     const char* labels[16];bool states[16];int count=0;
     const int rowStart=first==0&&g_cmN>1&&resumeRow(0)?1:first;if(rowStart==1&&g_cmSel==0)g_cmSel=1;   // DEV580: in a pause the first row (RESUME) is not shown: the menu button resumes
-    for(int i=rowStart;i<g_cmN&&count<pageSize;i++){labels[count]=resumeRow(i)?(g_cmChapterDone?"NEXT CHAPTER":"RESUME: MENU BUTTON"):i<originalCount?g_cmNativePage.rows[i].label:"VR OPTIONS";states[count]=enabled(i);++count;}
+    for(int i=rowStart;i<g_cmN&&count<pageSize;i++){labels[count]=resumeRow(i)?(next1339()>=0?"RESUME: NEXT CHAPTER":"RESUME: MENU BUTTON"):i<originalCount?g_cmNativePage.rows[i].label:"VR OPTIONS";states[count]=enabled(i);++count;}
     if(!count){labels[0]="LOADING MENU...";states[0]=false;count=1;}
     g_cmFirst=rowStart;g_cmCount=count;
     std::string key=std::to_string(g_cmNativePage.identity)+"|"+std::to_string(g_cmSel)+"|"+std::to_string(cinemenu_house::s_env*2+(cinemenu_house::s_state>0));
@@ -2202,6 +2220,8 @@ void armory_mission_start();   // DEV344 (armory.h)
 #ifdef MPVR_DEV_PACKAGE
 #include "wardrobe1594.h"   /* MPVR_OUTFITS_DEV1594 */
 #include "lamp1193.h"   /* MPVR_HOUSE_LAMP_1193 */
+#include "tv1338.h"   /* MPVR_TV_1338 */
+#include "belt1342.h"   /* MPVR_BELT_1342 */
 #include "rec_badge.h"   // DEV308
 static void rec_badge_frame(const HostStereoFrame& sf) { rec_badge::frame(sf); }
 #else
@@ -2397,12 +2417,15 @@ static void cinemenu_draw_actors(const HostStereoFrame& sf,int eye,int w,int h,c
     if(eye==0){q2ab_tick1412();gpt1188::frame();}   /* MPVR_Q2_AB_DEV1412 */ gpt1188::begin(2,eye); if(!credits&&!g_secretEnv)cinemenu_draw_panel(sf,eye,vpScene); gpt1188::end();
     MENU_FINISH928();   /* DEV928 */
     if((g_ieOn&&cinemenu_scene::env_now()==1)||(g_secretEnv&&now_s()<g_secretHint)){if(eye==0)rec_badge_frame(sf);rec_badge_draw(sf.eye[eye]);}   /* DEV1006, DEV1008 */
+    if(eye==0&&(credits||g_secretEnv||cinemenu_house::s_env!=0))tv1338::leave();   /* MPVR_TV_1338 */
     if((cinemenu_house::s_env==0||cinemenu_house::s_env>=4)&&cinemenu_house::s_state>0){   // MPVR_PROPS_DEV56: Max's house only (DEV306: during the credits drawn, not worked)
         HostStereoFrame sfA844=sf; arms_cal_follow(sfA844.hand);   // DEV844: what the hands hold follows the hand calibration (DEV982: first, for the painkillers and the books too)
         if(eye==0){void holster_snd_frame(const HostStereoFrame&);holster_snd_frame(sf);armory_wd_frame(sf);}   /* DEV810 */   /* DEV657 */ if(eye==0&&!credits&&!g_secretEnv)painkillers::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);
         gpt1188::begin(3,eye); if(!g_secretEnv)painkillers::draw(sfA844,eye,vpScene); gpt1188::end();
+        if(eye==0&&!credits&&!g_secretEnv&&cinemenu_house::s_env==0)belt1342::house(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   /* MPVR_BELT_1342 */
         if(eye==0&&!credits&&!g_secretEnv)menu_books::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   // MPVR_BOOKS_DEV246
         gpt1188::begin(3,eye); if(!g_secretEnv)menu_books::draw(sfA844,eye,vpScene); gpt1188::end();
+        if(!g_secretEnv&&cinemenu_house::s_env==0){if(eye==0&&!credits)tv1338::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);gpt1188::begin(3,eye);tv1338::draw(sfA844,eye,vpScene);gpt1188::end();}   /* MPVR_TV_1338 */
         if(!g_secretEnv&&!credits)book_line1298(sfA844,eye);   /* MPVR_BOOK_LINE_AFTER_1298 */
         if(eye==0&&!credits&&!g_secretEnv)lamp_update1193(sf,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);   /* MPVR_HOUSE_LAMP_1193 */
         if(!g_secretEnv&&cinemenu_house::s_env==0){if(eye==0&&!credits)wardrobe1594::update(sfA844,!g_panelOpen&&nightmare_title::menu_alpha()>=0.999f);gpt1188::begin(3,eye);wardrobe1594::draw(vpScene);gpt1188::end();}   /* MPVR_OUTFITS_DEV1594 */
@@ -2421,7 +2444,7 @@ static void cinemenu_draw_actors(const HostStereoFrame& sf,int eye,int w,int h,c
     MENU_FINISH928();   /* DEV928 */
     constexpr float nearPlane=.05f,farPlane=3000.f;
     HostHand knobHands[2]={sf.hand[0],sf.hand[1]};armory::knob_pin(knobHands);wardrobe1594::pin(knobHands);   // DEV807: the hand on the cabinet knob
-    const float hm1007=g_handsModel,ct1007=g_bodyCoat;if(cinemenu_scene::env_now()==1){g_handsModel=1.f;g_bodyCoat=1.f;}   /* DEV1007 */
+    const float hm1007=g_handsModel,ct1007=g_bodyCoat;if(cinemenu_scene::env_now()==1&&!(g_classic936&&g_handsModel>1.5f)){g_handsModel=1.f;g_bodyCoat=1.f;}   /* DEV1007 */
     gpt1188::begin(5,eye); vrhands::draw(sf.eye[eye],knobHands,grip_held(0),grip_held(1),trigger_value(4),trigger_value(5),w,h,
         (farPlane+nearPlane)/(farPlane-nearPlane),-2.f*farPlane*nearPlane/(farPlane-nearPlane),true); gpt1188::end();
     g_handsModel=hm1007;g_bodyCoat=ct1007;
@@ -2433,9 +2456,9 @@ static void cinemenu_frame() {
     if(activate){activate=false;if(g_menuEnv>1.5f)g_menuEnv=1.f;if(!g_classic936)g_mainMenuStyle=1.f;   /* DEV936 */ LOG("MPVR_MENU_09549: VR menu restored; sniper alignment preserved");}
    // from the swap, before the frame goes to the headset
     const bool inGame = g_isInGame && *g_isInGame;
-    { static bool doneInMenu; if (g_cmChapterDone && !inGame) doneInMenu = true; if (g_cmChapterDone && inGame && doneInMenu) { doneInMenu = false; g_cmChapterDone = false; LOG("MPVR_CHAPTER_DONE_DEV579: a game runs again"); } }
+    { static bool doneInMenu; if (g_cmChapterDone && !inGame) doneInMenu = true; if (g_cmChapterDone && inGame && doneInMenu) { doneInMenu = false; g_cmChapterDone = false; next1339_set(-1); LOG("MPVR_CHAPTER_DONE_DEV579: a game runs again"); } }
     if(inGame)nightmare_title::mark_gameplay();
-    if (inGame) { if (!g_cmPlayed) LOG("MPVR_CINEMENU_DEV43: a game is running"); g_cmPlayed = true; g_cmClassic = false; g_cmBusy = false; g_cmSel = 0; g_cmPage = 0; }
+    if (inGame) { if (!g_cmPlayed) { next1339_set(-1); LOG("MPVR_CINEMENU_DEV43: a game is running"); } g_cmPlayed = true; g_cmClassic = false; g_cmBusy = false; g_cmSel = 0; g_cmPage = 0; }
     const bool want = g_stereoOn && g_xr && !g_cmClassic && g_mainMenuStyle > 0.5f && g_isInMenu && *g_isInMenu && g_isInGame && !inGame &&
                       mission_dev::main_menu_ready();
     if(!want)secret_exit("the menu left"); else secret_tick();   /* DEV1008 */
@@ -2446,7 +2469,7 @@ static void cinemenu_frame() {
         menu_books::s_held[0] = menu_books::s_held[1] = -1;
         menu_books::s_gripPrev[0] = menu_books::s_gripPrev[1] = true;
         menu_books::s_trigPrev[0] = menu_books::s_trigPrev[1] = true;
-        g_bookHeld = false;
+        g_bookHeld = false; tv1338::leave();   /* MPVR_TV_1338 */
         holster_menu_end();nightmare_title::update(false, 0.0);
     }
     bool ok = false;
@@ -2801,11 +2824,13 @@ static uintptr_t hk_gm_render(void* self) {
         qrot(Quat{a.quat[0], a.quat[1], a.quat[2], a.quat[3]}, fwd, f);
         g_refYaw = atan2f(-f[0], -f[2]);
         g_refValid = true;
+        if (g_floorOk1299 && g_eyeP1299 > 0.8f) { LOG("MPVR_FLOOR_1299: game recenter: the head was %.1f cm above the floor, the base = floor + %.1f cm (standing): the feet on the floor", (g_refPos[1] - g_floorY1299) * 100.f, g_eyeP1299 * 100.f); g_refPos[1] = g_floorY1299 + g_eyeP1299; }   /* MPVR_FLOOR_1299 */
         g_recenterReq = false;
         LOG("stereo: reference head at (%.2f %.2f %.2f) yaw %.0f deg", g_refPos[0], g_refPos[1], g_refPos[2], g_refYaw * 57.2958f);
     }
 
     { static cinemenu_rig::Stand1199 sg; cinemenu_rig::stand1199(sg, 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]), &g_refPos[1], "the game"); }   /* MPVR_STAND_HEIGHT_1199 */
+    cinemenu_rig::height1300(0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]), sf.eye[0].quat, &g_refPos[1], "the game");   /* MPVR_HEIGHT_1301 */   /* MPVR_HEIGHT_1300 (was MPVR_FLOOR_1299: the base followed any steady rise) */
     log_stereo_frame(lrc, cam);
     static void* (*getPlayerFn)() = (void* (*)())dlsym(g_lib, "_Z25Helper_GetPlayerCharacterv");
     const uint8_t* player = getPlayerFn ? (const uint8_t*)getPlayerFn() : nullptr;
@@ -3148,8 +3173,8 @@ static uintptr_t hk_gm_render(void* self) {
         if (g_laser > 0.5f && g_aimActive && g_firstPerson > 0.5f) {
             const int gh = aim_hand();
             { const bool hit1208 = g_aimHitM1208 > 0.f && g_gmFrame - g_aimHitF1208 < 3;   /* MPVR_AIM_DOT_1208: the line ends at what it hits, the dot there */
-              if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) { g_lasLen1208 = hit1208 ? fminf(40.f, g_aimHitM1208) : 5.f; draw_laser(g_w, g_h, sf.eye[e], sf.hand[gh]); g_lasLen1208 = 5.f; if (hit1208) draw_aimdot1208(g_w, g_h, sf.eye[e], sf.hand[gh], g_aimHitM1208); } }
-            if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_laser(g_w, g_h, sf.eye[e], sf.hand[1 - gh]);   // the second gun's line (two guns): always up, or with its grip
+              if (g_aimEngaged && !holster_stowed() && fabsf(armory_spin(gh)) < 0.05f) { g_lasLen1208 = hit1208 ? fminf(40.f, g_aimHitM1208) : 5.f; const HostHand bh1335 = barrel1335(sf.hand[gh], gh); draw_laser(g_w, g_h, sf.eye[e], bh1335); g_lasLen1208 = 5.f; if (hit1208) draw_aimdot1208(g_w, g_h, sf.eye[e], bh1335, g_aimHitM1208); } }
+            if (g_dualLeft && (g_aimMode < 1.5f ? g_aimEngaged : grip_held(1 - gh))) draw_laser(g_w, g_h, sf.eye[e], barrel1335(sf.hand[1 - gh], 1 - gh));   // the second gun's line (two guns): always up, or with its grip
         }
         draw_tint(g_w, g_h);
         draw_vignette(g_w, g_h);
@@ -3339,10 +3364,52 @@ static void maxbody_apply1035(void* s) {
     float Fh[3]; memcpy(Fh, Fb, 12); { const float fr = mb_dot(g_mbF1035, r), fz = mb_dot(g_mbF1035, r + 6); if (fr * fr + fz * fz > 0.04f) { const float a = atan2f(fr, fz); mb_turn(Ub, cosf(a), sinf(a), Fh); } else mb_turn(Ub, cp, sp, Fh); }   /* MPVR_MAXBODY_FIT_DEV1361: the head's own heading */
     float HU1537[3], HF1537[3]; { auto qrot1537 = [](const float* q, const float* v, float* o) { const float x = q[0], y = q[1], z = q[2], w = q[3]; const float t[3] = {2.f * (y * v[2] - z * v[1]), 2.f * (z * v[0] - x * v[2]), 2.f * (x * v[1] - y * v[0])}; o[0] = v[0] + w * t[0] + (y * t[2] - z * t[1]); o[1] = v[1] + w * t[1] + (z * t[0] - x * t[2]); o[2] = v[2] + w * t[2] + (x * t[1] - y * t[0]); }; const float u0[3] = {0.f, 1.f, 0.f}, f0[3] = {0.f, 0.f, -1.f}; float ut[3], ft[3]; qrot1537(sf.eye[0].quat, u0, ut); qrot1537(sf.eye[0].quat, f0, ft); vec(ut, HU1537); vec(ft, HF1537); mb_norm(HU1537); mb_norm(HF1537);
         static double tl1537; if (tn - tl1537 > 5.0) { tl1537 = tn; LOG("MPVR_HEAD_PIVOT_DEV1537: game: the neck under the head's pivot (head up %.2f %.2f %.2f, body up %.2f %.2f %.2f, look %.0f deg down)", HU1537[0], HU1537[1], HU1537[2], Ub[0], Ub[1], Ub[2], -asinf(fmaxf(-1.f, fminf(1.f, mb_dot(HF1537, Ub)))) * 57.3f); } }   /* MPVR_HEAD_PIVOT_DEV1537 */
-    float P1541[3]; { const float hu = g_headUp + g_eyeTweak; for (int k = 0; k < 3; k++) P1541[k] = hu * HU1537[k] + g_headFwd * HF1537[k]; const float pu = mb_dot(P1541, Ub); for (int k = 0; k < 3; k++) P1541[k] += (hu - pu) * Ub[k]; }   /* MPVR_HEAD_PIVOT_DEV1541: the head moves the neck sideways / forward only, the height as calibrated */
+    float P1541[3]; { const float hu = g_headUp + g_eyeTweak; for (int k = 0; k < 3; k++) P1541[k] = hu * HU1537[k] + g_headFwd * HF1537[k]; const float pu = mb_dot(P1541, Ub); const float hv1326 = hu + 0.10f * (mb_dot(HU1537, Ub) - 1.f) + 0.09f * mb_dot(HF1537, Ub); for (int k = 0; k < 3; k++) P1541[k] += (hv1326 - pu) * Ub[k];   /* MPVR_HEAD_DOWN_1326: the neck by the head's real pivot */ { static double tl1326; if (tn - tl1326 > 5.0) { tl1326 = tn; LOG("MPVR_HEAD_DOWN_1326: game: the eyes %.0f cm over the neck (upright %.0f): looking down the neck and the feet stay", hv1326 * 100.f, hu * 100.f); } } }   /* MPVR_HEAD_PIVOT_DEV1541: the head moves the neck sideways / forward only, the height as calibrated */
     float eyeS[3]; skinOf(mid, eyeS);
     { float e2 = 0.f; for (int k = 0; k < 3; k++) { const float e = eyeS[k] - NL[k]; e2 += e * e; } static double l1177; if (e2 > 2.25f * g_worldScale * g_worldScale && tn - l1177 > 1.0) { l1177 = tn; LOG("MPVR_BODY_DOOR_1177: WRONG PLACE: the head is %.1f m from Max's own neck (the camera in another room %d, the head in the neighbouring room %d)", sqrtf(e2) / g_worldScale, (int)g_mbInMax1177, (int)g_mbMoved1178); if (prob_due1179(2)) LOG("MPVR_PROBLEM_1179: body: Max's body is %.1f m from the head", sqrtf(e2) / g_worldScale); } } float off[3]; for (int k = 0; k < 3; k++) off[k] = eyeS[k] - P1541[k] - NL[k] + 0.01f * (c[0] * Rt[k] + c[1] * Ub[k] + (c[2] - 14.f) * Fh[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: 14 cm behind as before, along the head: centred left/right */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head (was 14 cm behind, along the body) */
-    const float sz = sz0;   /* MPVR_MAXBODY_ORIG_DEV1363: his size as before (BODY SIZE), no height fit */
+    float sz = sz0;   /* MPVR_MAXBODY_ORIG_DEV1363: his size as before (BODY SIZE), no height fit */
+    {   /* MPVR_STATURE_GAME_1313: Max's skeleton stands on the game floor: the camera above it = the game's own eye height; at a chosen height his body sized so his soles stay on the floor */
+        {   /* MPVR_STRAIGHT_LEGS_1324: standing still = straight legs (before he is measured and sized) */
+            const float ws4 = g_worldScale > 1e-4f ? g_worldScale : 1.f; static float pv4[3], w4, L0m4; static double pt4; static bool hv4; static unsigned fr4;
+            float lb4 = 0.f; for (int i = 0; i < 28; i++) { const float d[3] = {X[i][9] - NL[0], X[i][10] - NL[1], X[i][11] - NL[2]}; const float u = mb_dot(d, Ub); if (u < lb4) lb4 = u; } const float L4 = -lb4 / ws4;
+            if (fr4 != g_gmFrame) { fr4 = g_gmFrame; const float* mp4 = (const float*)(pl + 0x34 + 0x7c); const double dt = tn - pt4; float sp = 0.f;
+                if (hv4 && dt > 1e-3 && dt < 0.5) { const float d[3] = {mp4[0] - pv4[0], mp4[1] - pv4[1], mp4[2] - pv4[2]}; sp = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) / ws4 / (float)dt; }
+                memcpy(pv4, mp4, 12); pt4 = tn; hv4 = true; if (L4 > L0m4) L0m4 = L4; else L0m4 -= (L0m4 - L4) * 0.002f;
+                const float* q7 = sf.eye[0].quat; const float hy7 = 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]); const float nk7 = hy7 - g_floorY1299 - (0.10f * (1.f - 2.f * (q7[0] * q7[0] + q7[2] * q7[2])) + 0.09f * (2.f * (q7[0] * q7[3] - q7[1] * q7[2]))) + 0.10f;
+                const bool you7 = !(g_floorOk1299 && g_ph1300 > 50.f) || g_ph1300 * 0.01f - nk7 < 0.21f;   /* MPVR_SEAT_LEGS_1347 */   /* MPVR_FLOOR_POS_1327: straight only while you stand */
+                const bool still = sp < 0.25f && L4 > 0.9f * L0m4 && you7; const float k = dt > 0.0 && dt < 0.5 ? 1.f - expf(-(float)dt / 0.15f) : 1.f; w4 += ((still ? 1.f : 0.f) - w4) * k; if (w4 < 0.f) w4 = 0.f; if (w4 > 1.f) w4 = 1.f;
+                static double tl4; if (tn - tl4 > 5.0) { tl4 = tn; LOG("MPVR_STRAIGHT_LEGS_1324: game: Max %s (%.2f m/s): legs straight %.0f %%", still ? "stands" : "moves / his own crouch", sp, w4 * 100.f); } }
+            g_w1328 = w4; }   /* MPVR_STRAIGHT_AFTER_1328: straightened only after he is measured */
+        const float ws = g_worldScale > 1e-4f ? g_worldScale : 1.f; float lb = 0.f; for (int i = 0; i < 28; i++) { const float d[3] = {X[i][9] - NL[0], X[i][10] - NL[1], X[i][11] - NL[2]}; const float u = mb_dot(d, Ub); if (u < lb) lb = u; }
+        const float R = g_maxLegR1313 > 1.f && g_maxLegR1313 < 1.6f ? g_maxLegR1313 : 1.08f, L0 = -lb * R / ws;
+        static float L0s; if (L0 > 0.6f && L0 < 2.2f) L0s = L0s < 0.6f ? L0 : fmaxf(L0, L0s - 0.00002f);   /* MPVR_STATURE_LEG_1314: his standing leg (the longest seen), not the crouched one */
+        if (g_stat1313 >= 150.f) for (int k = 0; k < 3; k++) off[k] -= 0.01f * c[1] * Ub[k];   /* at a chosen height BODY UP is not added */
+        static float ofs1327; static int nOf1327; const float fm1327 = mb_dot((const float*)(pl + 0x34 + 0x7c), Ub), sk1327 = mb_dot(NL, Ub) - L0 * ws;   /* MPVR_FLOOR_POS_1327 */
+        const float fW1327 = sk1327;   /* MPVR_STRAIGHT_AFTER_1328: his position is not his feet (13 m off): the skeleton floor */
+        float nk[3]; for (int k = 0; k < 3; k++) nk[k] = NL[k] + off[k];
+        const float de[3] = {eyeS[0] - nk[0], eyeS[1] - nk[1], eyeS[2] - nk[2]}; static float dnR = 0.14f; const float dn = mb_dot(de, Ub) / ws;
+        const float hr = 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]) - g_refPos[1], camUp = (mb_dot(eyeS, Ub) - fW1327) / ws, nat = camUp - hr;
+        const float hy1322 = 0.5f * (sf.eye[0].pos[1] + sf.eye[1].pos[1]); const float* q1323 = sf.eye[0].quat; const float nk1323 = hy1322 - g_floorY1299 - (0.10f * (1.f - 2.f * (q1323[0] * q1323[0] + q1323[2] * q1323[2])) + 0.09f * (2.f * (q1323[0] * q1323[3] - q1323[1] * q1323[2]))) + 0.10f;   /* MPVR_CROUCH_GATE_1323: your neck as an eye height (head pitch does not move it) */
+        const float dep1323 = g_floorOk1299 && g_ph1300 > 50.f ? g_ph1300 * 0.01f - nk1323 : 0.f; const bool you1322 = dep1323 < 0.06f;   /* MPVR_FEET_GAME_1322: the player stands (not crouched) */
+        const bool ok = L0 > 0.6f && L0 < 2.2f && L0 > 0.97f * L0s && fabsf(mb_dot(HF1537, Ub)) < 0.35f && !g_mbMoved1178 && you1322;
+        if (ok) { if (dn > 0.02f && dn < 0.4f) dnR += (dn - dnR) * 0.05f; if (nat > 0.9f && nat < 2.4f) g_natGame1313 = g_natGame1313 < 0.8f ? nat : g_natGame1313 + (nat - g_natGame1313) * 0.02f; }
+        if (g_stat1313 >= 150.f && L0s > 0.6f) sz = sz0 * fmaxf(0.6f, fminf(1.6f, (g_stat1313 * 0.01f - 0.11f - dnR) / L0s));
+        {   /* MPVR_FEET_GAME_1322: sized by where the camera really is: (camera above his floor - eyes above his neck) / his leg = soles on the floor */
+            static float Hst, Lst; static int nst; static double tst;
+            if (ok && camUp > 0.8f && camUp < 2.6f) { const float a = nst < 30 ? 0.25f : 0.05f; Hst = nst ? Hst + (camUp - Hst) * a : camUp; Lst = nst ? Lst + (L0 - Lst) * a : L0; if (nst < 1000000) nst++; tst = tn; }
+            if (nst > 5 && Lst > 0.6f) { const float d1322 = dnR > 0.02f && dnR < 0.4f ? dnR : 0.14f; sz = fmaxf(0.6f, fminf(1.6f, (Hst - d1322 - g_feetUp1327 * 0.01f) / Lst));   /* MPVR_FEET_UP_1325: the soles 4 cm higher */ { static bool l1325; if (!l1325) { l1325 = true; LOG("MPVR_FEET_UP_1325: game: Max sized with his soles %+.0f cm higher (MAX BODY > MAX FEET IN THE GAME, MPVR_FEET_SET_1327)", g_feetUp1327); } }
+                static double tl1322; if (tn - tl1322 > 5.0) { tl1322 = tn; LOG("MPVR_FEET_GAME_1322: game: the camera %.2f m above his floor when you stand, eyes %.2f m above his neck, his leg %.2f m: size %.3f = soles on the floor (now camera %.2f m, you %s)", Hst, d1322, Lst, sz, camUp, you1322 ? "standing" : "crouched: held"); } } }
+        {   /* MPVR_LEG_IK_1316: his soles under the floor his skeleton stands on (a real crouch): he bends his knees */
+            const float Lw = L0 * ws, floorW = fW1327, soleW = mb_dot(nk, Ub) - sz * Lw; static float lift; const float want = L0 > 0.6f && L0 < 2.2f && sz > 0.3f ? fmaxf(0.f, (floorW - soleW) / sz) : 0.f; const float gk1323 = fmaxf(0.f, fminf(1.f, (dep1323 - 0.02f) / 0.04f)); lift += (want * gk1323 - lift) * 0.5f;
+            if (ok) { const float o = sk1327 - fm1327; ofs1327 = nOf1327 ? ofs1327 + (o - ofs1327) * 0.05f : o; if (nOf1327 < 1000000) nOf1327++; }   /* MPVR_FLOOR_POS_1327: learned standing */
+            { static double tf; if (tn - tf > 5.0) { tf = tn; LOG("MPVR_FLOOR_POS_1327: game: the floor = his position %+.2f m (skeleton says %+.2f m, learned %d), the camera %.2f m above it", ofs1327 / ws, (sk1327 - fm1327) / ws, nOf1327, camUp); } }   /* MPVR_CROUCH_GATE_1323: knees only by your real crouch */
+            { static double tg; if (tn - tg > 5.0) { tg = tn; LOG("MPVR_CROUCH_GATE_1323: game: your neck %.0f cm below your height: knees %.0f %% (needed %.0f cm)", dep1323 * 100.f, gk1323 * 100.f, want * sz / ws * 100.f); } }
+            const bool stand1321 = L0s > 0.6f && L0 > 0.97f * L0s, own1321 = L0s > 0.6f && L0 < 0.9f * L0s; if (stand1321) legik1316(&X[0][0], nullptr, NL, Ub, Fb, Rb, 0.f, 1, true); { static bool l1321; if (!l1321 && stand1321) { l1321 = true; LOG("MPVR_LEG_CHAIN_1321: game: legs learned from his standing skeleton; his own crouch is not bent again"); } }   /* MPVR_LEG_CHAIN_1321: learned standing; his own crouch is not bent again */
+            const float m47 = sz / ws, tr47 = !own1321 ? trunk_part1347(lift * m47) / fmaxf(1e-4f, m47) : 0.f, kn47 = lift - tr47; trunk1347(&X[0][0], Ms, NL, Ub, tr47);   /* MPVR_SEAT_LEGS_1347 */
+            { static double t47; if (lift > 0.02f * ws && tn - t47 > 5.0) { t47 = tn; LOG("MPVR_SEAT_LEGS_1347: game: your head %.0f cm lower than your height: the trunk takes %.0f cm, the knees %.0f cm", dep1323 * 100.f, tr47 * m47 * 100.f, kn47 * m47 * 100.f); } }
+            { const int sl = g_w1328 > 0.01f && !own1321 && L0s > 0.6f && L0 < 1.1f * L0s ? legstr1324(&X[0][0], Ms, Ub, Fb, g_w1328, 1) : 0; static double ts; if (tn - ts > 5.0) { ts = tn; LOG("MPVR_STRAIGHT_AFTER_1328: game: %d legs straightened after he was measured (leg %.2f m, standing %.2f m)", sl, L0, L0s); } }
+            const int lg = kn47 > 0.005f * ws && !own1321 ? legik1316(&X[0][0], Ms, NL, Ub, Fb, Rb, kn47, 1, false) : 0; static double tk; if (lift > 0.02f * ws && tn - tk > 5.0) { tk = tn; LOG("MPVR_LEG_IK_1316: game: crouched: his feet up %.0f cm, %d legs bent (knees forward)", lift * sz / ws * 100.f, lg); } }
+        static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_STATURE_GAME_1313: game: Max %.2f m neck to sole (sole / bone %.3f), eyes %.2f m above his neck, the game's own eyes %.2f m (now %.2f, head %+.0f cm), height %.0f cm: size %.3f (standing leg %.2f m, MPVR_STATURE_LEG_1314)", L0, R, dnR, g_natGame1313, nat, hr * 100.f, g_stat1313, sz, L0s); } }
     { static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_MAXBODY_ORIG_DEV1363: game: original body (size %.2f, 14 cm behind along the head %.2f %.2f %.2f), original arms, FPS palms on his wrists", sz, Fh[0], Fh[1], Fh[2]); } }
     auto place = [&](float* m) { for (int q = 0; q < 3; q++) { mb_turn(Ub, cs, sn, m + q * 3); for (int k = 0; k < 3; k++) m[q * 3 + k] *= sz; } float d[3] = {m[9] - NL[0], m[10] - NL[1], m[11] - NL[2]}; mb_turn(Ub, cs, sn, d); for (int k = 0; k < 3; k++) m[9 + k] = NL[k] + d[k] * sz + off[k]; };
     for (int i = 0; i < 28; i++) { place(Ms + i * 12); place(X[i]); }
@@ -4370,7 +4437,7 @@ static bool startup_file_check(android_app* app) {
                 host_panel_big(false);   /* DEV939 */
                 while (!g_exit && anyT()) if (!mframe()) g_exit = true;
                 g_choice1116 = false; if (pick == 1 && !g_exit) gpu_guard_arm1116("house"); else gpu_guard_off1116();   /* MPVR_GPU_GUARD_1116 */
-                if (pick >= 0) { g_classic936 = pick == 0; LOG("MPVR_MODE_DEV936: %s chosen", g_classic936 ? "MAX PAYNE CLASSIC" : "MAX PAYNE NIGHTMARE"); }
+                if (pick >= 0) { g_classic936 = pick == 0; LOG("MPVR_MODE_DEV936: %s chosen", g_classic936 ? "MAX PAYNE CLASSIC" : "MAX PAYNE NIGHTMARE"); if (g_classic936) { void classic_pick1344(); classic_pick1344(); } }   /* MPVR_CLASSIC_CAL_1344 */
             }
         }
         glDeleteTextures(1, &tex);
@@ -4631,5 +4698,6 @@ int mpvr_book_hand(int h) { return h >= 0 && h < 2 ? menu_books::s_held[h] : -1;
 int mpvr_prop_hand(int h) { return h >= 0 && h < 2 ? painkillers::s_held[h] : -1; }
 
 unsigned mpvr_frame() { return g_gmFrame; }   // DEV559
+#include "classic1344.h"   /* MPVR_CLASSIC_CAL_1344 */
 #include "mp_calprof1358.h"   /* MPVR_CALPROF_DEV1358 */
 bool maxmenu_floor1361(const float* t, float* fy) { float sc[3]; cinemenu_rig::to_scene(t, sc); float g = sc[1] - 1.6f; if (!cinemenu_house::floor_at(sc[0], sc[2], &g)) return false; *fy = t[1] - (sc[1] - g); return true; }   /* MPVR_MAXBODY_FIT_DEV1361: the house floor under a tracking point, in tracking space */

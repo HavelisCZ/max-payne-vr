@@ -85,6 +85,7 @@ static int hk_gamepad_buttons(int port) {
             if (m && !used && tn - down > 0.8) { used = true; tap = false; const bool ok = mission_dev::dev_state(false); host_haptic(150); LOG("MPVR_QUICK_1293: menu button held: the game saved %s", ok ? "(quick slot)" : "(NO QUICK-SAVE SLOT)"); }
             if (!m && was && !used) { tap = true; up = tn; }
             if (tap && tn - up >= 0.35) { tap = false; inj = tn; g_menuPressT1293 = tn; LOG("MPVR_QUICK_1293: menu button once: the pause"); }
+            if (g_beltPause1342) { g_beltPause1342 = false; if (tn - g_beltPauseT1342 < 1.0) { inj = tn; g_menuPressT1293 = -99.0; LOG("MPVR_BELT_1342: the pause from the middle holster (the house opens at the book and the television)"); } }
             was = m; b &= ~0x10u; if (tn - inj < 0.12) b |= 0x10u; } }
     { uint32_t sword1210_buttons(uint32_t); b &= ~sword1210_buttons(in.buttons); }   /* MPVR_SWORD_1210: B / Y shoot NIGHTWALKER's spikes */
     b &= ~holster_discman_buttons();   // MPVR_MUSIC_DEV19: X / Y belong to the Discman player while it is held

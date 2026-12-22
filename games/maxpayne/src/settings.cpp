@@ -45,6 +45,7 @@ static const char* kMsaaNames1483[] = {"OFF", "2X", "4X"}; static const char* kR
 extern int g_refreshGame1483, g_hostSharpen1483;
 static void gfx_host_apply1483() { static const int hz[4] = {72, 80, 90, 120}; const int r = (int)(g_refreshSet1483 + 0.5f); g_refreshGame1483 = hz[r < 0 ? 0 : r > 3 ? 3 : r]; g_hostSharpen1483 = (int)(g_sharpSet1483 + 0.5f); }
 static const char* kRenderScaleNames1479[] = {"AUTO", "CUSTOM"};   /* MPVR_RENDER_SLIDER_DEV1481: CUSTOM = RENDER SCALE % */
+float g_tvKillcam1352 = 1.f;   /* MPVR_TV_IDLE_1352: the videos on the television by themselves */
 float g_dynRes1189 = 0.f; static const char* const kDynNames1189[4] = {"OFF", "MIN 80 %", "MIN 70 %", "MIN 60 %"};   /* MPVR_DYNRES_1189 */
 float g_renderPct1481 = 100.f;   /* MPVR_RENDER_SCALE_DEV1479 */
 static const char* kResolutionNames[] = {"1080P", "1440P", "1800P", "SQUARE", "SQUARE SHARP", "QUEST 2"};   /* MPVR_HEADSET_PRESET_DEV1482 */   /* MPVR_Q2_RES_DEV1401: + 5 = 80 % */
@@ -93,11 +94,12 @@ enum { S_CAL_ENTRY, S_BODY_ENTRY, S_CAT_GRAPHIC, S_CAL_WCAL, S_CAL_REM, S_CAL_BO
        S_SV_MOL, S_SV_SHK, S_SV_PAIN, S_SV_GREN, S_SV_W0, S_SV_W1, S_SV_W2, S_SV_W3, S_SV_W4, S_SV_W5, S_SV_W6, S_SV_W7, S_SV_W8, S_SV_NEAR, S_SV_FAR, S_SV_NEARD, S_SV_FARD, S_SV_BACK, S_SV_LT, S_SV_BASS, S_SV_TEST, S_SV_INTRO, S_FH_CAL, S_FH_FORGET, S_WIZ, S_SHOT_SHOW, S_SHOT_X, S_SHOT_Y,
        S_N_ITEM_MOL, S_N_ITEM_GR, S_N_ITEM_PK, S_N_ITEM_LT, S_N_ITEM_DM, S_N_ITEM_AM, S_NB_ITEMS, S_NB_MOL, S_NB_GR, S_NB_PK, S_NB_LT, S_NB_DM, S_NB_CAMMO, S_NB_CWM, S_NB_CAL, S_N_B_ARMS, S_N_B_FING, S_N_B_COAT, S_NB_BODY, S_NB_ARMS, S_NB_FING, S_NB_COAT, S_N_G_PERF, S_N_G_VIEW, S_N_G_MENU, S_N_G_FX, S_NB_GRAPHIC, S_NB_PERF, S_NB_VIEW, S_NB_MENU, S_NB_FX, S_N_C_BTN, S_NB_CONTROLS, S_NB_BTN, S_N_M_SND, S_NB_MODS, S_NB_SND, S_N_DEV, S_NB_DEV, S_BOARD_ON, S_BOARD_X, S_BOARD_Y, S_BOARD_Z, S_WEAPON_STAY, S_APPLY_ALL, S_N_B_MAX, S_NB_MAX, S_MB_Z, S_MB_X, S_MB_Y, S_MB_YAW, S_MB_SIZE, S_MB_SHOW, S_MB_CUBES, S_MPE_ENTRY, S_MPE_STATUS, S_MPE_WIN, S_MPE_ENEMIES, S_MPE_ZONES, S_MPE_PROPS, S_MPE_ITEMS, S_MPE_UNDO, S_MPE_REDO, S_MPE_SAVE, S_MPE_RESTART, S_MPE_MISSION, S_MPE_BACK,   // DEV1042
        S_Q2L_LYING, S_Q2L_H0, S_Q2L_H1, S_Q2L_H2, S_Q2L_H3, S_Q2L_H4, S_Q2L_H5,   /* MPVR_Q2_LITE_SET_DEV1403 */
-       S_RENDER_SCALE1479, S_RENDER_PCT1481, S_MSAA1483, S_REFRESH1483, S_SHARPEN1483, S_PERFHUD1483, S_HOUSE_PCT1485, S_NEWSND1521, S_GMUZ_ENTRY, S_GMUZ_STATUS, S_GMUZ_HAND, S_GMUZ_X, S_GMUZ_Y, S_GMUZ_Z, S_GMUZ_SHOW, S_GMUZ_RECOIL1592, S_GORE1183, /* MPVR_GORE_1183 */ S_DYNRES1189, /* MPVR_DYNRES_1189 */ S_DMBODY1192, /* MPVR_DISCMAN_BODY_1192 */ S_REDDOT1204, /* MPVR_RED_DOT_1204 */ S_KILLCAM1594, S_OUTFIT1594, S_GMUZ_RESET, S_GMUZ_BACK, S_GLOVES1546, S_RH_ENTRY, S_RH_X, S_RH_Y, S_RH_Z, S_RH_WX, S_RH_WY, S_RH_WZ, S_RH_RESET, S_RH_BACK, S_EN_PROF1000, S_LOCO1120, S_WHB1141, S_WHP1141, S_SPIN1146, S_GRIP1160, S_PULL1161, S_RAGDOLL1599, S_RG_ENTRY, S_RG_FORCE, S_RG_MUSCLE, S_RG_STIFF, S_RG_FRIC, S_RG_GRAV, S_RG_HEIGHT, S_RG_REPLAY, S_RG_RESET, S_RG_BACK, S_CALRESTORE1220, S_SWAP1249, S_FIREMENU1296, S_COUNT };   // DEV673
+       S_RENDER_SCALE1479, S_RENDER_PCT1481, S_MSAA1483, S_REFRESH1483, S_SHARPEN1483, S_PERFHUD1483, S_HOUSE_PCT1485, S_NEWSND1521, S_GMUZ_ENTRY, S_GMUZ_STATUS, S_GMUZ_HAND, S_GMUZ_X, S_GMUZ_Y, S_GMUZ_Z, S_GMUZ_SHOW, S_GMUZ_RECOIL1592, S_PHYS1312, S_TVKC1352, S_STAT1313, S_FEET1327, S_GORE1183, /* MPVR_GORE_1183 */ S_MELEE1202, /* MPVR_MELEE_1202 */ S_DYNRES1189, /* MPVR_DYNRES_1189 */ S_DMBODY1192, /* MPVR_DISCMAN_BODY_1192 */ S_REDDOT1204, /* MPVR_RED_DOT_1204 */ S_KILLCAM1594, S_OUTFIT1594, S_GMUZ_RESET, S_GMUZ_BACK, S_GLOVES1546, S_RH_ENTRY, S_RH_X, S_RH_Y, S_RH_Z, S_RH_WX, S_RH_WY, S_RH_WZ, S_RH_RESET, S_RH_BACK, S_EN_PROF1000, S_LOCO1120, S_WHB1141, S_WHP1141, S_SPIN1146, S_GRIP1160, S_PULL1161, S_RAGDOLL1599, S_RG_ENTRY, S_RG_FORCE, S_RG_MUSCLE, S_RG_STIFF, S_RG_FRIC, S_RG_GRAV, S_RG_HEIGHT, S_RG_REPLAY, S_RG_RESET, S_RG_BACK, S_CALRESTORE1220, S_SWAP1249, S_FIREMENU1296, S_PH1300, S_PHADJ1301, S_C44_ARMS, S_C44_CALH, S_C44_MBR, S_C44_HSBH, S_C44_HSR, S_C44_WHUD, S_C44_PS1, S_C44_PL1, S_C44_PS2, S_C44_PL2, S_C44_PS3, S_C44_PL3, S_C44_ARM0, S_C44_ARML = S_C44_ARM0 + 25, S_C44_RL, S_C44_RR, S_C44_ABACK, S_COUNT };   // DEV673
 static_assert(S_COUNT <= 2048, "the options table holds 2048 rows");   /* 1161 */   // DEV388   // DEV330   // DEV306
 enum { P_MAIN, P_GRAPHIC, P_MODS, P_COMFORT, P_CONTROLS, P_LANGUAGE, P_TEST, P_HOLSTERS, P_HOLSTER_CAL, P_HOLSTER_CFG, P_MISSION_DEV, P_SOUNDS };
 static constexpr int P_WRIST = 12;   // MPVR_WRIST_HUD_DEV23 (pages 20+ belong to menu_extensions)
 extern float g_wristHudMode, g_wristHudHand, g_wristHudVis;   // vr_hands.h / wrist_hud.h
+float g_physJolt1312 = 0.f;   /* MPVR_PHYS_SWITCH_1312: 0 the original physics (default), 1 Jolt */
 float g_weaponPull1161 = 0.f;   /* MPVR_WEAPON_PULL_1161: metres farther than the realistic reach */
 float g_gripToggle1160 = 0.f; extern "C" float mpvr_grip_toggle1160() { return g_gripToggle1160; }   /* MPVR_GRIP_TOGGLE_1160: 1 = press on / off */
 float g_gunSpin1146 = 1.f;   /* MPVR_GUN_SPIN_OFF_1146: 0 = no gun spins on the finger */
@@ -181,6 +183,9 @@ float g_handsModel, g_armCal[6], g_armShoulder[3] = {36.f, 20.f, 4.f}, g_armCurl
 static constexpr int P_REM = 32;
 static constexpr int P_SHOT = 41;
 extern float g_knobOn[2], g_knob[2][4], g_knobR, g_knobHand[6];   // DEV807 (armory.h)
+extern "C" { float g_ph1300 = 0.f, g_phAdj1301 = 0.f; int g_phCalReq1300 = 0; }
+extern "C" { float g_stat1313 = 0.f, g_natEye1313 = 0.f, g_natGame1313 = 0.f, g_maxLegR1313 = 0.f; }   /* MPVR_STATURE_1313: the height in the game (cm, 0 = Max's own), the house / game own eye height (m), Max's sole / lowest bone */   /* MPVR_HEIGHT_1301: + the shift */   /* MPVR_HEIGHT_1300: the player's eyes above the floor (cm), one for the house and the game */
+extern "C" { float g_feetUp1327 = 4.f; }   /* MPVR_FEET_SET_1327: Max's soles above the game floor (cm) */
 float g_mbCubes; float g_mbShow; static const char* const kMbShow[4] = {"FULL BODY", "ARMS + HANDS", "FOREARMS + HANDS", "HANDS ONLY"}; static constexpr int P_B_MAX = 79; float g_mbCal[5] = {0.f, 0.f, 0.f, 0.f, 100.f}; static bool g_settingsUp1034;   /* DEV1034: MAX BODY: side, up, forward, turn, size */
 static constexpr int P_HOMECAL = 78; float g_homePlant[3];   // DEV792
 extern float g_tex4k;   // DEV794 (hd_textures.cpp)
@@ -363,13 +368,23 @@ const char* armory_mol_preset(int what);   // DEV644
 float g_arFixed = 0.f; void armory_fix_places(); void painkillers_reset_visit();   // DEV634
 extern bool g_classic936;   /* DEV940 */
 static float g_clHd940 = 0.f, g_clFlash940[9];
-static void classic940_hd() { for (int k = 0; k < 9; k++) { g_repOn[k] = g_clHd940 > 0.5f ? 1.f : 0.f; g_repFlash[k] = g_clHd940 > 0.5f ? g_clFlash940[k] : 0.f; } g_grenHd = g_painHd = g_molotovHd = g_clHd940 > 0.5f ? 1.f : 0.f; armory_gren_model();   /* DEV941: grenade, painkillers, molotov too */ LOG("MPVR_CLASSIC_MENU_DEV940: HD WEAPONS %s", g_clHd940 > 0.5f ? "ON (their muzzle flashes)" : "OFF (original weapons and flashes)"); }
+bool classic_orig1348() { return g_classic936 && g_clHd940 < 0.5f; }   /* MPVR_CLASSIC_EXP_1348: the original weapon models (our drawing stays on: it holds them with their own grips) */
+static void classic940_hd() { g_repOn[9] = 1.f; for (int k = 0; k < 9; k++) { g_repOn[k] = 1.f; g_repFlash[k] = g_clHd940 > 0.5f ? g_clFlash940[k] : 0.f; } g_grenHd = g_painHd = g_molotovHd = g_clHd940 > 0.5f ? 1.f : 0.f; armory_gren_model();   /* DEV941: grenade, painkillers, molotov too */ LOG("MPVR_CLASSIC_MENU_DEV940: HD WEAPONS %s", g_clHd940 > 0.5f ? "ON (their muzzle flashes)" : "OFF (original weapons and flashes)"); }
 static void classic940_force() {
+    { extern float g_ragdoll1599, g_gore1183, g_gunSpin1146, g_weaponPull1161; g_ragdoll1599 = g_gore1183 = g_gunSpin1146 = g_weaponPull1161 = 0.f; LOG("MPVR_CLASSIC_SEPARATE_1350: CLASSIC: ragdoll, gore, holding enemies, fists, NIGHTWALKER, encounters, gun spin and pull, the house loadout: all OFF"); }
+    g_modManualReload = 0.f; g_modAutoAmmo = 1.f; g_outfit1594 = 2.f;   /* MPVR_CLASSIC_EXP_1348: automatic reload, ammo by walking over it, the outfit of the level */
     g_modRealistic = 0.f; for (float* v : {&g_modThrow, &g_modHandPickup, &g_modCrouch, &g_modGroundGun, &g_modThrowWorld, &g_modFreeHolster, &g_modPutDown}) *v = 0.f;
     g_allSounds = 0.f; weapon_sounds::requested = 0.f; g_holsterSounds = 1.f; g_dryFireSound = 0.f; g_uziReloadSound = 0.f; g_musicOn = 0.f; g_rdDancer = 0.f; g_rdMusic = 0.f;
     LOG("MPVR_CLASSIC_MENU_DEV940: CLASSIC: realistic mod off, original sounds, no music, no Techno Viking");
 }
+const char* mbarm_set1279(int r, int k, int* page); static void mbarm_file1279(const char* nm, bool save); static void mbarm_load1279(); const char* mbody_set1364(int r, int k); const char* cal_row1503(int r, int k); extern float g_mbArm1279[2][13], g_hsAdj1503; extern float g_whPlace1140;   /* MPVR_CLASSIC_MENU_1344 */
+static constexpr int P_C44_ARMS = 92;
 static void settings_on_change(int i) {
+    if (i >= S_C44_ARMS && i <= S_C44_ABACK) { int pg = 0; const char* s = nullptr;   /* MPVR_CLASSIC_MENU_1344: the settings board's calibration as rows of the VR menu */
+        if (i >= S_C44_ARM0 && i <= S_C44_ARML) { mbarm_file1279("mpvr_mbarm1279.txt", true); return; }
+        if (i == S_C44_CALH) s = mbody_set1364(9, 0); else if (i == S_C44_MBR) s = mbody_set1364(6, 0); else if (i == S_C44_HSBH) s = cal_row1503(3, g_hsAdj1503 > 0.5f ? 1 : 0); else if (i == S_C44_HSR) s = cal_row1503(3, 2);
+        else if (i >= S_C44_PS1 && i <= S_C44_PL3) s = cal_row1503(2, i - S_C44_PS1); else if (i == S_C44_RL || i == S_C44_RR) s = mbarm_set1279(13, i - S_C44_RL, &pg);
+        if (s) { static char c44[160]; snprintf(c44, sizeof c44, "%s", s); panel_set_title(c44); LOG("MPVR_CLASSIC_MENU_1344: %s", c44); } return; }
     if (i == S_CALRESTORE1220) { static double armT = -10.0; const double t = now_s();   /* MPVR_CAL_RESTORE_1220 */
         if (t - armT > 6.0) { armT = t; g_panelItems[i].label = "PRESS AGAIN: ALL CALIBRATION BACK TO DEFAULT"; LOG("MPVR_CAL_RESTORE_1220: armed (press again within 6 s)"); return; }
         int bundle_calrestore1220(const char*); const int w = bundle_calrestore1220(g_root); if (w <= 0) { g_panelItems[i].label = "RESTORE FAILED (NOTHING CHANGED)"; return; }
@@ -596,6 +611,7 @@ static void menu_tree_dev0() {   // DEV673: the developer's entries in their own
 }
 void menu_tree_dev_call() { menu_tree_dev(); }
 bool game_finished1000() { char q[700]; snprintf(q, sizeof q, "%s/mpvr_game_finished.txt", g_root); if (FILE* f = fopen(q, "r")) { fclose(f); return true; } return false; }
+static void menu_empty1345() { for (int i = S_C44_ARMS; i <= S_C44_ABACK; i++) if (!g_panelItems[i].label) { g_panelItems[i].label = ""; g_panelItems[i].page = -1; g_panelItems[i].kind = PANEL_ACTION; } }   /* MPVR_MENU_ROWS_1345 */
 static void menu_release1000() {   /* MPVR_REL_MENU_1000 */
 #ifdef MPVR_RELEASE
     const int hide[] = {S_CE_ENTRY, S_AR_ENTRY, S_WC_ENTRY, S_RD_ENTRY, S_MPE_ENTRY, S_IT_ENTRY, S_EW_ENTRY, S_ED_ENTRY, S_AM_ENTRY, S_BK_ENTRY, S_REAL_MENU}; for (int i : hide) g_panelItems[i].page = -1;
@@ -609,7 +625,7 @@ static void menu_release1000() {   /* MPVR_REL_MENU_1000 */
 #endif
 }
 static void menu_main1503() {   /* MPVR_MENU_SLIM_DEV1503: the VR menu: the enemy and encounter editors first, the settings on the board in the house */
-    g_panelItems[S_RAGDOLL1599].page = !g_classic936 && strstr(g_root, ".dev/") ? P_MAIN : -1; g_panelItems[S_RG_ENTRY].page = g_panelItems[S_RAGDOLL1599].page; g_panelItems[S_GORE1183].page = g_panelItems[S_RAGDOLL1599].page; g_panelItems[S_RG_BACK].target = P_MAIN;   /* MPVR_RAGDOLL_DEV1599: never in the release app */
+    g_panelItems[S_RAGDOLL1599].page = !g_classic936 && strstr(g_root, ".dev/") ? P_MAIN : -1; g_panelItems[S_RG_ENTRY].page = g_panelItems[S_RAGDOLL1599].page; g_panelItems[S_GORE1183].page = g_panelItems[S_RAGDOLL1599].page; g_panelItems[S_MELEE1202].page = g_panelItems[S_RAGDOLL1599].page; g_panelItems[S_RG_BACK].target = P_MAIN;   /* MPVR_RAGDOLL_DEV1599: never in the release app */
     const int hide[] = {S_CAT_GRAPHIC, S_CAL_ENTRY, S_CAT_MODS, S_CAT_CONTROLS, S_CAT_LANGUAGE, S_N_DEV}; for (int i : hide) g_panelItems[i].page = -1;
     g_panelItems[S_CE_ENTRY].page = P_MAIN; g_panelItems[S_CE_ENTRY].leading = true; g_panelItems[S_CE_ENTRY].label = "ENEMIES: ADD / EDIT (CHARACTER EDITOR)";
     g_panelItems[S_EN_ENTRY].page = P_MAIN; g_panelItems[S_EN_ENTRY].leading = true; g_panelItems[S_EN_ENTRY].label = "ENCOUNTERS: RECORDING";
@@ -1078,6 +1094,10 @@ void settings_init() {
     row(S_MB_Y, {"BODY UP / DOWN (CM, + UP)", PANEL_NUMBER, &g_mbCal[1], -60.f, 60.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "mby");
     row(S_MB_YAW, {"BODY TURN (DEG)", PANEL_NUMBER, &g_mbCal[3], -180.f, 180.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "mbyaw");
     row(S_MB_SIZE, {"BODY SIZE (%)", PANEL_NUMBER, &g_mbCal[4], 50.f, 150.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "mbsize");
+    row(S_PH1300, {"MY HEIGHT (CM, EYES ABOVE THE FLOOR, CALIBRATED)", PANEL_NUMBER, &g_ph1300, 0.f, 220.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "playerheight1300");   /* MPVR_HEIGHT_1300 */
+    row(S_PHADJ1301, {"PLAYER HEIGHT SHIFT (CM, + = YOU STAND LOWER)", PANEL_NUMBER, &g_phAdj1301, -60.f, 60.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "playerheightadj1301");   /* MPVR_HEIGHT_1301 */
+    row(S_STAT1313, {"PLAYER HEIGHT IN THE GAME (CM, 165-200, 0 = MAX'S OWN)", PANEL_NUMBER, &g_stat1313, 0.f, 200.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "playerstature1313");   /* MPVR_STATURE_1313 */
+    row(S_FEET1327, {"MAX FEET IN THE GAME (CM, + = HIGHER)", PANEL_NUMBER, &g_feetUp1327, -20.f, 40.f, 1.f, nullptr, 0, nullptr, P_B_MAX}, "maxfeet1327");   /* MPVR_FEET_SET_1327 */
     row(S_NB_MAX, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_B_MAX, P_BODY}, nullptr);
     row(S_BODY_HANDS, {"HANDS MODEL", PANEL_CHOICE, &g_handsModel, 0, 0, 0, kHandsModelNames, 3, nullptr, P_BODY}, "bodyhands");
     row(S_BODY_SHOW, {"ARMS SHOWN", PANEL_CHOICE, &g_armShow, 0, 0, 0, kArmShowNames, 3, nullptr, P_BODY}, "armshow");   // DEV401
@@ -1259,7 +1279,7 @@ void settings_init() {
     row(S_REAL_BACK, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_REAL, P_MODS}, nullptr);
     row(S_TEST_MENU, {"TEST ZBRANI", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_MODS, P_TEST}, nullptr);
     row(S_MUSIC_ON, {"MUSIC (DISCMAN)", PANEL_TOGGLE, &g_musicOn, 0, 0, 0, nullptr, 0, nullptr, P_MODS}, "musicon");   // MPVR_MUSIC_DEV19
-    { extern float g_dmBody1192; row(S_DMBODY1192, {"DISCMAN ON THE BODY", PANEL_TOGGLE, &g_dmBody1192, 0, 0, 0, nullptr, 0, nullptr, P_MODS}, "dmbody1192"); }   /* MPVR_DISCMAN_BODY_1192 */
+    { extern float g_dmBody1192; row(S_DMBODY1192, {"DISCMAN ON THE BODY", PANEL_TOGGLE, &g_dmBody1192, 0, 0, 0, nullptr, 0, nullptr, P_MODS}, "discmanbody1353"); }   /* MPVR_BELT_SHOW_1343: a new key: the old OFF meant the Discman alone */   /* MPVR_DISCMAN_BODY_1192 */
     row(S_MUSIC_VOL, {"MUSIC VOLUME", PANEL_NUMBER, &g_musicVolume, 0.f, 100.f, 10.f, nullptr, 0, nullptr, P_MODS}, "musicvolume");
     row(S_MUSIC_TRACK, {"CURRENT TRACK", PANEL_CHOICE, &g_musicTrack, 0, 0, 0, g_musicChoiceNames, 1, nullptr, P_MODS}, "musictrack");
     row(S_BACK_MODS, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_MODS, P_MAIN}, nullptr);
@@ -1284,7 +1304,7 @@ void settings_init() {
     row(S_BULLETBTN, {"BULLET TIME BUTTON", PANEL_CHOICE, &g_btButton, 0, 0, 0, kBulletBtnNames, 3, nullptr, P_CONTROLS}, "bullettime");
     row(S_PAINKILLER, {"PAINKILLER", PANEL_CHOICE, &g_painkiller, 0, 0, 0, kPainkillerNames, 2, nullptr, P_CONTROLS}, "painkiller");
     row(S_JUMPDODGE, {"JUMP + STICK = SHOOT-DODGE", PANEL_TOGGLE, &g_jumpDodge, 0, 0, 0, nullptr, 0, nullptr, P_CONTROLS}, "jumpdodge");
-    { extern float g_fireMenuOn1296; row(S_FIREMENU1296, {"FIREPLACE MENU", PANEL_TOGGLE, &g_fireMenuOn1296, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "firemenu1296"); }   /* MPVR_FIRE_MENU_SET_1296 */
+    { extern float g_fireMenuOn1296; row(S_FIREMENU1296, {"FIREPLACE MENU", PANEL_TOGGLE, &g_fireMenuOn1296, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "firemenu1353"); }   /* MPVR_FIRE_MENU_SET_1296 */
     { extern float g_swapL3R3_1249; row(S_SWAP1249, {"SWAP L3 / R3 (JUMP <-> CROUCH)", PANEL_TOGGLE, &g_swapL3R3_1249, 0, 0, 0, nullptr, 0, nullptr, P_C_BTN}, "swapl3r31249"); }   /* MPVR_SWAP_L3R3_1249 */
     row(S_BACK_CONTROLS, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_CONTROLS, P_MAIN}, nullptr);
     // LANGUAGE
@@ -1745,18 +1765,22 @@ void settings_init() {
     { extern float g_gunSpin1146; row(S_SPIN1146, {"GUN SPIN", PANEL_TOGGLE, &g_gunSpin1146, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "gunspin1146"); g_panelItems[S_SPIN1146].page = -1; }   /* MPVR_GUN_SPIN_OFF_1146 */
     { extern float g_gripToggle1160; row(S_GRIP1160, {"WEAPON GRIP", PANEL_TOGGLE, &g_gripToggle1160, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "griptoggle1160"); g_panelItems[S_GRIP1160].page = -1; }   /* MPVR_GRIP_TOGGLE_1160 */
     { extern float g_weaponPull1161; static const char* kPullN[4] = {"OFF", "20 CM", "40 CM", "60 CM"}; static float kPullV[4] = {0.f, 0.2f, 0.4f, 0.6f}; row(S_PULL1161, {"WEAPON PULL (GRIP)", PANEL_CHOICE, &g_weaponPull1161, 0, 0, 0, kPullN, 4, kPullV, P_MAIN}, "weaponpull1161"); g_panelItems[S_PULL1161].page = -1; }   /* MPVR_WEAPON_PULL_1161 */
-    { extern float g_ragdoll1599; row(S_RAGDOLL1599, {"ENEMY RAGDOLL 0.3 AT DEATH (EXPERIMENTAL)", PANEL_TOGGLE, &g_ragdoll1599, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "ragdoll1599"); }
-    { extern float g_gore1183; row(S_GORE1183, {"GORE: BLOOD, TORN LIMBS (WITH THE RAGDOLL)", PANEL_TOGGLE, &g_gore1183, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "gore1183"); }   /* MPVR_GORE_1183 */   /* MPVR_RAGDOLL_DEV1599 */
+    { extern float g_ragdoll1599; row(S_RAGDOLL1599, {"ENEMY RAGDOLL", PANEL_TOGGLE, &g_ragdoll1599, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "ragdoll1599"); }
+    { static const char* kPhN[2] = {"HAVELISPHYSIC", "JOLT"}; static float kPhV[2] = {0.f, 1.f}; row(S_PHYS1312, {"ITEM PHYSICS (MAGAZINES, WEAPONS, ITEMS)", PANEL_CHOICE, &g_physJolt1312, 0, 0, 0, kPhN, 2, kPhV, P_MAIN}, "physjolt1312"); }   /* MPVR_PHYS_SWITCH_1312 */
+    { extern float g_gore1183; row(S_GORE1183, {"GORE: BLOOD, TORN LIMBS (WITH THE RAGDOLL)", PANEL_TOGGLE, &g_gore1183, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "gore1183"); }   /* MPVR_GORE_1183 */
+    { extern float g_melee1202; static const char* kMelN[3] = {"OFF", "ON", "ON + FALLS"}; static float kMelV[3] = {0.f, 1.f, 2.f}; row(S_MELEE1202, {"MELEE: FISTS, BUTT, BAT (WITH THE RAGDOLL)", PANEL_CHOICE, &g_melee1202, 0, 0, 0, kMelN, 3, kMelV, P_MAIN}, "melee1202"); }   /* MPVR_MELEE_1202 */   /* MPVR_RAGDOLL_DEV1599 */
     { extern float g_ragTune1601[6]; static constexpr int P_RAG1601 = 91; auto num = [&](int id, const char* n, int i, float lo, float hi, float st, const char* key) { row(id, {n, PANEL_NUMBER, &g_ragTune1601[i], lo, hi, st, nullptr, 0, nullptr, P_RAG1601}, key); };   /* MPVR_RAGDOLL_TUNE_DEV1601 */
         row(S_RG_ENTRY, {"ENEMY RAGDOLL: TUNING", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_MAIN, P_RAG1601}, nullptr);
         num(S_RG_FORCE, "HIT FORCE (%)", 0, 0.f, 300.f, 10.f, "ragforce"); num(S_RG_MUSCLE, "MUSCLES AFTER DEATH (%, 0 = LIMP AT ONCE)", 1, 0.f, 300.f, 10.f, "ragmuscle"); num(S_RG_STIFF, "JOINT STIFFNESS (%)", 2, 0.f, 400.f, 10.f, "ragstiff");
         num(S_RG_FRIC, "FRICTION ON THE FLOOR (%)", 3, 0.f, 200.f, 10.f, "ragfric"); num(S_RG_GRAV, "FALL SPEED (%)", 4, 50.f, 200.f, 5.f, "raggrav"); num(S_RG_HEIGHT, "BODY HEIGHT OVER THE FLOOR (CM)", 5, -15.f, 15.f, 0.5f, "ragheight");
         row(S_RG_REPLAY, {"LAST DEATH ONCE MORE (WITH THESE VALUES)", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_RAG1601}, nullptr); row(S_RG_RESET, {"RESET THE TUNING", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_RAG1601}, nullptr);
         row(S_RG_BACK, {"BACK TO VR MENU", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_RAG1601, P_MAIN}, nullptr); }
+    row(S_TVKC1352, {"KILLCAM ON THE TV (HOUSE)", PANEL_TOGGLE, &g_tvKillcam1352, 0, 0, 0, nullptr, 0, nullptr, P_GRAPHIC}, "tvkillcam1352");   /* MPVR_TV_IDLE_1352 */
     row(S_KILLCAM1594, {"KILLCAM RECORDING", PANEL_TOGGLE, &g_killcam1594, 0, 0, 0, nullptr, 0, nullptr, P_GRAPHIC}, "killcamrec"); row(S_OUTFIT1594, {"MAX'S OUTFIT (THE HOUSE AND THE GAME)", PANEL_CHOICE, &g_outfit1594, 0, 0, 0, kOutfit1594, 3, nullptr, P_BODY}, "outfit1594");   /* MPVR_OUTFITS_DEV1594 */
     row(S_GMUZ_RECOIL1592, {"GUN RECOIL IN THE GAME: ALL WEAPONS (%, 0 = OFF)", PANEL_NUMBER, &g_gunRecoil1592, 0.f, 150.f, 10.f, nullptr, 0, nullptr, P_GMUZ}, "gunrecoil1592");
     row(S_GMUZ_RESET, {"RESET (THIS WEAPON, THIS HAND)", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_GMUZ}, nullptr);
     row(S_GMUZ_BACK, {"BACK TO VR MENU", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_GMUZ, P_MAIN}, nullptr);
+    menu_empty1345();
     menu_tree();   // DEV673
     for (int i : {(int)S_REM_FL0, (int)S_REM_FL1, (int)S_REM_FL2, (int)S_REM_FL3, (int)S_REM_FL4, (int)S_REM_FL5, (int)S_REM_FL6, (int)S_REM_FL7, (int)S_REM_FL8}) g_panelItems[i].page = -1;   /* MPVR_GAME_FLASH_DEV1499: no flat flash styles */
     for (int pg : {(int)P_MAIN, (int)P_CALIB}) { char b[640]; int n = 0, o = snprintf(b, sizeof b, ""); for (int i = 0; i < S_COUNT; i++) if (g_panelItems[i].page == pg && g_panelItems[i].label && o < 560) { n++; o += snprintf(b + o, sizeof b - o, " [%.24s]", g_panelItems[i].label); } LOG("MPVR_MENU_DEV700: page %d: %d rows:%s", pg, n, b); }
@@ -1768,20 +1792,35 @@ void settings_init() {
                       (int)S_AM_GFX0, (int)S_AM_GFX1, (int)S_AM_GFX2, (int)S_AM_GFX3, (int)S_AM_GFX4, (int)S_AM_GFX5, (int)S_AM_GFX6, (int)S_AM_GFX7, (int)S_AM_GFX8}) g_panelItems[i].page = -1;
         for (int i : {(int)S_GREN_HD, (int)S_PAIN_HD, (int)S_MOLOTOV_HD}) g_panelItems[i].page = -1;   /* DEV941 */
         for (int i : {(int)S_N_ITEM_DM, (int)S_N_ITEM_AM, (int)S_HOME_ENTRY, (int)S_IT_ENTRY, (int)S_CAL_ARMORY}) g_panelItems[i].page = -1;   /* DEV943: Nightmare-only rows */
-        { static const char* const hn[3] = {"HYBRID (0.9.1)", "REALISTIC", "MAX BODY"}; PanelItem& h = g_panelItems[S_BODY_HANDS]; h.label = "HANDS"; h.names = hn; h.page = P_GRAPHIC; }
-        g_panelItems[S_REM_MODEL].page = P_GRAPHIC; g_panelItems[S_N_B_MAX].page = P_GRAPHIC; g_panelItems[S_NB_MAX].target = P_GRAPHIC;   /* DEV1034 */
+        g_panelItems[S_REM_MODEL].page = P_GRAPHIC; mbarm_load1279();
+        for (int i : {(int)S_CAL_ENTRY, (int)S_CAT_GRAPHIC, (int)S_CAT_CONTROLS, (int)S_CAT_LANGUAGE}) g_panelItems[i].page = P_MAIN; g_panelItems[S_CAL_ENTRY].leading = true; g_panelItems[S_CAL_ENTRY].label = "CALIBRATION: MAX BODY, HANDS, FINGERS, WEAPONS";   /* MPVR_CLASSIC_MENU_1344 */
+        g_panelItems[S_CE_ENTRY].page = g_panelItems[S_EN_ENTRY].page = -1;
+        { static float hv[2] = {1.f, 2.f}; static const char* const hn4[2] = {"FPS ARMS", "MAX BODY"}; PanelItem& h = g_panelItems[S_BODY_HANDS]; h.label = "HANDS MODEL"; h.names = hn4; h.nnames = 2; h.choiceValues = hv; h.page = P_CALIB; h.leading = true; }
+        for (int i : {(int)S_RAGDOLL1599, (int)S_GORE1183, (int)S_SPIN1146, (int)S_PULL1161, (int)S_KILLCAM1594, (int)S_TVKC1352, (int)S_OUTFIT1594, (int)S_FIREMENU1296, (int)S_PHYS1312, (int)S_APPLY_ALL, (int)S_MOD_MANUALREL, (int)S_MOD_AUTOAMMO}) g_panelItems[i].page = -1;   /* MPVR_CLASSIC_EXP_1348: the house's and NIGHTMARE's rows */ g_panelItems[S_GLOVES1546].page = P_CALIB; g_panelItems[S_N_B_MAX].page = P_CALIB; g_panelItems[S_N_B_MAX].leading = true; g_panelItems[S_NB_MAX].target = P_CALIB;
+        g_panelItems[S_FED_ON].page = g_panelItems[S_FED_GRIP].page = g_panelItems[S_FED_HAND].page = P_CALIB; g_panelItems[S_FED_ON].leading = g_panelItems[S_FED_GRIP].leading = g_panelItems[S_FED_HAND].leading = true; g_panelItems[S_FED_ON].label = "FINGER CALIBRATION (HOLD THE WEAPON OR ITEM)"; g_panelItems[S_FED_HAND].label = "FINGER CALIBRATION: HAND"; g_panelItems[S_FED_GRIP].label = "FINGER CALIBRATION: GRIP";
+        g_panelItems[S_RH_ENTRY].page = P_CALIB; g_panelItems[S_RH_BACK].target = P_CALIB; g_panelItems[S_GMUZ_ENTRY].page = P_CALIB; g_panelItems[S_GMUZ_BACK].target = P_CALIB;
+        { auto r4 = [](int i, const PanelItem& it) { g_panelItems[i] = it; kSettingKeys[i] = nullptr; };
+          r4(S_C44_ARMS, {"ARM CALIBRATION: SHOULDERS, ELBOWS, WRISTS, PALMS", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_CALIB, P_C44_ARMS}); g_panelItems[S_C44_ARMS].leading = true;
+          r4(S_C44_CALH, {"MEASURE MY HEIGHT (STAND STRAIGHT FOR 3 S)", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_B_MAX}); r4(S_C44_MBR, {"RESET MAX BODY CALIBRATION", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_B_MAX});
+          r4(S_C44_HSBH, {"HOLSTERS BY HAND (GRIP ONE, MOVE IT; THEN TURN THIS OFF)", PANEL_TOGGLE, &g_hsAdj1503, 0, 0, 0, nullptr, 0, nullptr, P_CALIB}); r4(S_C44_HSR, {"HOLSTERS: RESET THE PLACES", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_CALIB});
+          r4(S_C44_WHUD, {"PLACE WRIST HUD (OTHER HAND'S GRIP; THEN TURN THIS OFF)", PANEL_TOGGLE, &g_whPlace1140, 0, 0, 0, nullptr, 0, nullptr, P_CALIB});
+          static const char* const pn[6] = {"PROFILE 1: SAVE ALL CALIBRATION", "PROFILE 1: LOAD", "PROFILE 2: SAVE ALL CALIBRATION", "PROFILE 2: LOAD", "PROFILE 3: SAVE ALL CALIBRATION", "PROFILE 3: LOAD"}; for (int k = 0; k < 6; k++) r4(S_C44_PS1 + k, {pn[k], PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_CALIB});
+          static const char* const an[13] = {"SHOULDER UP / DOWN", "SHOULDER LEFT / RIGHT", "SHOULDER FORWARD / BACK", "ELBOW UP / DOWN", "ELBOW LEFT / RIGHT", "ELBOW FORWARD / BACK", "WRIST UP / DOWN", "WRIST LEFT / RIGHT", "ARM TURN", "ARM TWIST", "PALM UP / DOWN", "PALM LEFT / RIGHT", "PALM TURN", }; static char al[26][64]; for (int k = 0; k < 26; k++) { const int s = k & 1, r = k >> 1; const bool dg = r == 8 || r == 9 || r == 12; snprintf(al[k], 64, "%s ARM: %s (%s)", s ? "RIGHT" : "LEFT", an[r], dg ? "DEG" : "CM"); r4(S_C44_ARM0 + k, {al[k], PANEL_NUMBER, &g_mbArm1279[s][r], dg ? -90.f : -30.f, dg ? 90.f : 30.f, dg ? 2.f : 1.f, nullptr, 0, nullptr, P_C44_ARMS}); }
+          r4(S_C44_RL, {"LEFT ARM: RESET", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_C44_ARMS}); r4(S_C44_RR, {"RIGHT ARM: RESET", PANEL_ACTION, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_C44_ARMS}); r4(S_C44_ABACK, {"BACK", PANEL_SUBMENU, nullptr, 0, 0, 0, nullptr, 0, nullptr, P_C44_ARMS, P_CALIB}); }
         g_panelItems[S_MENUSTYLE].page = P_GRAPHIC; g_mainMenuStyle = 0.f; kSettingKeys[S_MENUSTYLE] = "classicmenustyle";   /* DEV1006: the classic menu or the city, at once, its own setting */
         { PanelItem& it = g_panelItems[S_REM_MODEL]; it.label = "HD MODELS (ALL: WEAPONS, GRENADE, PAINKILLERS, MOLOTOV)"; it.kind = PANEL_TOGGLE; it.value = &g_clHd940; it.names = nullptr; it.nnames = 0; kSettingKeys[S_REM_MODEL] = "classichd"; }
     }
     g_panelItems[S_TEST_MENU].page = -1;   /* DEV940: WEAPON TEST removed */
+    { int e45 = 0; for (int i = 0; i < S_COUNT; i++) if (!g_panelItems[i].label) { g_panelItems[i].label = ""; g_panelItems[i].page = -1; g_panelItems[i].kind = PANEL_ACTION; g_panelItems[i].value = nullptr; kSettingKeys[i] = nullptr; e45++; } LOG("MPVR_MENU_ROWS_1345: %d unused rows hidden", e45); }
     OptionsConfig cfg = {"MAX PAYNE VR  OPTIONS", g_panelItems, kSettingKeys, S_COUNT, S_RESET, S_CLOSE, settings_on_change, settings_on_open, g_classic936 ? "mpvr_settings_classic.txt" : "mpvr_settings.txt", settings_on_saved};
     holster_migrate_positions(); // preserve custom positions; backup before old-default-only upgrade
     bool perfChosen = false;   // DEV576: read before the options write the file
     { char pp[600]; snprintf(pp, sizeof pp, "%s/mpvr_settings.txt", g_root); if (FILE* pf = fopen(pp, "r")) { char pl[256]; while (fgets(pl, sizeof pl, pf)) if (!strncmp(pl, "perfmode=", 9)) perfChosen = true; fclose(pf); } }
     bool q2lChosen1403 = false; { char pp[600]; snprintf(pp, sizeof pp, "%s/mpvr_settings.txt", g_root); if (FILE* pf = fopen(pp, "r")) { char pl[256]; while (fgets(pl, sizeof pl, pf)) if (!strncmp(pl, "q2litelying=", 12)) q2lChosen1403 = true; fclose(pf); } }   /* MPVR_Q2_LITE_SET_DEV1403 */
     if (g_classic936) for (int k = 0; k < 9; k++) g_clFlash940[k] = 0.f;
+    { extern bool g_panelStyle1349; g_panelStyle1349 = g_classic936; LOG("MPVR_CLASSIC_MENU_1349: the VR menu style: %s", g_classic936 ? "night city (CLASSIC)" : "standard"); }
     options_start(cfg); g_settingsUp1034 = true;   /* DEV1034 */
-    if (g_classic936) { for (int k = 0; k < 9; k++) g_clFlash940[k] = g_repFlash[k]; classic940_force(); classic940_hd(); }   /* DEV940: the HD flashes are the saved ones */
+    if (g_classic936) { for (int k = 0; k < 9; k++) g_clFlash940[k] = g_repFlash[k]; { char m48[640]; snprintf(m48, sizeof m48, "%s/mpvr_classic1344/exp1348.done", g_root); if (FILE* f48 = fopen(m48, "r")) fclose(f48); else { g_clHd940 = 0.f; if (FILE* w48 = fopen(m48, "w")) { fputs("1", w48); fclose(w48); } LOG("MPVR_CLASSIC_EXP_1348: once: the original weapon models"); } } { char m50[640]; snprintf(m50, sizeof m50, "%s/mpvr_classic1344/sep1350.done", g_root); if (FILE* f50 = fopen(m50, "r")) fclose(f50); else { g_infBT = 0.f; if (FILE* w50 = fopen(m50, "w")) { fputs("1", w50); fclose(w50); } LOG("MPVR_CLASSIC_SEPARATE_1350: once: INFINITE BULLET TIME (copied from NIGHTMARE) off"); } } classic940_force(); classic940_hd(); options_save_now(); char b44[900]; int n44 = 0, o44 = 0; for (int i = 0; i < S_COUNT; i++) if (g_panelItems[i].page == P_CALIB && g_panelItems[i].label) { n44++; if (o44 < 800) o44 += snprintf(b44 + o44, sizeof b44 - o44, " [%.20s]", g_panelItems[i].label); } LOG("MPVR_CLASSIC_MENU_1344: hands model %.0f, outfit %.0f, gloves %.0f, HD models %.0f; CALIBRATION: %d rows:%s", g_handsModel, g_outfit1594, g_gloves1546, g_clHd940, n44, b44); }   /* DEV940: the HD flashes are the saved ones */
     if (!perfChosen) { int qw = 0, qh = 0; host_recommended_eye_size(&qw, &qh); if (qw > 0 && qw < 1480) { g_perfMode = 1.f; perf_preset(); options_save_now(); LOG("MPVR_PERF_DEV576: a Quest 2 (%d wide): the smooth preset", qw); } }
     if (!q2lChosen1403) { q2l_preset1403(g_perfMode > 0.5f); options_save_now(); }
     { char mk[600]; snprintf(mk, sizeof mk, "%s/mpvr_q3lite1404.done", g_root); FILE* mf = fopen(mk, "r"); if (mf) fclose(mf); else { if (g_q2lLying1403 < 0.5f) { g_q2lLying1403 = 1.f; options_save_now(); LOG("MPVR_Q3_LITE_DEV1404: LIGHT WEAPONS NOT IN HAND turned ON once (the new default, Quest 3 too)"); } if (FILE* w = fopen(mk, "w")) { fputs("1", w); fclose(w); } } }   /* MPVR_Q3_LITE_DEV1404 */   /* MPVR_Q2_LITE_SET_DEV1403: first start with these rows: from the PERFORMANCE MODE */
@@ -1837,7 +1876,7 @@ void panel_poll() {
 /* DEV1034: the arm rows keep one set for MAX BODY and one for the other hands */
 void settings_armsets_tick() {
     static bool ready; if (!g_settingsUp1034) return; float* const v[] = {&g_armCal[0], &g_armCal[1], &g_armCal[2], &g_armCal[3], &g_armCal[4], &g_armCal[5], &g_armShoulder[0], &g_armShoulder[1], &g_armShoulder[2], &g_armCurl, &g_armShow}; constexpr int N = 11;
-    static float set[2][N]; static bool have[2]; static int mode, wait; const int m = g_handsModel > 1.5f ? 1 : 0; char p[600]; snprintf(p, sizeof p, "%s/%s", g_root, g_classic936 ? "mpvr_armsets_classic.txt" : "mpvr_armsets.txt");
+    static float set[2][N]; static bool have[2]; static int mode, wait; const int m = g_handsModel > 1.5f ? 1 : 0; char p[600]; snprintf(p, sizeof p, "%s/%s", g_root, "mpvr_armsets.txt"   /* MPVR_CLASSIC_CAL_1344: its own folder in CLASSIC */);
     auto take = [&](int k) { for (int i = 0; i < N; i++) set[k][i] = *v[i]; have[k] = true; }; auto put = [&](int k) { for (int i = 0; i < N; i++) *v[i] = set[k][i]; };
     if (!ready) { ready = true; mode = m; if (FILE* f = fopen(p, "r")) { int k; float t[N]; while (fscanf(f, "%d", &k) == 1) { int i = 0; for (; i < N; i++) if (fscanf(f, "%f", &t[i]) != 1) break; if (i < N) break; if (k >= 0 && k < 2) { memcpy(set[k], t, sizeof t); have[k] = true; } } fclose(f); } if (have[m]) put(m); else take(m); if (!have[1 - m]) { memcpy(set[1 - m], set[m], sizeof set[m]); have[1 - m] = true; } wait = 1; LOG("MPVR_MAXBODY_DEV1034: arm sets ready, set %d", m); }
     else if (m != mode) { take(mode); put(m); mode = m; wait = 1; LOG("MPVR_MAXBODY_DEV1034: arm set %d", m); }
@@ -1854,19 +1893,20 @@ static int kc_val1594() { return g_killcam1594 < 0.5f ? 0 : g_recFps > 45.f ? 3 
 static const char* kc_set1594(int v) { static const float f[4] = {0.f, 24.f, 30.f, 60.f}; static char b[96]; if (v < 0 || v > 3) return ""; if (v == kc_val1594()) return "ALREADY SET"; g_killcam1594 = v ? 1.f : 0.f; if (v) g_recFps = f[v]; options_save_now(); snprintf(b, sizeof b, v ? "KILLCAM RECORDING: %.0f FPS" : "KILLCAM RECORDING: OFF", f[v]); LOG("MPVR_KILLCAM_SET_DEV1594: %s (saved)", b); return b; }
 void outfit_wear1594(int k) { g_outfit1594 = k ? 1.f : 0.f; if (g_handsModel < 1.5f) { g_handsModel = 2.f; settings_on_change(S_BODY_HANDS); LOG("MPVR_OUTFITS_DEV1594: HANDS MODEL -> MAX BODY, to see the outfit"); } options_save_now(); }
 static const char* dyn_set1189(int v) { static char b[96]; if (v < 0 || v > 3) return ""; if (v == (int)(g_dynRes1189 + 0.5f)) return "ALREADY SET"; g_dynRes1189 = (float)v; options_save_now(); snprintf(b, sizeof b, "DYNAMIC RESOLUTION: %s", kDynNames1189[v]); LOG("MPVR_DYNRES_1189: the settings board: %s (saved)", kDynNames1189[v]); return b; }   /* MPVR_DYNRES_1189 */
-int gfx_panel_val1353(int r) { if (r == 12) return (int)(g_dynRes1189 + 0.5f); if (r == 11) return kc_val1594(); if (r < 0 || r > 10) return 0; const float* p = g_panelItems[kGpItem1353[r]].value; const int v = p ? (int)(*p + 0.5f) : 0; return v < 0 ? 0 : v >= kGpN1353[r] ? kGpN1353[r] - 1 : v; }
-const char* gfx_panel_press1353(int r) { if (r == 12) return dyn_set1189(((int)(g_dynRes1189 + 0.5f) + 1) % 4); if (r == 11) return kc_set1594((kc_val1594() + 1) % 4); if (r < 0 || r > 10) return ""; float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return "";
+static const char* tvkc_set1352(int v) { if (v < 0 || v > 1) return ""; if (v == (g_tvKillcam1352 > 0.5f)) return "ALREADY SET"; g_tvKillcam1352 = (float)v; options_save_now(); LOG("MPVR_TV_IDLE_1352: the settings board: KILLCAM ON THE TV: %s (saved)", v ? "ON" : "OFF"); return v ? "KILLCAM ON THE TV: ON" : "KILLCAM ON THE TV: OFF"; }
+int gfx_panel_val1353(int r) { if (r == 13) return g_tvKillcam1352 > 0.5f ? 1 : 0; if (r == 12) return (int)(g_dynRes1189 + 0.5f); if (r == 11) return kc_val1594(); if (r < 0 || r > 10) return 0; const float* p = g_panelItems[kGpItem1353[r]].value; const int v = p ? (int)(*p + 0.5f) : 0; return v < 0 ? 0 : v >= kGpN1353[r] ? kGpN1353[r] - 1 : v; }
+const char* gfx_panel_press1353(int r) { if (r == 13) return tvkc_set1352(g_tvKillcam1352 > 0.5f ? 0 : 1); if (r == 12) return dyn_set1189(((int)(g_dynRes1189 + 0.5f) + 1) % 4); if (r == 11) return kc_set1594((kc_val1594() + 1) % 4); if (r < 0 || r > 10) return ""; float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return "";
     *p = (float)((gfx_panel_val1353(r) + 1) % kGpN1353[r]); settings_on_change(kGpItem1353[r]); options_save_now();
     static const char* const nm[11] = {"HEADSET PRESET", "GAME RESOLUTION", "WEAPON / MODEL TEXTURES", "4K GAME TEXTURES (NEXUS)", "FOVEATION", "MAIN MENU HOUSE TEXTURES", "RENDER SCALE", "ANTIALIASING MSAA", "GAME REFRESH RATE", "SHARPENING", "PERFORMANCE READOUT"};
     static const char* const op[11][9] = {{"QUEST 3", "QUEST 2"}, {"1080P", "1440P", "1800P", "SQUARE", "SQUARE SHARP"}, {"LOW", "MEDIUM", "HIGH", "ULTRA"}, {"OFF", "ON"}, {"OFF", "LOW", "MEDIUM", "HIGH"}, {"LOW", "MEDIUM", "HIGH", "ULTRA"}, {"AUTO", "CUSTOM"}, {"OFF", "2X", "4X"}, {"72 HZ", "80 HZ", "90 HZ", "120 HZ"}, {"OFF", "SHARPEN", "SHARPEN+", "SMOOTH"}, {"OFF", "ON"}};
     static char b[128]; snprintf(b, sizeof b, "%s: %s%s", nm[r], op[r][gfx_panel_val1353(r)], r == 1 || r == 3 || r == 6 || r == 7 ? " (AFTER A RESTART)" : r == 0 ? " (RESOLUTION AFTER A RESTART)" : ""); return b; }
 
-const char* gfx_panel_set1354(int r, int v) { if (r == 12) return dyn_set1189(v); if (r == 11) return kc_set1594(v); if (r < 0 || r > 10 || v < 0 || v >= kGpN1353[r]) return ""; if (gfx_panel_val1353(r) == v) { static char b0[96]; snprintf(b0, sizeof b0, "ALREADY SET"); return b0; }   /* MPVR_PANEL_RAY_DEV1354: one option picked straight */
+const char* gfx_panel_set1354(int r, int v) { if (r == 13) return tvkc_set1352(v); if (r == 12) return dyn_set1189(v); if (r == 11) return kc_set1594(v); if (r < 0 || r > 10 || v < 0 || v >= kGpN1353[r]) return ""; if (gfx_panel_val1353(r) == v) { static char b0[96]; snprintf(b0, sizeof b0, "ALREADY SET"); return b0; }   /* MPVR_PANEL_RAY_DEV1354: one option picked straight */
     float* p = g_panelItems[kGpItem1353[r]].value; if (!p) return ""; *p = (float)((v + kGpN1353[r] - 1) % kGpN1353[r]); return gfx_panel_press1353(r); }
 /* MPVR_SET_PANELS_DEV1355: the rows of the four signs (patch_dev1355/make_panels.py) */
 struct SpRow1355 { int item; int n; float v[10]; const char* lab[10]; const char* name; };   /* MPVR_LANG_BOARD_DEV1503: 9 options */   /* DEV1451: 8 options */
 static const char* const kSpTitle1355[4] = {"PLAYER / BODY", "COMFORT", "REALISM", "AUDIO"};
-static const int kSpRows1355s[4] = {9, 14, 13, 9};   /* MPVR_FIRE_MENU_SET_1296: + FIREPLACE MENU */   /* MPVR_SWAP_ROW_1287: + SWAP L3 / R3 */   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
+static const int kSpRows1355s[4] = {10, 14, 14, 9};   /* MPVR_PHYS_SWITCH_1312: + ITEM PHYSICS */   /* MPVR_FIRE_MENU_SET_1296: + FIREPLACE MENU */   /* MPVR_SWAP_ROW_1287: + SWAP L3 / R3 */   /* MPVR_GLOVES_BOARD_DEV1547: + GLOVES */   /* DEV1440: + GAME LANGUAGE */
 static const SpRow1355 kSp1355[4][14] = {
   {
     {S_BODY_HANDS, 3, {0.0f, 1.0f, 2.0f}, {"ORIGINAL", "FPS ARMS", "MAX BODY"}, "HANDS MODEL"},
@@ -1878,6 +1918,7 @@ static const SpRow1355 kSp1355[4][14] = {
     {S_GLOVES1546, 5, {0.0f, 1.0f, 2.0f, 3.0f, 4.0f}, {"TACTICAL", "NONE (BARE HANDS)", "BLACK LEATHER", "BROWN LEATHER", "BLACK LEATHER, NO FINGERS"}, "GLOVES"},
     {S_OUTFIT1594, 3, {2.0f, 0.0f, 1.0f}, {"AS IN THE STORY", "SUIT", "LEATHER JACKET"}, "MAX'S OUTFIT"},   /* MPVR_GLOVES_BOARD_DEV1549: the settings board PLAYER page too */   /* MPVR_GLOVES_BOARD_DEV1547 */
     {S_FIREMENU1296, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "FIREPLACE MENU"},   /* MPVR_FIRE_MENU_SET_1296 */
+    {S_MELEE1202, 3, {0.0f, 1.0f, 2.0f}, {"OFF", "ON", "ON + FALLS"}, "MELEE: FISTS, BUTT, BAT"},   /* MPVR_MELEE_1202 */
   },
   {
     {S_SNAP, 7, {-1.0f, 0.0f, 15.0f, 30.0f, 45.0f, 60.0f, 90.0f}, {"OFF", "SMOOTH", "15", "30", "45", "60", "90"}, "TURNING (DEGREES)"},   /* MPVR_TURN_OFF_1204 */
@@ -1906,9 +1947,10 @@ static const SpRow1355 kSp1355[4][14] = {
     {S_MOD_FREEHOLSTER, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "FREE HOLSTERS"},
     {S_MOD_PUTDOWN, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "PUT WEAPONS DOWN"},
     {S_MOD_CROUCH, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "R3 CROUCH"},
-    {S_RAGDOLL1599, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "ENEMY RAGDOLL 0.3 (EXPERIMENTAL)"},   /* MPVR_RAGDOLL_BOARD_1118 */
+    {S_RAGDOLL1599, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "ENEMY RAGDOLL"},   /* MPVR_RAGDOLL_BOARD_1118 */
     {S_GORE1183, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "GORE: BLOOD, TORN LIMBS"},   /* MPVR_GORE_1183 */
-    {S_SWAP1249, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "SWAP L3 / R3 (JUMP / CROUCH)"},   /* MPVR_SWAP_BOARD_1250 */
+    {S_SWAP1249, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "SWAP L3 / R3 (JUMP / CROUCH)"},
+    {S_PHYS1312, 2, {0.0f, 1.0f}, {"HAVELISPHYSIC", "JOLT"}, "ITEM PHYSICS"},   /* MPVR_PHYS_SWITCH_1312 */   /* MPVR_SWAP_BOARD_1250 */
   },
   {
     {S_MUSIC_ON, 2, {0.0f, 1.0f}, {"OFF", "ON"}, "MUSIC (DISCMAN)"},
@@ -1940,6 +1982,12 @@ const char* mbody_set1364(int r, int k) {   /* k < 0: the row's name (SHOW: the 
     else if (r == 6) { g_mbCal[0] = g_mbCal[1] = g_mbCal[2] = g_mbCal[3] = 0.f; g_mbCal[4] = 100.f; g_mbShow = 0.f; int nd = 0;   /* MPVR_MBODY_RESET_DEV1431: the player's delivered values */
         { char dp[600]; snprintf(dp, sizeof dp, "%s/mpvr_mbody_def1431.txt", g_root); if (FILE* f = fopen(dp, "r")) { char l[96]; while (fgets(l, sizeof l, f)) { static const char* const ks[6] = {"mbx=", "mby=", "mbz=", "mbyaw=", "mbsize=", "mbshow="}; for (int i = 0; i < 6; i++) if (!strncmp(l, ks[i], strlen(ks[i]))) { const float v = (float)atof(l + strlen(ks[i])); if (i < 5) g_mbCal[i] = v; else g_mbShow = v; nd++; } } fclose(f); } }
         LOG("MPVR_MBODY_RESET_DEV1431: %d values from mpvr_mbody_def1431.txt (the delivered ones)", nd); for (int i = 0; i < 5; i++) settings_on_change(kMbItem1364[i]); settings_on_change(S_MB_SHOW); options_save_now(); snprintf(b, sizeof b, "MAX BODY CALIBRATION RESET"); }
+    else if (r == 8) { if (k >= 0 && k < 4) { static const float st[4] = {-5.f, -1.f, 1.f, 5.f}; float v = g_stat1313 >= 150.f ? g_stat1313 : (g_natEye1313 > 1.f ? roundf((g_natEye1313 + 0.11f) * 100.f) : 183.f);   /* MPVR_STATURE_1313 */
+            g_stat1313 = fminf(200.f, fmaxf(165.f, roundf(v + st[k]))); settings_on_change(S_STAT1313); options_save_now(); }
+        if (g_stat1313 >= 150.f) snprintf(b, sizeof b, "PLAYER HEIGHT: %.0f CM  (MAX SIZED TO IT, FEET ON THE FLOOR; YOUR EYES %.0f CM)", g_stat1313, g_ph1300); else snprintf(b, sizeof b, "PLAYER HEIGHT: MAX'S OWN  (YOUR EYES %.0f CM)", g_ph1300); }
+    else if (r == 10) { if (k >= 0 && k < 4) { static const float st[4] = {-5.f, -1.f, 1.f, 5.f}; g_feetUp1327 = fminf(40.f, fmaxf(-20.f, roundf(g_feetUp1327 + st[k]))); settings_on_change(S_FEET1327); options_save_now(); }   /* MPVR_FEET_SET_1327 */
+        snprintf(b, sizeof b, "MAX FEET IN THE GAME: %+.0f CM (+ = HIS SOLES HIGHER)", g_feetUp1327); }
+    else if (r == 9) { g_phCalReq1300 = 1; snprintf(b, sizeof b, "STAND STRAIGHT FOR 3 S: YOUR HEIGHT IS MEASURED"); }   /* MPVR_HEIGHT_CAL_1313 */   /* MPVR_HEIGHT_1300 */
     else return "";
     LOG("MPVR_MBODY_BOARD_DEV1364: row %d option %d: %s (cal side %.0f up %.0f fwd %.0f turn %.0f size %.0f show %.0f, saved)", r, k, b, g_mbCal[0], g_mbCal[1], g_mbCal[2], g_mbCal[3], g_mbCal[4], g_mbShow); return b; }
 /* MPVR_MBODY_ARMS_1279: MAX BODY > ARM CALIBRATION (ADVANCED): each arm's shoulder, elbow, wrist (cm: + up, + right, + forward), turn, twist (deg); MPVR_PALM_1280: the empty palm up, right (cm), turn (deg); both arms on one page */
@@ -1948,6 +1996,7 @@ static void mbarm_file1279(const char* nm, bool save) { char p[600]; snprintf(p,
     if (save) { if (FILE* f = fopen(p, "w")) { for (int s = 0; s < 2; s++) { for (int i = 0; i < 13; i++) fprintf(f, "%s%.1f", i ? " " : "", g_mbArm1279[s][i]); fputc(10, f); } fclose(f); } return; }
     for (int s = 0; s < 2; s++) for (int i = 0; i < 13; i++) g_mbArm1279[s][i] = 0.f;
     if (FILE* f = fopen(p, "r")) { char l[400]; for (int s = 0; s < 2 && fgets(l, sizeof l, f); s++) { char* c = l; for (int i = 0; i < 13; i++) { char* e = nullptr; const float v = strtof(c, &e); if (e == c) break; c = e; if (v > -91.f && v < 91.f) g_mbArm1279[s][i] = v; } } fclose(f); } }
+void mbarm_again1344() { s_mbArmLd1279 = false; }
 static void mbarm_load1279() { if (s_mbArmLd1279 || !g_root[0]) return; s_mbArmLd1279 = true; mbarm_file1279("mpvr_mbarm1279.txt", false);
     for (int s = 0; s < 2; s++) LOG("MPVR_MBODY_ARMS_1279: loaded arm %d: shoulder %.0f %.0f %.0f elbow %.0f %.0f %.0f wrist %.0f %.0f turn %.0f twist %.0f palm %.0f %.0f turn %.0f", s, g_mbArm1279[s][0], g_mbArm1279[s][1], g_mbArm1279[s][2], g_mbArm1279[s][3], g_mbArm1279[s][4], g_mbArm1279[s][5], g_mbArm1279[s][6], g_mbArm1279[s][7], g_mbArm1279[s][8], g_mbArm1279[s][9], g_mbArm1279[s][10], g_mbArm1279[s][11], g_mbArm1279[s][12]); }
 extern "C" const float* mbarm_get1279(int side) { mbarm_load1279(); return g_mbArm1279[side ? 1 : 0]; }
@@ -1972,7 +2021,7 @@ const char* sp_panel_set1355(int p, int r, int k) {   /* MPVR_SET_PANELS_DEV1355
         LOG("MPVR_LOCALIZATION_DEV1440: board GAME LANGUAGE %s refused: files missing (localization/ru-RU: x_russian.ras + MaxPayneSoundsRussianv2.msf, mobile format)", w.lab[k]);
         if (w.v[k] > 8.5f) { LOG("MPVR_CZ_INSTALLER_DEV1451: board CESTINA refused: localization/cs-CZ/x_english.ras missing (put max-payne-cz-full.zip in Download and run SETUP, or the MaxPayneCZ-*.exe files in maxpayne/localization)"); snprintf(b, sizeof b, "CESTINA: NO CZECH YET (SETUP: MAX-PAYNE-CZ-FULL.ZIP)"); return b; }
         snprintf(b, sizeof b, "%s: NO LANGUAGE PACK (PUT IT IN MAXPAYNE/LOCALIZATION)", w.lab[k]); return b; }
-    *v = w.v[k]; settings_on_change(w.item); options_save_now(); if (w.item == S_RAGDOLL1599) LOG("MPVR_RAGDOLL_BOARD_1118: the settings board: enemy ragdoll %s (saved)", w.lab[k]); if (w.item == S_FIREMENU1296) LOG("MPVR_FIRE_MENU_SET_1296: the settings board: the fireplace menu %s (saved)", w.lab[k]); if (w.item == S_DMBODY1192) LOG("MPVR_DISCMAN_BODY_1192: the settings board: the Discman on the body %s (saved)", w.lab[k]); if (w.item == S_LASER) LOG("MPVR_AIM_LINE_BOARD_1207: the settings board: aim line %s (saved)", w.lab[k]); if (w.item == S_SNAP) LOG("MPVR_TURN_OFF_1204: the settings board: turning %s (saved)", w.lab[k]); if (w.item == S_STABLEVIEW) LOG("MPVR_STILL_VIEW_1204: the settings board: stable view %s (saved)", w.lab[k]); if (w.item == S_GORE1183) LOG("MPVR_GORE_1183: the settings board: gore %s (saved)", w.lab[k]); if (w.item == S_PULL1161) LOG("MPVR_WEAPON_PULL_1161: the settings board: weapon pull %s (saved)", w.lab[k]); if (w.item == S_GRIP1160) LOG("MPVR_GRIP_TOGGLE_1160: the settings board: weapon grip %s (saved)", w.lab[k]); if (w.item == S_SPIN1146) LOG("MPVR_GUN_SPIN_OFF_1146: the settings board: gun spin %s (saved)", w.lab[k]); if (w.item == S_WHB1141 || w.item == S_WHP1141) LOG("MPVR_WRIST_BOARD_1141: the settings board: %s %s", w.item == S_WHB1141 ? "wrist HUD" : "place the HUD", w.lab[k]); if (w.item == S_LOCO1120) LOG("MPVR_LOCO_OFF_1120: the settings board: locomotion (stick) %s (saved)", w.lab[k]); if (w.item == S_GLOVES1546) LOG("MPVR_GLOVES_BOARD_DEV1547: the PLAYER / BODY sign: gloves %s (saved)", w.lab[k]); snprintf(b, sizeof b, "%s: %s%s", w.name, w.lab[k], w.item == S_WSOUNDS || w.item == S_GAMELANG ? " (AFTER A RESTART)" : "");
+    *v = w.v[k]; settings_on_change(w.item); options_save_now(); if (w.item == S_RAGDOLL1599) LOG("MPVR_RAGDOLL_BOARD_1118: the settings board: enemy ragdoll %s (saved)", w.lab[k]); if (w.item == S_FIREMENU1296) LOG("MPVR_FIRE_MENU_SET_1296: the settings board: the fireplace menu %s (saved)", w.lab[k]); if (w.item == S_DMBODY1192) LOG("MPVR_DISCMAN_BODY_1192: the settings board: the Discman on the body %s (saved)", w.lab[k]); if (w.item == S_LASER) LOG("MPVR_AIM_LINE_BOARD_1207: the settings board: aim line %s (saved)", w.lab[k]); if (w.item == S_SNAP) LOG("MPVR_TURN_OFF_1204: the settings board: turning %s (saved)", w.lab[k]); if (w.item == S_STABLEVIEW) LOG("MPVR_STILL_VIEW_1204: the settings board: stable view %s (saved)", w.lab[k]); if (w.item == S_MELEE1202) LOG("MPVR_MELEE_1202: the settings board: melee %s (saved)", w.lab[k]); if (w.item == S_GORE1183) LOG("MPVR_GORE_1183: the settings board: gore %s (saved)", w.lab[k]); if (w.item == S_PULL1161) LOG("MPVR_WEAPON_PULL_1161: the settings board: weapon pull %s (saved)", w.lab[k]); if (w.item == S_GRIP1160) LOG("MPVR_GRIP_TOGGLE_1160: the settings board: weapon grip %s (saved)", w.lab[k]); if (w.item == S_SPIN1146) LOG("MPVR_GUN_SPIN_OFF_1146: the settings board: gun spin %s (saved)", w.lab[k]); if (w.item == S_WHB1141 || w.item == S_WHP1141) LOG("MPVR_WRIST_BOARD_1141: the settings board: %s %s", w.item == S_WHB1141 ? "wrist HUD" : "place the HUD", w.lab[k]); if (w.item == S_LOCO1120) LOG("MPVR_LOCO_OFF_1120: the settings board: locomotion (stick) %s (saved)", w.lab[k]); if (w.item == S_GLOVES1546) LOG("MPVR_GLOVES_BOARD_DEV1547: the PLAYER / BODY sign: gloves %s (saved)", w.lab[k]); snprintf(b, sizeof b, "%s: %s%s", w.name, w.lab[k], w.item == S_WSOUNDS || w.item == S_GAMELANG ? " (AFTER A RESTART)" : "");
     if (w.item == S_GAMELANG) { subtitles_apply_language(); if (*v > 8.5f && !mpvr_game_language_available(9)) snprintf(b, sizeof b, "CESTINA: TITULKY ZAPNUTY (KOMIKS: CESTINA FULL V SETUP)"); }   /* MPVR_CZECH_1117 */
     if (w.item == S_GAMELANG) LOG("MPVR_LOCALIZATION_DEV1440: board GAME LANGUAGE -> %s (gamelanguage %.0f, saved; applies at the next start)", w.lab[k], *v);
     return b; }

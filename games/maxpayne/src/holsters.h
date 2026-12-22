@@ -64,6 +64,8 @@ bool holster_discman_l3();             // the left stick click belongs to the Di
 void holster_menu_update(const HostStereoFrame& sf);
 void holster_menu_end();
 bool holster_menu_discman_pose(DiscmanDraw* out);
+/* MPVR_BELT_1342: the middle belt holster: 0 Discman, 1 book, 2 TV remote (-1 no holster) */
+int belt_sel1342(); void belt_set1342(int w); bool belt_pose1342(float* c, float* ax, float* neck); float belt_dist1342(const HostHand& h); bool belt_nearer1342(const float* p, int w); int belt_hand1342(); int belt_pending1342(int* h); void belt_pend_clear1342(); void belt_draw1342(const HostStereoEye& e, float a, float b, bool menu); extern bool g_beltPause1342; extern double g_beltPauseT1342;
 
 // MPVR_HANDLING_SOUND_0900: MODS > HOLSTER SOUNDS (0 OFF, 1 ORIGINAL, 2 ENHANCED), DRY FIRE SOUND and UZI RELOAD SOUND (0 ORIGINAL, 1 ENHANCED).
 extern float g_holsterSounds, g_dryFireSound, g_uziReloadSound;

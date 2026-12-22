@@ -1,3 +1,4 @@
+#include "mpvr_legik1316.h"   /* MPVR_LEG_IK_1316 */
 /* MPVR_MAXMENU_DEV1360: MAX BODY in the menu house: Max's own model (<root>/ragnarock/maxbody1360.bin, captured in a level by 10.358,
    converted by patch_dev1360/make_maxbody.py) under the head as in the game (the same MAX BODY calibration g_mbCal: side, up, forward, turn, size),
    his arms on the wrists of our FPS hands (the finger calibration), his own hands and his head folded away. Posed once a frame, drawn for each eye.
@@ -7,6 +8,7 @@ extern "C" float g_hwDist1510; extern "C" void mpvr_step1510(int);   /* MPVR_MAX
 extern "C" void gltag1520(const char* tag, int eye);   /* MPVR_GL_TRACE_DEV1520 */
 extern float g_rhMove1590[3];
 extern "C" const float* mbarm_get1279(int side);   /* MPVR_MBODY_ARMS_1279 */
+extern "C" { extern float g_maxSole1299; extern double g_maxSoleT1299; extern float g_stat1313, g_maxLegR1313, g_floorT1316; }   /* MPVR_STATURE_1313 */   /* MPVR_FEET_FLOOR_1299 (game.cpp) */
 namespace maxmenu1360 {
 struct V { float p[3], n[3], uv[2]; uint8_t bi[4]; float bw[4]; };
 static bool tried, ok; static std::vector<V> vs; static std::vector<uint32_t> ix; static int nd, dFirst[8], dCount[8]; static GLuint dTex[8];
@@ -116,8 +118,10 @@ static void pose_now(const float* head, const float* hf) {
     const float th = psi + c[3] * 0.0174533f, sz0 = fmaxf(0.3f, c[4] * 0.01f);
     const float Ft[3] = {sinf(th), 0.f, -cosf(th)}, Rt[3] = {-Ft[2], 0.f, Ft[0]}, Ut[3] = {0.f, 1.f, 0.f}, Fo[3] = {sinf(psi), 0.f, -cosf(psi)}, Ro[3] = {-Fo[2], 0.f, Fo[0]};
     float HU7[3], HF7[3]; { auto qrot1537 = [](const float* q, const float* v, float* o) { const float x = q[0], y = q[1], z = q[2], w = q[3]; const float t[3] = {2.f * (y * v[2] - z * v[1]), 2.f * (z * v[0] - x * v[2]), 2.f * (x * v[1] - y * v[0])}; o[0] = v[0] + w * t[0] + (y * t[2] - z * t[1]); o[1] = v[1] + w * t[1] + (z * t[0] - x * t[2]); o[2] = v[2] + w * t[2] + (x * t[1] - y * t[0]); }; const float u0[3] = {0.f, 1.f, 0.f}, f0[3] = {0.f, 0.f, -1.f}; qrot1537(g_mbHeadQ1537, u0, HU7); qrot1537(g_mbHeadQ1537, f0, HF7); }   /* MPVR_HEAD_PIVOT_DEV1537: the neck is the head's pivot */
-    float neckT[3]; for (int k = 0; k < 3; k++) neckT[k] = head[k] - (k == 1 ? 0.14f : 0.14f * HU7[k] + 0.08f * HF7[k])   /* MPVR_HEAD_PIVOT_DEV1541: height as calibrated */ + 0.01f * (c[0] * Ro[k] + c[1] * Ut[k] + (c[2] - 14.f) * hf[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: as the game */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head, along the head's heading (as the game) */
-    const float sz = sz0; { static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_MAXBODY_ORIG_DEV1363: house: original body size %.2f, 14 cm behind along the head", sz); } }
+    float neckT[3]; for (int k = 0; k < 3; k++) neckT[k] = head[k] - (k == 1 ? 0.10f * HU7[1] + 0.09f * HF7[1] + 0.04f /* MPVR_MENU_NECK_1304: the head pivot, not the eyes */ : 0.14f * HU7[k] + 0.08f * HF7[k])   /* MPVR_HEAD_PIVOT_DEV1541: height as calibrated */ + 0.01f * (c[0] * Ro[k] + c[1] * Ut[k] + (c[2] - 14.f) * hf[k]);   /* MPVR_MAXBODY_ORIG_DEV1363: as the game */   /* MPVR_MAXBODY_FIT_DEV1361: the neck under the centre of the head, along the head's heading (as the game) */
+    if (g_stat1313 >= 150.f) for (int k = 0; k < 3; k++) neckT[k] -= 0.01f * c[1] * Ut[k];   /* MPVR_STATURE_LEG_1314: at a chosen height BODY UP is not added */
+    static float leg1313, ik1320;   /* MPVR_STATURE_1313: Max's neck to sole (his own size, the last frame) */
+    const float sz = g_stat1313 >= 150.f && leg1313 > 0.5f ? sz0 * fmaxf(0.6f, fminf(1.6f, (g_stat1313 * 0.01f - 0.11f - 0.14f) / leg1313)) : sz0; { static double tl; if (tn - tl > 5.0) { tl = tn; LOG("MPVR_MAXBODY_ORIG_DEV1363: house: original body size %.2f, 14 cm behind along the head", sz); LOG("MPVR_STATURE_1313: house: Max %.2f m neck to sole, height %.0f cm: size %.3f (BODY SIZE %.0f %%), sole / lowest bone %.3f", leg1313, g_stat1313, sz, c[4], g_maxLegR1313); } }
     const float* NL = X[2] + 9;
     auto toSkin = [&](const float* t, float* o) { const float d[3] = {t[0] - neckT[0], t[1] - neckT[1], t[2] - neckT[2]}; const float a = dot3(d, Rt) / sz, b = dot3(d, Ut) / sz, e = dot3(d, Ft) / sz; for (int k = 0; k < 3; k++) o[k] = NL[k] + a * Rs[k] + b * Us[k] + e * Fs[k]; };
     float Q[28][12]; memcpy(Q, X, sizeof Q); walk1510(Q, tn, head, sz); bool fold[28] = {}; float at[28][3];
@@ -152,13 +156,24 @@ static void pose_now(const float* head, const float* hf) {
         if (g_mbShow > 1.5f) doFold(ua, E); if (g_mbShow > 2.5f) { doFold(ua, t); doFold(la, t); }
         if (logNow) LOG("MPVR_MAXMENU_DEV1360: arm %d shoulder %.3f %.3f %.3f elbow %.3f %.3f %.3f wrist %.3f %.3f %.3f stretch %.2f", side, S[0], S[1], S[2], E[0], E[1], E[2], t[0], t[1], t[2], kk);
     }
+    {   /* MPVR_LEG_IK_1316: a real crouch: his standing soles would go under the floor: he bends his knees, the feet stay on it */
+        static float lift; const float want = g_floorT1316 > -1e8f && leg1313 > 0.5f && sz > 0.3f ? fmaxf(0.f, (g_floorT1316 - (neckT[1] - sz * leg1313)) / sz) : 0.f; lift += (want - lift) * 0.5f; ik1320 = lift;   /* MPVR_CROUCH_NEVER_UP_1320 */
+        const float tr47 = trunk_part1347(lift * sz) / fmaxf(0.3f, sz), kn47 = lift - tr47; trunk1347(&Q[0][0], nullptr, NL, Us, tr47);   /* MPVR_SEAT_LEGS_1347 */
+        { static double t47; if (lift > 0.02f && tn - t47 > 5.0) { t47 = tn; LOG("MPVR_SEAT_LEGS_1347: house: your head %.0f cm lower than your height: the trunk takes %.0f cm, the knees %.0f cm", lift * sz * 100.f, tr47 * sz * 100.f, kn47 * sz * 100.f); } }
+        const int lg = kn47 > 0.005f ? legik1316(&Q[0][0], nullptr, NL, Us, Fs, Rs, kn47, 0, true)   /* MPVR_LEG_CHAIN_1321 */ : 0; static double tk; if (lift > 0.02f && tn - tk > 5.0) { tk = tn; LOG("MPVR_LEG_IK_1316: house: crouched: his feet up %.0f cm, %d legs bent (knees forward), the base held (MPVR_CROUCH_FREE_1316)", lift * sz * 100.f, lg); } }
     float M[28][12]; for (int i = 0; i < 28; i++) { float* m = M[i];
         if (fold[i]) { for (int k = 0; k < 9; k++) m[k] = (k % 4 == 0) ? 0.001f : 0.f; for (int k = 0; k < 3; k++) m[9 + k] = at[i][k]; continue; }
         const float* B = Bs[i]; const float* q = Q[i]; for (int a = 0; a < 3; a++) for (int k = 0; k < 3; k++) m[a * 3 + k] = B[a * 3] * q[k] + B[a * 3 + 1] * q[3 + k] + B[a * 3 + 2] * q[6 + k]; for (int k = 0; k < 3; k++) m[9 + k] = B[9] * q[k] + B[10] * q[3 + k] + B[11] * q[6 + k] + q[9 + k]; }
+    float sole1299 = 1e9f, soleU1313 = 0.f;   /* MPVR_FEET_FLOOR_1299 */   /* MPVR_STATURE_1313 */
     for (size_t v = 0; v < vs.size(); v++) { const V& a = vs[v]; float p[3] = {0, 0, 0}, n[3] = {0, 0, 0};
         for (int j = 0; j < 4; j++) { const float w = a.bw[j]; if (w <= 0.f) continue; const float* m = M[a.bi[j]]; for (int k = 0; k < 3; k++) { p[k] += w * (a.p[0] * m[k] + a.p[1] * m[3 + k] + a.p[2] * m[6 + k] + m[9 + k]); n[k] += w * (a.n[0] * m[k] + a.n[1] * m[3 + k] + a.n[2] * m[6 + k]); } }
         const float dd[3] = {p[0] - NL[0], p[1] - NL[1], p[2] - NL[2]}; const float r = dot3(dd, Rs) * sz, u = dot3(dd, Us) * sz, f = dot3(dd, Fs) * sz, nr = dot3(n, Rs), nu = dot3(n, Us), nf = dot3(n, Fs);
-        float* o = &buf[v * 8]; for (int k = 0; k < 3; k++) { o[k] = neckT[k] + r * Rt[k] + u * Ut[k] + f * Ft[k]; o[3 + k] = nr * Rt[k] + nu * Ut[k] + nf * Ft[k]; } o[6] = a.uv[0]; o[7] = a.uv[1]; }
+        float* o = &buf[v * 8]; for (int k = 0; k < 3; k++) { o[k] = neckT[k] + r * Rt[k] + u * Ut[k] + f * Ft[k]; o[3 + k] = nr * Rt[k] + nu * Ut[k] + nf * Ft[k]; } o[6] = a.uv[0]; o[7] = a.uv[1]; if (o[1] < sole1299) sole1299 = o[1]; if (u / sz < soleU1313) soleU1313 = u / sz; }
+    if (sole1299 < 1e8f) { g_maxSole1299 = sole1299; g_maxSoleT1299 = tn; }
+    {   /* MPVR_STATURE_1313: his leg (standing pose: the longest seen) and the sole below his lowest bone, for the game */
+        const float L = -soleU1313; if (ik1320 < 0.005f && L > 0.5f && L < 2.5f) leg1313 = leg1313 < 0.5f ? L : fmaxf(L, leg1313 - 0.0005f);
+        float lb = 0.f; for (int i = 0; i < 28; i++) { const float d[3] = {Q[i][9] - NL[0], Q[i][10] - NL[1], Q[i][11] - NL[2]}; const float u = dot3(d, Us); if (u < lb) lb = u; }
+        if (lb < -0.3f && L > 0.5f) { const float r = L / -lb; if (r > 1.f && r < 1.6f) g_maxLegR1313 = r; } }   /* MPVR_FEET_FLOOR_1299: his lowest point (the standing sole), tracking space */
     GLint pa = 0; glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &pa); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferSubData(GL_ARRAY_BUFFER, 0, buf.size() * 4, buf.data()); glBindBuffer(GL_ARRAY_BUFFER, pa);
     if (logNow) LOG("MPVR_MAXMENU_DEV1360: Max posed in the menu: neck %.2f %.2f %.2f heading %.0f size %.2f hands %d %d show %.0f", neckT[0], neckT[1], neckT[2], psi * 57.3f, sz, (int)(tn - s_T[0] < 0.3), (int)(tn - s_T[1] < 0.3), g_mbShow);
 }

@@ -169,6 +169,7 @@ void death1262_now() {   /* MPVR_DEATH_AB_1262: dead Max: A / B / X / Y / a trig
         char f[900]; snprintf(f, sizeof f, "%s/%s", dir, e->d_name); struct stat st; if (stat(f, &st) == 0 && (best < 0 || st.st_mtime > bt)) { best = sl; bt = st.st_mtime; } } closedir(d); }
     if (best >= 0) ::mission_reload_slot(best); LOG("MPVR_DEATH_AB_1262: button 0x%x %.1f s after death: %s slot %d", in.buttons, now - deadT, best >= 0 ? "LOAD" : "NO SAVE, nothing", best); }
 static void frame(const CamSave& base) {
+    if (::g_classic936) return;   /* MPVR_CLASSIC_SEPARATE_1350: the encounters are NIGHTMARE's */
     { static float lp = -1.f; if (lp != g_encProf1000) { if (lp >= 0.f) g_loaded = false; lp = g_encProf1000; } }   /* MPVR_ENC_PROFILE_1000: switched -> reload */
     if (!g_loaded) load();
     level_check();

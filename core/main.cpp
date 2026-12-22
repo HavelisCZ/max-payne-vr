@@ -93,6 +93,7 @@ struct App {
     XrSystemId system = XR_NULL_SYSTEM_ID;
     XrSession session = XR_NULL_HANDLE;
     XrSpace space = XR_NULL_HANDLE;
+    XrSpace stage1299 = XR_NULL_HANDLE;   /* MPVR_FLOOR_1299: the real floor */
     Eye eyes[2];
     GLuint fbo = 0;
 };
@@ -351,6 +352,9 @@ static void init_xr(bool withEyes) {
     rs.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
     rs.poseInReferenceSpace.orientation.w = 1.f;
     XR(xrCreateReferenceSpace(g.session, &rs, &g.space));
+    { XrReferenceSpaceCreateInfo st{XR_TYPE_REFERENCE_SPACE_CREATE_INFO}; st.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_STAGE; st.poseInReferenceSpace.orientation.w = 1.f;   /* MPVR_FLOOR_1299 */
+      const XrResult rr = xrCreateReferenceSpace(g.session, &st, &g.stage1299); if (!XR_SUCCEEDED(rr)) g.stage1299 = XR_NULL_HANDLE;
+      LOG("MPVR_FLOOR_1299: the Quest floor (STAGE space) %s", g.stage1299 != XR_NULL_HANDLE ? "found: every recenter keeps the feet on it" : "NOT available: the height as before"); }
 
     if (!withEyes) return;
     uint32_t viewCount = 0;
@@ -670,9 +674,15 @@ static void sync_input() {
 }
 
 bool panel_is_open();
+/* MPVR_TV_1338: the hand that holds the television's remote (0 left, 1 right, -1 none): its stick, trigger and buttons belong to the remote, nothing else sees them (until they are let go too) */
+int g_rmHand1338 = -1; uint32_t g_rmRaw1338 = 0; float g_rmStick1338[2] = {0.f, 0.f};
+static void tv_mask1338(HostInput* o) {
+    static int last = -1; static uint32_t tail; static const uint32_t kB[2] = {0x4u | 0x8u, 0x1u | 0x2u | 0x20u}; static bool l3, st; const int h = g_rmHand1338; g_rmRaw1338 = o->buttons;
+    if (h == 0 || h == 1) { last = h; g_rmStick1338[0] = o->axes[h * 2]; g_rmStick1338[1] = o->axes[h * 2 + 1]; tail = o->buttons & kB[h]; l3 = h == 0 && o->recenter; st = true; o->buttons &= ~kB[h]; o->axes[h * 2] = o->axes[h * 2 + 1] = 0.f; o->axes[4 + h] = 0.f; if (h == 0) o->recenter = false; return; }
+    if (last < 0) return; tail &= o->buttons; o->buttons &= ~tail; if (l3 && o->recenter) o->recenter = false; else l3 = false; const float x = o->axes[last * 2], y = o->axes[last * 2 + 1]; if (st && x * x + y * y + o->axes[4 + last] > 0.09f) { o->axes[last * 2] = o->axes[last * 2 + 1] = o->axes[4 + last] = 0.f; } else st = false; if (!tail && !l3 && !st) last = -1; }
 void host_get_input(HostInput* out) {   // DEV828: a button that closed the options panel is hidden from everything until it is let go
     *out = g_input; static bool wasOpen; static uint32_t mask; const bool op = panel_is_open();
-    if (wasOpen && !op) mask = g_input.buttons; wasOpen = op; mask &= g_input.buttons; out->buttons &= ~mask; }
+    if (wasOpen && !op) mask = g_input.buttons; wasOpen = op; mask &= g_input.buttons; out->buttons &= ~mask; tv_mask1338(out); }
 bool host_thumbrest(int hand) { return hand >= 0 && hand < 2 && get_bool(g_aThumbRest, hand); }   // DEV439
 
 void host_haptic_tick(int hand, float milliseconds, float amplitude) {   // DEV651
@@ -705,6 +715,7 @@ extern "C" void gltag1520(const char* tag, int eye);   /* MPVR_GL_TRACE_DEV1520 
 static void blit_vao_guard1431() {   /* MPVR_BLIT_GUARD_DEV1431: a gone VAO or an attribute left on in it = a null pointer in the driver */
     static int nl = 0; if (!glIsVertexArray(g_blitVao)) { glGenVertexArrays(1, &g_blitVao); if (nl++ < 20) LOG("MPVR_BLIT_GUARD_DEV1431: the blit VAO was gone: made anew"); }
     glBindVertexArray(g_blitVao); for (GLuint a = 0; a < 8; a++) { GLint en = 0; glGetVertexAttribiv(a, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &en); if (en) { glDisableVertexAttribArray(a); if (nl++ < 20) LOG("MPVR_BLIT_GUARD_DEV1431: attribute %u was on in the blit VAO: off", a); } } }
+extern "C" { float g_floorY1299 = 0.f, g_eyeP1299 = -1.f; int g_floorOk1299 = 0, g_floorStill1299 = 0; }   /* MPVR_FLOOR_1299: the floor in the tracking space, the player's standing eye height above it */
 static XrSpace g_viewSpace = XR_NULL_HANDLE;
 static XrPosef g_quadPose;
 static bool g_quadPlaced;
@@ -1022,6 +1033,9 @@ bool host_game_frame_begin() {
         XrViewState vs{XR_TYPE_VIEW_STATE};
         uint32_t n = 0;
         const XrViewStateFlags ok = XR_VIEW_STATE_POSITION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_VALID_BIT;
+        if (g.stage1299 != XR_NULL_HANDLE) { XrSpaceLocation fl{XR_TYPE_SPACE_LOCATION};   /* MPVR_FLOOR_1299 */
+            if (XR_SUCCEEDED(xrLocateSpace(g.stage1299, g.space, g_gfs.predictedDisplayTime, &fl)) && (fl.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT)) { const float y = fl.pose.position.y;
+                if (!g_floorOk1299 || fabsf(y - g_floorY1299) > 0.003f) g_floorStill1299 = 0; else if (g_floorStill1299 < 1000000) g_floorStill1299++; g_floorY1299 = y; g_floorOk1299 = 1; } else { g_floorOk1299 = 0; g_floorStill1299 = 0; } }
         if (XR_SUCCEEDED(xrLocateViews(g.session, &vli, &vs, 2, &n, views)) && n == 2 && (vs.viewStateFlags & ok) == ok) {
             for (int e = 0; e < 2; e++) {
                 HostStereoEye& o = g_sFrame.eye[e];

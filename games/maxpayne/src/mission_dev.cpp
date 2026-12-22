@@ -323,6 +323,16 @@ static void update(void* self,const void* time,float dt){
         error_code.store(policy.rejection==Rejection::NotMainMenu?4:policy.rejection==Rejection::NotGameplay?5:policy.rejection==Rejection::WaitTimeout?6:policy.rejection==Rejection::LoadTimeout?7:3);LOG("MISSION DEV REQUEST REJECTED: %s; blockers=%u MovieCount_phase=%d panelOpen=%d stableUpdates=%d",reason,blockers,moviePhase,g_panelOpen,policy.stable);
     }
 }
+}   // namespace mission_dev
+/* MPVR_NEXT_CHAPTER_1339: the chapter RESUME starts after a finished one (-1: none). A file per mode, so it survives a restart of the app. */
+extern const char* mpvr_mode_sfx943(); static int s_nx1339 = -1; static char s_nxM1339[24] = "?";
+static void nx_path1339(char* p, size_t n) { snprintf(p, n, "%s/mpvr_next1339%s.txt", g_root, mpvr_mode_sfx943()); }
+int next1339() { if (strcmp(s_nxM1339, mpvr_mode_sfx943())) { snprintf(s_nxM1339, sizeof s_nxM1339, "%s", mpvr_mode_sfx943()); s_nx1339 = -1; char p[700], l[96] = ""; nx_path1339(p, sizeof p);
+        if (FILE* f = fopen(p, "r")) { if (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; for (int i = 0; i < (int)kMissionCount; i++) if (!strcmp(l, kMissions[i].id)) s_nx1339 = i; } fclose(f); } if (s_nx1339 >= 0) LOG("MPVR_NEXT_CHAPTER_1339: RESUME = %s (kept from the last run)", kMissions[s_nx1339].id); } return s_nx1339; }
+void next1339_set(int m) { if (next1339() == m) return; s_nx1339 = m >= 0 && m < (int)kMissionCount ? m : -1; char p[700]; nx_path1339(p, sizeof p); if (s_nx1339 < 0) remove(p); else if (FILE* f = fopen(p, "w")) { fprintf(f, "%s\n", kMissions[m].id); fclose(f); }
+    LOG("MPVR_NEXT_CHAPTER_1339: RESUME = %s", s_nx1339 < 0 ? "the game itself (a game runs)" : kMissions[m].id); }
+bool next1339_go(const char* who) { const int m = next1339(); if (m < 0) return false; extern bool g_roscoeMode; g_roscoeMode = false; const bool ok = mission_dev::map_available((unsigned)m) && mission_dev::request_start(m); LOG("MPVR_NEXT_CHAPTER_1339: RESUME (%s) after a finished chapter: START %s %s", who, kMissions[m].id, ok ? "requested" : "NOT available"); if (ok) ::armory_mission_start(); return ok; }
+namespace mission_dev {
 void return_to_menu(){ g_cmChapterDone = true; s_wantMenu.store(true); }   // DEV356
 bool request_start(int index){
     if(!ready.load()){error_code.store(2);panel_set_title("MENU_MISSION_API_UNAVAILABLE_SEE_LOG");return false;}

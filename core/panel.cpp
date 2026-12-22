@@ -73,7 +73,10 @@ static void format_value(const PanelItem& it, char* out, size_t n) {
     }
 }
 
+#include "panel_mc1349.h"   /* MPVR_CLASSIC_MENU_1349 */
+static bool g_mcShown1349;
 static void redraw() {
+    g_mcShown1349 = g_panelStyle1349; if (g_panelStyle1349) { mc1349::redraw(); return; }
     fill_rect(0, 0, W, H, rgba(12, 14, 22, 250));
     fill_rect(0, 0, W, 6, rgba(200, 40, 40));
     draw_fit(40, 28, 5, W-80, rgba(255,255,255), menu_i18n::text(g_title));
@@ -186,7 +189,7 @@ void panel_input(uint32_t buttons, float sx, float sy, float dt) {
 
 void panel_pointer(float u, float v, bool click) {   // MPVR_PANEL_LASER_DEV341
     if (!g_open) return;
-    const int rows = row_count(), visibleRows = (H - 112 - 24) / 43, k = (int)floorf((v * H - 104.f) / 43.f);
+    const int rows = row_count(), visibleRows = g_panelStyle1349 ? mc1349::kRows : (H - 112 - 24) / 43, k = g_panelStyle1349 ? mc1349::row_at(v) : (int)floorf((v * H - 104.f) / 43.f);
     if (k < 0 || k >= visibleRows) return;
     const int r = g_first + k; if (r < 0 || r >= rows) return;
     bool changed = false; if (r != g_sel) { g_sel = r; changed = true; }
@@ -194,15 +197,17 @@ void panel_pointer(float u, float v, bool click) {   // MPVR_PANEL_LASER_DEV341
     if (changed) redraw();
 }
 const uint32_t* panel_pixels(int* width, int* height, bool* changed) {
-    *width = W;
-    *height = H;
     *changed = g_dirty;
     g_dirty = false;
+    if (g_mcShown1349) { *width = mc1349::MW; *height = mc1349::MH; return mc1349::buf.data(); }
+    *width = W;
+    *height = H;
     return g_buf.data();
 }
 
 // A static message (title and short lines, upper-case font) instead of the options: used when the game cannot start.
 void panel_show_message(const char* title, const char* const* lines, int n) {
+    g_mcShown1349 = false;
     fill_rect(0, 0, W, H, rgba(12, 14, 22, 250));
     fill_rect(0, 0, W, 6, rgba(200, 40, 40));
     draw_text(40, 36, 5, rgba(255, 255, 255), title);
