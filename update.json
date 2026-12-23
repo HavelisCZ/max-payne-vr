@@ -1,39 +1,28 @@
 {
-  "versionCode": 1354,
-  "versionName": "1.5.0",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.5.0",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.0/MP_N_HaveliSkywalker_1.5.0.apk",
-  "size": 1038124575,
-  "sha256": "58a860b50493c6df3cc6ca1fbfdce7b15c57cb7f1819022a911af216ce75d7d3",
+  "versionCode": 1355,
+  "versionName": "1.5.1",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.5.1",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.1/MP_N_HaveliSkywalker_1.5.1.apk",
+  "size": 1038304799,
+  "sha256": "d9b61408a6d78fedd01c25b562b8d07f67839d68e01e3d10632706efbcb8cdb1",
   "news": [
-    "New: grab enemies with your empty hands, dead or alive: hold a hostage, use him as a shield, drag, lift and throw bodies with one or both hands; the hand takes him exactly where it touches his body",
-    "New: your hands are solid: push an arm, the chest or the head aside; throwing his arm away moves only the arm, a hard jerk pulls the whole man",
-    "New: punches and weapon blows hit with the real reactions again (SETTINGS > PLAYER > MELEE)",
-    "New: the old CRT television in the house is the game menu too, with its own remote; without the remote it plays your last killcams (SETTINGS > GRAPHICS > KILLCAM ON THE TV turns it off)",
-    "New: one middle belt holster in the house for the Discman, the book and the TV remote, the thumb switches between them; in a mission only the Discman, and only if you turn on SETTINGS > AUDIO > DISCMAN ON THE BODY",
-    "New: CLASSIC mode is completely separate from NIGHTMARE: the original weapons, automatic reloading, its own menu in the style of a night city, the full body and its own calibration",
-    "New: new default calibration of fingers, hands, arms, weapons and aim lines for everybody (it replaces yours once, your old files are kept in zaloha_caldef1351)",
-    "New: a magazine left in the magwell slides out or in by gravity, your palm can push it home",
-    "Improved: the red dot and the aim line follow the real barrel of the calibrated weapon",
-    "Improved: weapons taken in the house go back to their own place by hand",
-    "Improved: the menu at the fireplace is on again (SETTINGS > PLAYER > FIREPLACE MENU); the music in the menu plays at 50 %",
-    "Improved: playing seated: Max keeps his legs straight, crouching always works, recentering puts your feet on the floor",
-    "Fixed: RESUME after a finished chapter starts the next chapter",
-    "Fixed: the house after a pause always opens standing; HOLSTERS BY HAND turns itself off in the game",
-    "Fixed: low frame rate in the menu that stayed after an unrelated crash"
+    "New: change the buttons: give any function of the game to any button: SETTINGS > PLAYER > CONTROLS (BUTTONS) > OPEN, then CHANGE and press the new button; it is saved at once and works in the house, the menus and the game",
+    "New: in CLASSIC mode the same is in the menu: CONTROLS > BUTTONS & AIMING > CHANGE THE BUTTONS",
+    "New: the left and right stick can be swapped; DEFAULT returns one button, RESET ALL everything",
+    "Lost with the buttons? Press both sticks in and hold both triggers for 3 seconds: everything is back to default"
   ],
   "patches": [
     {
-      "from": 1298,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.0/MP_N_1298_to_1354.mpnd",
-      "size": 15525318,
-      "sha256": "7fbee5b226e2d0646b59792700608711c39d7eb487648e72aac96a877db9af4e"
+      "from": 1354,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.1/MP_N_1354_to_1355.mpnd",
+      "size": 15522749,
+      "sha256": "95958cdfe6cb27bff8e7b24ca6da02575b5bc8df3eede52e67cad99aaf5b720c"
     },
     {
-      "from": 1291,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.0/MP_N_1291_to_1354.mpnd",
-      "size": 18086658,
-      "sha256": "f44dedf597bfff76132c34cae01cee9397f5a85ef59a8e57039da9baa2822bdc"
+      "from": 1298,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.1/MP_N_1298_to_1355.mpnd",
+      "size": 15554047,
+      "sha256": "b19bb1481a390236727e7fed9c38c03c141ce130527dcf21345e87e079f0a074"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

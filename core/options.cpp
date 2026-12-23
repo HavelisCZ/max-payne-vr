@@ -152,7 +152,9 @@ static void write_panel_bmp() {
 }
 
 // Per frame: open/close (both thumbsticks held for 0.6 s, or `debug.mpvr.panel` 1/0), feed the panel, show it in VR.
+void rebind_rows1355();   /* MPVR_REBIND_1355 (settings.cpp) */
 void options_poll() {
+    rebind_rows1355();
     static double lastT;
     double t = now_s();
     float dt = lastT > 0 ? (float)(t - lastT) : 0.016f;

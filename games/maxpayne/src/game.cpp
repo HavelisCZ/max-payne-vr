@@ -4599,6 +4599,7 @@ void game_run(android_app* app, bool xr) {
     redirect_stdio();
     snprintf(g_root, sizeof g_root, "%s/maxpayne", app->activity->externalDataPath);
     LOG("game data root: %s", g_root);
+    { void rebind_load1355(const char*); char p1355[700]; snprintf(p1355, sizeof p1355, "%s/mpvr_controls1355.txt", g_root); rebind_load1355(p1355); }   /* MPVR_REBIND_1355 */
     {
         char dp[PROP_VALUE_MAX] = {0};
         __system_property_get(WARVR_PROP("dev"), dp);

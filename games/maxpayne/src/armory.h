@@ -2556,9 +2556,10 @@ static void sp_tick1355(const HostHand* hd) {
                     if (nearest && r2 < rr * rr && l[1] < top + 0.045f && l[1] > top - 0.08f) in = true; if (r2 < 0.04f * 0.04f && l[1] <= top + 0.09f) away = false; }
                 if (in && s_spArm1355[p][r][h]) { s_spArm1355[p][r][h] = false; s_spPressT1355[p][r] = now_s(); host_haptic(40); holster_menu_sound(2, h); const char* st = ::sp_panel_set1355(p, r, -1); status(st); LOG("MPVR_SET_PANELS_DEV1355: hand %d pushed sign %d row %d: %s (saved)", h, 49 + p, r, st); }
                 else if (away) s_spArm1355[p][r][h] = true; } } } }
+} int rebind_ver1355(); int rebind_cap1355(); int rebind_lab1355(int f); const char* rebind_name1355(int l); const char* rebind_func1355(int f); void rebind_start1355(int f); void rebind_reset1355(int f); bool rebind_swap1355(int set); const char* rebind_board1355(int r, int k, int* page); namespace armory {   /* MPVR_REBIND_1355 */
 #include "mboard1356.h"   /* MPVR_MAX_BOARD_DEV1356: the one settings board (type 53) */
-static GLuint s_mbTex1356[8], s_mbW1356; static int s_mbPage1356; static bool s_mbArm1356[2] = {true, true};
-static const char* const kMbTab1356[8] = {"CALIBRATION", "GRAPHICS", "PLAYER / BODY", "COMFORT", "REALISM", "AUDIO", "MAX BODY", "MAX BODY ARMS"};
+static GLuint s_mbTex1356[9], s_mbW1356; static int s_mbPage1356; static bool s_mbArm1356[2] = {true, true};
+static const char* const kMbTab1356[9] = {"CALIBRATION", "GRAPHICS", "PLAYER / BODY", "COMFORT", "REALISM", "AUDIO", "MAX BODY", "MAX BODY ARMS", "CONTROLS"};
 static float mb_rs1356(int n) { return fminf(0.05f, (kMbRowZ1 - kMbRowZ0) / (float)(n > 0 ? n : 1)); }
 static float s_rsX1481;   /* MPVR_RENDER_SLIDER_DEV1481 */
 /* MPVR_HOUSE_RES_DEV1485: slider 0 the game (80..200), 1 the house (50..200) */
@@ -2568,8 +2569,8 @@ static void rs_geom1485(float& x0, float& w) { const float sw = (kMbOptX1 - kMbO
 static const char* rs_set_k1481(int sl, int k) { const int cur = rs_get1485(sl), lo = rs_lo1485(sl); int v = cur;   /* 1 -10, 2 the slider at s_rsX1481, 3 +10, else the value */
     if (k == 1) v = cur - 10; else if (k == 3) v = cur + 10; else if (k == 2) { float x0, w; rs_geom1485(x0, w); float f = (s_rsX1481 - x0) / w; f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; v = lo + (int)lroundf(f * (float)(200 - lo)); }
     v = v < lo ? lo : v > 200 ? 200 : v; return sl ? ::house_pct_set1485(v) : ::render_pct_set1481(v); }
-static int mb_val1356(int p, int r) { if (p == 1 && (r == 1 || r == 2)) return 4; if (p == 0 && r == 5) return ::aim_val1281(); if (p == 0 && r >= 2) return ::cal_row_val1503(r); if (p == 0) return r == 0 ? (::g_fedOn > 0.5f ? 1 : 0) : (::g_fedGrip > 2.5f ? 3 : ::g_fedGrip > 1.5f ? 2 : ::g_fedGrip > 0.5f ? 1 : 0); if (p == 1) return ::gfx_panel_val1353(r >= 7 ? r : r >= 3 ? r - 1 : r);   /* MPVR_GAME_RES_SLIDER_DEV1484 */ if (p == 6) return ::mbody_val1364(r); if (p == 7) return ::mbarm_val1279(r); return ::sp_panel_val1355(p - 2, r); }
-static const char* mb_set1356(int p, int r, int k) { if (p == 1 && (r == 1 || r == 2)) return rs_set_k1481(r - 1, k);   /* MPVR_RENDER_SLIDER_DEV1481 */
+static int mb_val1356(int p, int r) { if (p == 8) return r == 13 ? (::rebind_swap1355(-1) ? 1 : 0) : -1; if (p == 2 && r == 10) return -1;   /* MPVR_REBIND_1355 */ if (p == 1 && (r == 1 || r == 2)) return 4; if (p == 0 && r == 5) return ::aim_val1281(); if (p == 0 && r >= 2) return ::cal_row_val1503(r); if (p == 0) return r == 0 ? (::g_fedOn > 0.5f ? 1 : 0) : (::g_fedGrip > 2.5f ? 3 : ::g_fedGrip > 1.5f ? 2 : ::g_fedGrip > 0.5f ? 1 : 0); if (p == 1) return ::gfx_panel_val1353(r >= 7 ? r : r >= 3 ? r - 1 : r);   /* MPVR_GAME_RES_SLIDER_DEV1484 */ if (p == 6) return ::mbody_val1364(r); if (p == 7) return ::mbarm_val1279(r); return ::sp_panel_val1355(p - 2, r); }
+static const char* mb_set1356(int p, int r, int k) { if (p == 8) return ::rebind_board1355(r, k, &s_mbPage1356); if (p == 2 && r == 10) { s_mbPage1356 = 8; LOG("MPVR_REBIND_1355: board: CONTROLS (BUTTONS) opened"); return "SETTINGS: CONTROLS"; }   /* MPVR_REBIND_1355 */ if (p == 1 && (r == 1 || r == 2)) return rs_set_k1481(r - 1, k);   /* MPVR_RENDER_SLIDER_DEV1481 */
     if (p == 0 && r == 5) return ::aim_row1281(k);   /* MPVR_AIM_LINES_1281 */
     if (p == 0 && r >= 2) return ::cal_row1503(r, k);   /* MPVR_CAL_PROFILE_DEV1503 / MPVR_HOLSTER_HAND_DEV1503 */
     if (p == 0) { static char b[96]; static const char* const mn[4] = {"MAIN GRIP", "FOREGRIP", "SPIN", "SLIDE RACK (Y: GRASP 1 / 2)"}; if (r == 0) ::g_fedOn = (float)k; else ::g_fedGrip = (float)k; snprintf(b, sizeof b, "FINGER CALIBRATION %s: %s", ::g_fedOn > 0.5f ? "ON" : "OFF", mn[mb_val1356(0, 1)]); return b; }
@@ -2909,6 +2910,7 @@ static void pr_draw1354(int obj, const float* m) {   /* the beam and the cursor 
             glUniformMatrix4fv(u_m, 1, GL_FALSE, R); glBindTexture(GL_TEXTURE_2D, s_prTex1354); glDrawArrays(GL_TRIANGLES, 0, 12); } }
     glUniform1i(u_mode, 0); glUniform3f(u_tint, 1.f, 1.f, 1.f); glBindTexture(GL_TEXTURE_2D, s_atlas); }
 static void mb_tex1356(int p) {   /* MPVR_MAX_BOARD_DEV1356: a page once, when first shown: the noir background here, the type from the RLE */
+    if (p == 8) { static int ver = -1; if (ver != ::rebind_ver1355()) { ver = ::rebind_ver1355(); if (s_mbTex1356[8]) { glDeleteTextures(1, &s_mbTex1356[8]); s_mbTex1356[8] = 0; } } }   /* MPVR_REBIND_1355: a button changed: the page again */
     if (s_mbTex1356[p]) return; const int W = kMbW1356, H = kMbH1356; std::vector<uint8_t> px((size_t)W * H * 4); static const float cc[5][3] = {{0, 0, 0}, {226, 222, 212}, {168, 22, 18}, {128, 133, 140}, {66, 70, 78}};
     const unsigned char* R = kMb1356[p]; size_t o = 0; int x = 0, y = 0; const double t0 = now_s();
     for (int i = 0; i + 1 < kMbLen1356[p]; i += 2) { const int run = R[i], val = R[i + 1], c = (val >> 4) & 7; const float a = (val & 15) / 15.f;
@@ -2919,6 +2921,11 @@ static void mb_tex1356(int p) {   /* MPVR_MAX_BOARD_DEV1356: a page once, when f
             const float top = 5.f * (0.5f - v); const float bg[3] = {(19.f + g + rn + top) * vig, (21.f + g + rn + top) * vig, (27.f + g + rn * 1.2f + top * 1.2f) * vig};
             for (int k = 0; k < 3; k++) { const float f = c ? bg[k] + (cc[c > 4 ? 1 : c][k] - bg[k]) * a : bg[k]; px[o + k] = (uint8_t)fmaxf(0.f, fminf(255.f, f)); } px[o + 3] = 255;
             if (++x == W) { x = 0; y++; } } }
+    if (p == 8) {   /* MPVR_REBIND_1355: the name of each function's button from the sheet into the first column */
+        static std::vector<uint8_t> sh; if (sh.empty()) { sh.reserve((size_t)W * H); for (int i = 0; i + 1 < kMbLabN1355; i += 2) sh.insert(sh.end(), kMbLab1355[i], kMbLab1355[i + 1]); sh.resize((size_t)W * H); }
+        const float rs8 = mb_rs1356(kMbRows1356[8]); const int cx = (int)lroundf((kMbOptX0 + (kMbOptX1 - kMbOptX0) / 6.f + 0.40f) * W / 0.80f);
+        for (int f = 0; f < 13; f++) { const int l = ::rebind_lab1355(f), sx = (l % 5) * 190, sy = (l / 5) * 30, dy = (int)lroundf((kMbRowZ0 + rs8 * (f + 0.5f) - 0.002f + 0.28f) * H / 0.56f) - 15; const bool cap = ::rebind_cap1355() == f; const float col[3] = {cap ? 214.f : 226.f, cap ? 60.f : 222.f, cap ? 44.f : 212.f};
+            for (int yy = 0; yy < 30; yy++) for (int xx = 0; xx < 190; xx++) { const float a = (sh[(size_t)(sy + yy) * W + sx + xx] & 15) / 15.f; const int X = cx - 95 + xx, Y = dy + yy; if (a <= 0.f || X < 0 || Y < 0 || X >= W || Y >= H) continue; uint8_t* d = &px[((size_t)Y * W + X) * 4]; for (int k = 0; k < 3; k++) d[k] = (uint8_t)(d[k] + (col[k] - d[k]) * a); } } }
     GLint pTex; glGetIntegerv(GL_TEXTURE_BINDING_2D, &pTex); glGenTextures(1, &s_mbTex1356[p]); glBindTexture(GL_TEXTURE_2D, s_mbTex1356[p]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glGenerateMipmap(GL_TEXTURE_2D);
     if (!s_mbW1356) { static const unsigned char wt[4] = {255, 255, 255, 255}; glGenTextures(1, &s_mbW1356); glBindTexture(GL_TEXTURE_2D, s_mbW1356); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, wt); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }

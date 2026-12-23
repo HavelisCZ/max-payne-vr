@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (build 1355)
+
+- New: change the buttons: give any function of the game to any button: SETTINGS > PLAYER > CONTROLS (BUTTONS) > OPEN, then CHANGE and press the new button; it is saved at once and works in the house, the menus and the game
+- New: in CLASSIC mode the same is in the menu: CONTROLS > BUTTONS & AIMING > CHANGE THE BUTTONS
+- New: the left and right stick can be swapped; DEFAULT returns one button, RESET ALL everything
+- Lost with the buttons? Press both sticks in and hold both triggers for 3 seconds: everything is back to default
+
 ## 1.5.0 (build 1354)
 
 - New: grab enemies with your empty hands, dead or alive: hold a hostage, use him as a shield, drag, lift and throw bodies with one or both hands; the hand takes him exactly where it touches his body

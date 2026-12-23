@@ -30,7 +30,7 @@ static void home() {   /* the house opened: a paused game = RESUME, else the cha
 /* the buttons of a chapter: 0 START, 1 the firefight, 2 REPLAY, 3 DELETE */
 static int btns(int* b) { int n = 0; b[n++] = 0; if (s_vi.n >= 2) b[n++] = 1; if (s_vi.state == 2) { b[n++] = 2; b[n++] = 3; } return n; }
 static int set_k(int r) { const int v = x_sval(r), n = x_sopts(r); if (x_sp() == 1 && (r == 1 || r == 2)) return 3; return v >= 0 && v < n ? v : 0; }   /* the two sliders: -10 / +10 */
-static int set_target() { return s_mode != M_SETS ? -1 : s_sr < 0 ? 1000 + (x_sp() > 6 ? 6 : x_sp()) : s_sr * 10 + s_sk; }
+static int set_target() { return s_mode != M_SETS ? -1 : s_sr < 0 ? 1000 + (x_sp() == 8 ? 2 : x_sp() > 6 ? 6 : x_sp()) : s_sr * 10 + s_sk; }
 static void game_open(const char* key) { s_mode = M_GAME; s_want = key; s_wantT = s_enterT = x_t(); s_gsel = 0; s_pn = -1; s_dirty = true; }
 /* returns 0 nothing, 1 moved, 2 done something, 3 refused */
 static int key(int k) {
@@ -57,10 +57,10 @@ static int key(int k) {
         if (k == K_UP || k == K_DOWN) { const int d = k == K_UP ? -1 : 1; int q = s_gsel + d; while (q >= 0 && q < p.count && !p.rows[q].enabled) q += d; if (q < 0 || q >= p.count) return 0; s_gsel = q; return 1; }
         if (s_gsel < 0 || s_gsel >= p.count) return 0; if (!p.rows[s_gsel].enabled) return 3; return x_req(s_gsel, k == K_LEFT ? cinemenu_bridge::Left : k == K_RIGHT ? cinemenu_bridge::Right : cinemenu_bridge::Select) ? 2 : 3; }
     const int rows = x_srows(); if (s_sr >= rows) s_sr = rows - 1;   /* M_SETS */
-    if (k == K_BACK) { if (x_sp() > 6) { x_sact(1006); s_sr = -1; return 2; } s_mode = M_LIST; return 2; }
+    if (k == K_BACK) { if (x_sp() > 6) { x_sact(x_sp() == 8 ? 1002 : 1006); s_sr = -1; return 2; } s_mode = M_LIST; return 2; }
     if (k == K_UP) { if (s_sr < 0) return 0; s_sr--; if (s_sr >= 0) s_sk = set_k(s_sr); return 1; }
     if (k == K_DOWN) { if (s_sr + 1 >= rows) return 0; s_sr++; s_sk = set_k(s_sr); return 1; }
-    if (s_sr < 0) { if (k == K_OK) { s_sr = 0; s_sk = set_k(0); return 1; } const int p = (x_sp() > 6 ? 6 : x_sp()) + (k == K_LEFT ? -1 : 1); if (p < 0 || p > 6) return 0; x_sact(1000 + p); return 1; }
+    if (s_sr < 0) { if (k == K_OK) { s_sr = 0; s_sk = set_k(0); return 1; } const int p = (x_sp() == 8 ? 2 : x_sp() > 6 ? 6 : x_sp()) + (k == K_LEFT ? -1 : 1); if (p < 0 || p > 6) return 0; x_sact(1000 + p); return 1; }
     const bool sl = x_sp() == 1 && (s_sr == 1 || s_sr == 2);
     if (k == K_LEFT || k == K_RIGHT) { if (sl) { s_sk = k == K_LEFT ? 1 : 3; return 1; } const int q = s_sk + (k == K_LEFT ? -1 : 1); if (q < 0 || q >= x_sopts(s_sr)) return 0; s_sk = q; return 1; }
     { const int p0 = x_sp(); x_sact(s_sr * 10 + s_sk); if (x_sp() != p0) { s_sr = -1; s_sk = 0; } else if (x_sval(s_sr) >= 0 && !sl) s_sk = set_k(s_sr); } return 2; }

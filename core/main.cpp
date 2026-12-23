@@ -636,6 +636,10 @@ static XrVector2f get_vec2(XrAction a, int hand) {
     return {0.f, 0.f};
 }
 
+#include "rebind1355.h"   /* MPVR_REBIND_1355 */
+static XrAction g_aFx1355[10]; static bool g_frame1355, g_rest1355[2];   /* the Steam Frame's own buttons: d-pad up, down, left, right, X, Y, view, menu, left bumper, right bumper */
+void host_haptic_tick(int hand, float milliseconds, float amplitude);
+static double now_s1355() { timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (double)ts.tv_sec + ts.tv_nsec * 1e-9; }
 static void sync_input() {
     XrActiveActionSet as{g_actionSet, XR_NULL_PATH};
     XrActionsSyncInfo si{XR_TYPE_ACTIONS_SYNC_INFO};
@@ -645,18 +649,23 @@ static void sync_input() {
 
     HostInput in{};
     in.connected = true;
-    XrVector2f l = get_vec2(g_aStick, 0), r = get_vec2(g_aStick, 1);
+    float fn[rb1355::NF];   /* MPVR_REBIND_1355: the real buttons -> the functions */
+    { using namespace rb1355; float raw[NP] = {}; for (int h = 0; h < 2; h++) { raw[h ? P_A : P_X] = get_bool(g_aPrimary, h); raw[h ? P_B : P_Y] = get_bool(g_aSecondary, h); raw[P_L3 + h] = get_bool(g_aStickClick, h); raw[P_LG + h] = get_float(g_aSqueeze, h);
+          raw[P_LT + h] = get_float(g_aTrigger, h); raw[P_TL + h] = get_bool(g_aThumbRest, h); }
+      raw[P_MENU] = get_bool(g_aMenu, -1); static const int fh[10] = {0, 0, 0, 0, 1, 1, 0, 1, 0, 1}; for (int i = 0; i < 10; i++) if (g_aFx1355[i]) raw[P_DU + i] = get_bool(g_aFx1355[i], fh[i]);
+      step(raw, g_frame1355, now_s1355(), fn); g_rest1355[0] = fn[F_TL] > 0.5f; g_rest1355[1] = fn[F_TR] > 0.5f; if (s_done) { const float ms = s_done == 2 ? 200.f : 60.f; s_done = 0; host_haptic_tick(0, ms, 0.8f); host_haptic_tick(1, ms, 0.8f); } }
+    XrVector2f l = get_vec2(g_aStick, rb1355::s_swap ? 1 : 0), r = get_vec2(g_aStick, rb1355::s_swap ? 0 : 1);
     in.axes[0] = l.x; in.axes[1] = -l.y;
     in.axes[2] = r.x; in.axes[3] = -r.y;
-    in.axes[4] = get_float(g_aTrigger, 0);
-    in.axes[5] = get_float(g_aTrigger, 1);
-    if (get_bool(g_aPrimary, 1)) in.buttons |= 0x1;      // A  -> cross
-    if (get_bool(g_aSecondary, 1)) in.buttons |= 0x2;    // B  -> circle
-    if (get_bool(g_aPrimary, 0)) in.buttons |= 0x4;      // X  -> square
-    if (get_bool(g_aSecondary, 0)) in.buttons |= 0x8;    // Y  -> triangle
-    if (get_bool(g_aMenu, -1)) in.buttons |= 0x10;       // menu -> start
-    if (get_bool(g_aStickClick, 1)) in.buttons |= 0x20;  // right stick click -> select
-    g_gripVal[0] = get_float(g_aSqueeze, 0); g_gripVal[1] = get_float(g_aSqueeze, 1);   // DEV400: the analogue squeeze for the fingers
+    in.axes[4] = fn[rb1355::F_LT];
+    in.axes[5] = fn[rb1355::F_RT];
+    if (fn[rb1355::F_A] > 0.5f) in.buttons |= 0x1;      // A  -> cross
+    if (fn[rb1355::F_B] > 0.5f) in.buttons |= 0x2;    // B  -> circle
+    if (fn[rb1355::F_X] > 0.5f) in.buttons |= 0x4;      // X  -> square
+    if (fn[rb1355::F_Y] > 0.5f) in.buttons |= 0x8;    // Y  -> triangle
+    if (fn[rb1355::F_MENU] > 0.5f) in.buttons |= 0x10;       // menu -> start
+    if (fn[rb1355::F_R3] > 0.5f) in.buttons |= 0x20;  // right stick click -> select
+    g_gripVal[0] = fn[rb1355::F_LG]; g_gripVal[1] = fn[rb1355::F_RG];   // DEV400: the analogue squeeze for the fingers
     {   /* MPVR_GRIP_TOGGLE_1160: COMFORT > WEAPON GRIP PRESS ON / OFF: a hand with a weapon keeps it after the grip is let go, the next press lets it go */
         static int st[2]; const bool on = mpvr_grip_toggle1160 && mpvr_grip_holds1160 && mpvr_grip_toggle1160() > 0.5f;
         for (int h = 0; h < 2; h++) { const int was = st[h]; if (!on) { st[h] = 0; continue; }
@@ -669,7 +678,7 @@ static void sync_input() {
     }
     if (g_gripVal[0] > 0.5f) in.buttons |= 0x40;  // left grip  -> L1
     if (g_gripVal[1] > 0.5f) in.buttons |= 0x80;  // right grip -> R1
-    in.recenter = get_bool(g_aStickClick, 0);                 // left stick click -> recenter
+    in.recenter = fn[rb1355::F_L3] > 0.5f;                 // left stick click -> recenter
     g_input = in;
 }
 
@@ -683,7 +692,7 @@ static void tv_mask1338(HostInput* o) {
 void host_get_input(HostInput* out) {   // DEV828: a button that closed the options panel is hidden from everything until it is let go
     *out = g_input; static bool wasOpen; static uint32_t mask; const bool op = panel_is_open();
     if (wasOpen && !op) mask = g_input.buttons; wasOpen = op; mask &= g_input.buttons; out->buttons &= ~mask; tv_mask1338(out); }
-bool host_thumbrest(int hand) { return hand >= 0 && hand < 2 && get_bool(g_aThumbRest, hand); }   // DEV439
+bool host_thumbrest(int hand) { return hand >= 0 && hand < 2 && g_rest1355[hand]; }   // DEV439
 
 void host_haptic_tick(int hand, float milliseconds, float amplitude) {   // DEV651
     if (hand < 0 || hand > 1 || milliseconds <= 0.f || amplitude <= 0.f || !g_aHaptic || !g.sessionRunning) return;
