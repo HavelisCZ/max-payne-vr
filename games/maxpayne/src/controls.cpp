@@ -32,6 +32,7 @@ extern float g_cutsceneMode;  // game.cpp: CUTSCENE MODE 0 IMMERSIVE VR, 1 CINEM
 extern uint32_t vr_scope_filter_buttons(uint32_t,bool);
 float g_swapL3R3_1249 = 0.f;   /* MPVR_SWAP_L3R3_1249: 1 = R3 jumps, L3 crouches */
 static bool jump_dodge_active();
+float g_clPain1361 = 2.f;   /* MPVR_CLASSIC_PAIN_1361: CLASSIC: 0 off, 1 a click of the crouch stick (hold = crouch), 2 a hold (click = crouch) */
 static double s_jumpUntil1487;   /* MPVR_L3_JUMP_DEV1487: the game's jump (its cross) pressed until then */
 extern bool g_classic936; bool holster_weapon_l3(); bool holster_discman_l3();
 static void jump_tick1487(const HostInput& in) {   /* a short left stick click (no right stick with it, not the Discman, not CLASSIC's left-hand loading click) = one jump */
@@ -109,11 +110,15 @@ static int hk_gamepad_buttons(int port) {
             static double t0;
             const bool sw1249 = g_swapL3R3_1249 > .5f; const bool rc = sw1249 ? in.recenter : (b & 0x20u) != 0;   /* MPVR_SWAP_L3R3_1249 */
             const double tn = now_s();
-            if (rc && !down) { down = true; t0 = tn; leftSeen = false; }
+            const int pk1361 = g_classic936 ? (int)(g_clPain1361 + 0.5f) : 0; static bool pkUsed;   /* MPVR_CLASSIC_PAIN_1361 */
+            auto pain1361 = [&](const char* how) { g_pkPressUntil = tn + 0.15; host_haptic(60); LOG("MPVR_CLASSIC_PAIN_1361: the stick %s: painkiller", how); };
+            if (rc && !down) { down = true; t0 = tn; leftSeen = pkUsed = false; }
             if (down && (sw1249 ? (b & 0x20u) != 0 : in.recenter)) leftSeen = true;
+            if (rc && down && pk1361 && !pkUsed && !leftSeen && tn - t0 >= 0.5 && !(g_isInMenu && *g_isInMenu)) { pkUsed = true; if (pk1361 == 2) pain1361("held"); else { g_crouchOn = !g_crouchOn; host_haptic(25); LOG("MPVR_CLASSIC_PAIN_1361: the stick held: crouch %s", g_crouchOn ? "ON" : "OFF"); } }
             if (!rc && down) {
                 down = false;
-                if (!leftSeen && tn - t0 < 0.5 && !(g_isInMenu && *g_isInMenu)) { g_crouchOn = !g_crouchOn; host_haptic(25); LOG("MPVR_CROUCH_0910: crouch %s", g_crouchOn ? "ON" : "OFF"); }
+                if (pkUsed) {} else if (pk1361 == 1 && !leftSeen && tn - t0 < 0.5 && !(g_isInMenu && *g_isInMenu)) pain1361("clicked");
+                else if (!leftSeen && tn - t0 < 0.5 && !(g_isInMenu && *g_isInMenu)) { g_crouchOn = !g_crouchOn; host_haptic(25); LOG("MPVR_CROUCH_0910: crouch %s", g_crouchOn ? "ON" : "OFF"); }
             }
             b &= ~0x20u;
         }
@@ -146,6 +151,10 @@ static int hk_gamepad_buttons(int port) {
                 if (oLatch && grip_held(oh)) oLatch = false;
                 if (oLatch) b |= 0x4u;
             }
+        } else if (g_classic936 && g_aimActive && !grip_rule() && !gun_editor_active() && !g_mpeHover && !(g_isInMenu && *g_isInMenu)) {   /* MPVR_CLASSIC_USE_1361: AIM WITH = CONTROLLER: an empty hand's trigger is "use" */
+            static bool uDown[2], uLatch[2]; for (int h = 0; h < 2; h++) { const float t = trigger_value(h ? 5 : 4); const bool fr = !grip_held(h) && (holster_hand_free(h) || (!holster_blocks_weapon_buttons() && h != aim_hand() && !dual_wield_now()));
+                if (t < 0.3f) uDown[h] = uLatch[h] = false; else if (t >= 0.5f && !uDown[h]) { uDown[h] = true; uLatch[h] = fr; if (fr) LOG("MPVR_CLASSIC_USE_1361: hand %d (empty) trigger: USE", h); }
+                if (!fr) uLatch[h] = false; if (uLatch[h]) b |= 0x4u; }
         }
         if (g_aimActive && holster_blocks_weapon_buttons()) {
             b &= ~0xC0u;   // MPVR_HOLSTER_MODES_0955: WEAPON SELECTION = HOLSTERS: weapons come from the holsters; the right stick does not switch them

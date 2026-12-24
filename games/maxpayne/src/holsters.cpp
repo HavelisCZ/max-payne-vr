@@ -81,6 +81,9 @@ static bool slot_accepts(int s, int k) {
     return (!handgun || !back_slot(s)) && (!key_back_only(k) || back_slot(s));
 }
 static int g_clSlot1348[HOLSTER_COUNT]; static bool g_clSlotOn1348; extern bool g_classic936;   /* MPVR_CLASSIC_EXP_1348 */
+static int g_clNo1361 = -1;   /* MPVR_CLASSIC_HOLSTER_1361: the holsters the player set to EMPTY in CLASSIC (bits) */
+static void cl_no_io1361(bool save) { char p[600]; snprintf(p, sizeof p, "%s/mpvr_classic_empty1361.txt", g_root); FILE* f = fopen(p, save ? "w" : "r"); if (!save) g_clNo1361 = 0; if (!f) return; if (save) fprintf(f, "%d\n", g_clNo1361); else if (fscanf(f, "%d", &g_clNo1361) != 1 || g_clNo1361 < 0) g_clNo1361 = 0; fclose(f); }
+static bool cl_no1361(int s) { if (g_clNo1361 < 0) cl_no_io1361(false); return (g_clNo1361 >> s) & 1; }
 static int slot_key(int s) {
     if (s < 0 || s >= HOLSTER_COUNT) return K_EMPTY;
     if (g_classic936 && g_clSlotOn1348 && g_isInGame && *g_isInGame) return g_clSlot1348[s];   /* CLASSIC: what Max owns has a holster */
@@ -150,13 +153,15 @@ void holster_refresh_choices(bool fullLists) {
         player = player_now();
         if (player) game_ids(player);
     }
+    const bool cl1361 = g_classic936 && !fullLists;   /* MPVR_CLASSIC_HOLSTER_1361: the rows show what the holsters really hold; a weapon of another holster may be chosen (they change places) */
+    if (cl1361 && player && g_clSlotOn1348) for (int s = 0; s < HOLSTER_COUNT; s++) { const int a = g_clSlot1348[s], c = (int)(g_holsterSlot[s] + 0.5f); if (a != K_EMPTY) g_holsterSlot[s] = (float)a; else if (c > K_EMPTY && c < HOLSTER_KEY_COUNT && owned(player, c)) g_holsterSlot[s] = 0.f; }
     for (int s = 0; s < HOLSTER_COUNT; s++) {
-        const int mine = slot_key(s);
+        const int mine = cl1361 ? (int)(g_holsterSlot[s] + 0.5f) : slot_key(s);
         int n = 0;
         for (int k = 0; k < HOLSTER_KEY_COUNT && n < HOLSTER_CHOICE_MAX; k++) {
             if (!slot_accepts(s, k)) continue; // MPVR_FRONT_HANDGUNS_DEV180: also filter full settings lists
             bool usedElsewhere = false;
-            for (int o = 0; o < HOLSTER_COUNT; o++) if (o != s && k != K_EMPTY && slot_key(o) == k) usedElsewhere = true;
+            for (int o = 0; o < HOLSTER_COUNT; o++) if (!cl1361 && o != s && k != K_EMPTY && slot_key(o) == k) usedElsewhere = true;
             const bool have = !player || k == K_EMPTY || owned(player, k);
             if (k != mine && !fullLists && (usedElsewhere || !have)) continue;   // the full list (start-up) keeps every key for loading
             g_holsterChoiceNames[s][n] = have ? kKeyLabel[k] : kKeyMissing[k];
@@ -166,6 +171,21 @@ void holster_refresh_choices(bool fullLists) {
         g_holsterChoiceCount[s] = n;
     }
 }
+/* MPVR_CLASSIC_HOLSTER_1361: s = the row just changed; -1 = the menu opened (the arrangement now), -2 = the settings were reset. Going through the choices of one holster always starts from the
+   arrangement before it, so the other holsters are not mixed up on the way. */
+void holster_classic_pick1361(int s) {
+    static int cur[HOLSTER_COUNT], base[HOLSTER_COUNT], baseNo, last = -1; static bool have; if (!g_classic936) return; cl_no1361(0);
+    auto cfg = [](int i) { const int k = (int)(g_holsterSlot[i] + 0.5f); return slot_accepts(i, k) ? k : (int)K_EMPTY; };
+    if (s == -2) { g_clNo1361 = 0; cl_no_io1361(true); }
+    if (s < 0 || s >= HOLSTER_COUNT || !have) { have = true; last = -1; for (int i = 0; i < HOLSTER_COUNT; i++) cur[i] = cfg(i); if (s < 0 || s >= HOLSTER_COUNT) return; }
+    if (s != last) { last = s; memcpy(base, cur, sizeof base); baseNo = g_clNo1361; }
+    const int k = cfg(s), old = base[s]; memcpy(cur, base, sizeof cur); int no = baseNo, from = -1; if (k != K_EMPTY) for (int i = 0; i < HOLSTER_COUNT; i++) if (i != s && cur[i] == k) { from = i; cur[i] = K_EMPTY; }
+    cur[s] = k; if (k == K_EMPTY) no |= 1 << s; else no &= ~(1 << s);
+    int to = -1; if (old != K_EMPTY && old != k) { if (from >= 0 && slot_accepts(from, old)) to = from; for (int i = 0; i < HOLSTER_COUNT && to < 0; i++) if (i != s && cur[i] == K_EMPTY && !((no >> i) & 1) && slot_accepts(i, old)) to = i; if (to >= 0) cur[to] = old; }
+    if (no != g_clNo1361) { g_clNo1361 = no; cl_no_io1361(true); }
+    const bool play = g_clSlotOn1348 && g_isInGame && *g_isInGame && game_resolve(); const void* pl = play ? player_now() : nullptr; if (pl) game_ids(pl);
+    for (int i = 0; i < HOLSTER_COUNT; i++) { g_holsterSlot[i] = (float)cur[i]; if (pl) g_clSlot1348[i] = cur[i] != K_EMPTY && owned(pl, cur[i]) ? cur[i] : (int)K_EMPTY; }
+    LOG("MPVR_CLASSIC_HOLSTER_1361: holster %d: %s -> %s (the one before goes to %d, -1 = no holster); now %d %d %d %d %d %d, kept empty %x, in play %d", s, kKeyLabel[old], kKeyLabel[k], to, cur[0], cur[1], cur[2], cur[3], cur[4], cur[5], no, pl ? 1 : 0); }
 void holster_reset_positions() { memcpy(g_holsterOff,holster_defaults::offsets,sizeof g_holsterOff); }
 void holster_migrate_positions() {
     char path[600],backup[640];
@@ -1169,9 +1189,9 @@ static void classic_holsters1348(const HostStereoFrame& sf, const void* player, 
     for (int s = 0; s < HOLSTER_COUNT; s++) { if (g_clSlot1348[s] && !own[g_clSlot1348[s]]) g_clSlot1348[s] = K_EMPTY; if (guest[s] != g_clSlot1348[s]) guest[s] = K_EMPTY; }
     for (int s = 0; s < HOLSTER_COUNT; s++) { const int k = (int)(g_holsterSlot[s] + 0.5f); if (k <= K_EMPTY || k >= HOLSTER_KEY_COUNT || !own[k] || guest[s] || !slot_accepts(s, k) || g_clSlot1348[s] == k) continue; const int h = home(k); if (h >= 0) continue; g_clSlot1348[s] = k; }
     static const int order[] = {K_BERETTA, K_DEAGLE, K_INGRAM, K_PUMP, K_COLT, K_JACK, K_SNIPER, K_M79, K_BERETTA2, K_SAWED, K_INGRAM2, K_BAT, K_PIPE};
-    for (int k : order) if (own[k] && home(k) < 0) for (int s = 0; s < HOLSTER_COUNT; s++) if (!g_clSlot1348[s] && slot_accepts(s, k)) { g_clSlot1348[s] = k; break; }
+    for (int k : order) if (own[k] && home(k) < 0) for (int s = 0; s < HOLSTER_COUNT; s++) if (!g_clSlot1348[s] && !cl_no1361(s) && slot_accepts(s, k)) { g_clSlot1348[s] = k; break; }
     const int ak = key_of_id(activeId); auto held = [&](int k) { return k > K_EMPTY && (g_hold[0] == k || g_hold[1] == k); };
-    if (ak > K_EMPTY && ak < HOLSTER_KEY_COUNT && own[ak] && home(ak) < 0) { int at = -1; for (int s = HOLSTER_COUNT - 1; s >= 0; s--) if (slot_accepts(s, ak) && !held(g_clSlot1348[s])) { if (at < 0) at = s; if (!guest[s] && (int)(g_holsterSlot[s] + 0.5f) != g_clSlot1348[s]) { at = s; break; } } if (at >= 0) g_clSlot1348[at] = guest[at] = ak; }
+    if (ak > K_EMPTY && ak < HOLSTER_KEY_COUNT && own[ak] && home(ak) < 0) { int at = -1; for (int s = HOLSTER_COUNT - 1; s >= 0; s--) if (slot_accepts(s, ak) && !cl_no1361(s) && !held(g_clSlot1348[s])) { if (at < 0) at = s; if (!guest[s] && (int)(g_holsterSlot[s] + 0.5f) != g_clSlot1348[s]) { at = s; break; } } for (int s = HOLSTER_COUNT - 1; s >= 0 && at < 0; s--) if (slot_accepts(s, ak) && !held(g_clSlot1348[s])) at = s; if (at >= 0) g_clSlot1348[at] = guest[at] = ak; }
     static bool tb[2]; for (int h = 0; h < 2; h++) { const bool b = host_thumbrest(h); if (b && !tb[h] && !menu && T.valid && sf.hand[h].valid && !grip[h] && g_hold[h] == K_EMPTY) { const int s = holster_at(grip_point(sf.hand[h]));
             if (s >= 0 && s < HOLSTER_COUNT && g_clSlot1348[s] && !held(g_clSlot1348[s])) { const int c = g_clSlot1348[s]; int nx = 0; for (int i = 1; i < HOLSTER_KEY_COUNT && !nx; i++) { const int k = 1 + (c - 1 + i) % (HOLSTER_KEY_COUNT - 1); if (own[k] && home(k) < 0 && slot_accepts(s, k)) nx = k; }
                 if (nx) { g_clSlot1348[s] = guest[s] = nx; host_haptic(40); LOG("MPVR_CLASSIC_EXP_1348: the thumb at holster %d: %s -> %s", s, kKeyLabel[c], kKeyLabel[nx]); } } } tb[h] = b; }

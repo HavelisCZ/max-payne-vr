@@ -38,7 +38,7 @@ static const char* kVigNames[] = {"OFF", "LOW", "MEDIUM", "HIGH"};
 static float kVigValues[] = {0, 0.35f, 0.6f, 0.85f};
 static const char* kHandNames[] = {"RIGHT", "LEFT"};
 static const char* kBulletBtnNames[] = {"B", "LEFT GRIP", "RIGHT GRIP"};
-static const char* kPainkillerNames[] = {"OFF", "RIGHT STICK CLICK"};
+static const char* kPainkillerNames[] = {"OFF", "RIGHT STICK CLICK"}; static const char* kPain1361[] = {"OFF", "R3 CLICK (HOLD: CROUCH)", "R3 HOLD (CLICK: CROUCH)"}; extern float g_clPain1361; void holster_classic_pick1361(int);   /* MPVR_CLASSIC_PAIN_1361 */
 float g_housePct1485 = 0.f;   /* MPVR_HOUSE_RES_DEV1485: 0 = as the game */
 float g_msaaSet1483 = 0.f, g_refreshSet1483 = 0.f, g_sharpSet1483 = 0.f, g_perfHud1483 = 0.f;   /* MPVR_GFX_EXTRA_DEV1483 */
 static const char* kMsaaNames1483[] = {"OFF", "2X", "4X"}; static const char* kRefreshNames1483[] = {"72 HZ", "80 HZ", "90 HZ", "120 HZ"}; static const char* kSharpNames1483[] = {"OFF", "SHARPEN", "SHARPEN+", "SMOOTH"}; static const char* kHudNames1483[] = {"OFF", "ON"};
@@ -286,7 +286,7 @@ static void music_menu_sync() {   // MPVR_MUSIC_DEV19: the track list of the mus
 
 extern float g_surfMm, g_surfDbg; void gun_surface_apply(); void gun_surface_save(); void gun_surface_undo(); void gun_surface_reset();   // DEV213 (gun.cpp)
 static void holster_cfg_visibility() {   // DEV279: REALISTIC MOD hides the weapon-per-holster presets
-    const bool real = g_modRealistic > 0.5f;
+    extern bool g_classic936; const bool real = g_modRealistic > 0.5f && !g_classic936;   /* MPVR_CLASSIC_HOLSTER_1361 */
     g_panelItems[S_HS_CFG].page = real ? -1 : P_HOLSTERS;
     for (int i = S_HS_SLOT0; i <= S_HS_CFGBACK; i++) g_panelItems[i].page = real ? -1 : P_HOLSTER_CFG;
     const int sel = panel_selected_item(); if (real && sel >= S_HS_SLOT0 && sel <= S_HS_CFGBACK) panel_show_page(P_HOLSTERS);
@@ -551,6 +551,7 @@ static void settings_on_change(int i) {
     if (i == S_DEV_RETURN) { mission_dev::request_menu(); return; }
     if (i == S_DEV_WARNING || i == S_DEV_MAP) return;
     if (i == S_HS_RESETPOS) holster_reset_positions();
+    if (i >= S_HS_SLOT0 && i <= S_HS_SLOT_LAST) holster_classic_pick1361(i - S_HS_SLOT0); else if (i == S_RESET) holster_classic_pick1361(-2);   /* MPVR_CLASSIC_HOLSTER_1361 */
     if ((i >= S_HS_SLOT0 && i <= S_HS_SLOT_LAST) || i == S_HS_RESETPOS || i == S_RESET) holster_lists(false);
     if (i >= S_TEST_ALL && i <= S_TEST_MOLOTOV) {
         vr_weapon_test::request(i - S_TEST_ALL);
@@ -576,6 +577,7 @@ static void settings_on_open() {
     game_language_names(); g_panelItems[S_GAMELANG].names = kGameLangNames;
     hd_title();
     holster_lists(false);   // the inventory may have changed since the panel was last open
+    holster_classic_pick1361(-1);   /* MPVR_CLASSIC_HOLSTER_1361 */
     holster_cfg_visibility();   // DEV279
     // MPVR_PANEL_IN_PLACE_0910: the VR options open where Max is (no Start press: the game's pause menu would take the player to the menu house);
     // the panel owns the controllers meanwhile, the game is not paused
@@ -1313,6 +1315,7 @@ void settings_init() {
     row(S_LASER, {"AIM LINE WITH GRIP", PANEL_TOGGLE, &g_laser, 0, 0, 0, nullptr, 0, nullptr, P_CONTROLS}, "laser");
     row(S_GUN, {"GUN IN CONTROLLER HAND", PANEL_TOGGLE, &g_gunAtHand, 0, 0, 0, nullptr, 0, nullptr, P_CONTROLS}, "gunhand");
     row(S_BULLETBTN, {"BULLET TIME BUTTON", PANEL_CHOICE, &g_btButton, 0, 0, 0, kBulletBtnNames, 3, nullptr, P_CONTROLS}, "bullettime");
+    if (g_classic936) row(S_PAINKILLER, {"PAINKILLER", PANEL_CHOICE, &g_clPain1361, 0, 0, 0, kPain1361, 3, nullptr, P_CONTROLS}, "classicpain1361"); else   /* MPVR_CLASSIC_PAIN_1361 */
     row(S_PAINKILLER, {"PAINKILLER", PANEL_CHOICE, &g_painkiller, 0, 0, 0, kPainkillerNames, 2, nullptr, P_CONTROLS}, "painkiller");
     row(S_JUMPDODGE, {"JUMP + STICK = SHOOT-DODGE", PANEL_TOGGLE, &g_jumpDodge, 0, 0, 0, nullptr, 0, nullptr, P_CONTROLS}, "jumpdodge");
     { extern float g_fireMenuOn1296; row(S_FIREMENU1296, {"FIREPLACE MENU", PANEL_TOGGLE, &g_fireMenuOn1296, 0, 0, 0, nullptr, 0, nullptr, P_MAIN}, "firemenu1353"); }   /* MPVR_FIRE_MENU_SET_1296 */

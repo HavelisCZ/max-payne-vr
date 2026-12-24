@@ -1,37 +1,39 @@
 {
-  "versionCode": 1359,
-  "versionName": "1.5.4",
-  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.5.4",
-  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.4/MP_N_HaveliSkywalker_1.5.4.apk",
-  "size": 1038321277,
-  "sha256": "e0194cf3eff7300da1e0cf563e29e7c1bd94330be6223dda953b048ac70de1a3",
+  "versionCode": 1361,
+  "versionName": "1.5.5",
+  "url": "https://github.com/HavelisCZ/max-payne-vr/releases/tag/v1.5.5",
+  "apk": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.5/MP_N_HaveliSkywalker_1.5.5.apk",
+  "size": 1038337567,
+  "sha256": "19832fe99254dfcc4bc86ae46be641f0a0e4583cfb7f0b5c8dbba9aa68f094f7",
   "news": [
-    "New: a Molotov can be lit in the air: throw it past the flame of the lighter",
-    "Improved: a thrown Molotov, grenade or painkillers leave the hand exactly as you held them and turn as fast as your hand turned them",
-    "Improved: the muzzle flash stays on the barrel while you move",
-    "Fixed: a Molotov or grenade thrown through a door burns and hurts in the room where it lands",
-    "Fixed: choosing a level after you died starts it with a living Max, not the last save",
-    "Fixed: Max no longer walks sideways in the menu",
-    "Fixed: the log file no longer fills up in long fights, so problem reports are complete"
+    "Fixed (Classic mode): CONFIGURE HOLSTERS works. Your choice is used at once, every weapon you own that fits a holster can be chosen, and two weapons change places",
+    "Fixed (Classic mode): the PAINKILLER option works: OFF, R3 CLICK (hold = crouch) or R3 HOLD (click = crouch, the default)",
+    "Fixed (Classic mode): with AIM WITH = CONTROLLER the trigger of an empty hand opens doors and presses buttons again"
   ],
   "patches": [
     {
+      "from": 1359,
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.5/MP_N_1359_to_1361.mpnd",
+      "size": 15536760,
+      "sha256": "7f804f28ec0e0ae2d36ea564471b9b9f1ffb9de783758d3700a9550c6b0cccfd"
+    },
+    {
       "from": 1355,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.4/MP_N_1355_to_1359.mpnd",
-      "size": 15539032,
-      "sha256": "1ab4bfc44c014b06c6ec7afd20bfb504165218a4640410589a40c7e9322687b0"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.5/MP_N_1355_to_1361.mpnd",
+      "size": 15540911,
+      "sha256": "53c46c4070ee9beb66b87f866095212c1d3375fd8f88eb16dc18c1f5f4e45384"
     },
     {
       "from": 1354,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.4/MP_N_1354_to_1359.mpnd",
-      "size": 15539038,
-      "sha256": "829c118efab51e065f6b09b28da8d19e4d976cf96e7e119395568b933bc758ff"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.5/MP_N_1354_to_1361.mpnd",
+      "size": 15540869,
+      "sha256": "9877aa3766a2dca51429d619a0581c93cbaa6beff5f4e31d02594c46b5cd492a"
     },
     {
       "from": 1298,
-      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.4/MP_N_1298_to_1359.mpnd",
-      "size": 15565508,
-      "sha256": "02f44a495c4f7e7bd94e9dd70d893f2c13d4759eabb41560b01db021ecdd0cc6"
+      "url": "https://github.com/HavelisCZ/max-payne-vr/releases/download/v1.5.5/MP_N_1298_to_1361.mpnd",
+      "size": 15567532,
+      "sha256": "10d601866791b9e75edac8a15b38cb30236961f74becd8e2571badd098b4268b"
     }
   ],
   "report": "https://script.google.com/macros/s/AKfycby6Y0r77DMKXAStnf1xR0Zzsg2X5laV-7V-MZWniLnEagP4NuN0POTL-T42tRpsE4M7/exec"

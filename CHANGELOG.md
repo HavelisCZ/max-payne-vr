@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.5 (build 1361)
+
+- Fixed (Classic mode): CONFIGURE HOLSTERS works. Your choice is used at once, every weapon you own that fits a holster can be chosen, and two weapons change places
+- Fixed (Classic mode): the PAINKILLER option works: OFF, R3 CLICK (hold = crouch) or R3 HOLD (click = crouch, the default)
+- Fixed (Classic mode): with AIM WITH = CONTROLLER the trigger of an empty hand opens doors and presses buttons again
+
 ## 1.5.4 (build 1359)
 
 - New: a Molotov can be lit in the air: throw it past the flame of the lighter
