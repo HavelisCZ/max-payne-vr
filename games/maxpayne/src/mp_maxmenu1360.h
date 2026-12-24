@@ -88,11 +88,21 @@ static void align1537() {   /* MPVR_MAXWALK_ALIGN_DEV1537: the recorded walk map
     for (int i = 0; i < wN; i++) for (int b = 0; b < 9; b++) for (int r = 0; r < 4; r++) { float* v = &wS[(size_t)i * 108 + b * 12 + r * 3]; const float a0 = v[0], a1 = v[1], a2 = v[2]; for (int c = 0; c < 3; c++) v[c] = a0 * M[c] + a1 * M[3 + c] + a2 * M[6 + c]; }
     const float dm = M[0] * (M[4] * M[8] - M[5] * M[7]) - M[1] * (M[3] * M[8] - M[5] * M[6]) + M[2] * (M[3] * M[7] - M[4] * M[6]);
     LOG("MPVR_MAXWALK_ALIGN_DEV1537: the game's walk on the menu's rest hips: map %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f (det %.2f%s)", M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], dm, dm < 0.f ? ": the recording was mirrored" : ""); }
+/* MPVR_WALK_FORWARD_1359: n samples of 108 floats (9 bones x right, up, forward rows + the place under the neck); feet = bones 4 and 8 */
+static bool walk_forward1359(const float* S, int n, float* side, float* front, float* back) {
+    *side = 0.f; *front = 1e9f; float carry = 0.f, all = 0.f;
+    for (int f = 4; f <= 8; f += 4) { float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+        for (int i = 0; i < n; i++) for (int k = 0; k < 3; k++) { const float v = S[(size_t)i * 108 + f * 12 + 9 + k]; if (!(fabsf(v) < 10.f)) return false; lo[k] = fminf(lo[k], v); hi[k] = fmaxf(hi[k], v); }
+        *side = fmaxf(*side, hi[0] - lo[0]); *front = fminf(*front, hi[2] - lo[2]); }
+    for (int i = 0; i + 1 < n; i++) { const float* a = S + (size_t)i * 108; const float* b = a + 108; const int f = a[4 * 12 + 10] < a[8 * 12 + 10] ? 4 : 8; const float d = b[f * 12 + 11] - a[f * 12 + 11]; carry += d; all += fabsf(d); }
+    *back = all > 1e-4f ? -carry / all : 0.f;   /* 1 = the lower foot always goes backwards under him */
+    return n > 4 && *front > 0.25f && *side < 0.5f * *front && *back > 0.4f; }
 static void walk1510(float (*Q)[12], double tn, const float* head, float sz) {   /* MPVR_MAXWALK_DEV1510: the game's walk cycle on the legs */
-    if (!wTried) { wTried = true; char p[600]; snprintf(p, sizeof p, "%s/mpvr_maxwalk1510.bin", g_root); FILE* f = fopen(p, "rb"); char mg[8];
+    if (!wTried) { wTried = true; char p[600]; snprintf(p, sizeof p, "%s/mpvr_maxwalk1359.bin", g_root); FILE* f = fopen(p, "rb"); char mg[8];
         if (f && fread(mg, 1, 8, f) == 8 && !memcmp(mg, "MPVRWK10", 8) && fread(&wN, 4, 1, f) == 1 && fread(&wLoop, 4, 1, f) == 1 && wN > 4 && wN < 20000 && wLoop > 0.3f) { wD.resize(wN); wS.resize((size_t)wN * 108); wOk = fread(wD.data(), 4, wN, f) == (size_t)wN && fread(wS.data(), 4, wS.size(), f) == wS.size(); }
         if (f) fclose(f);
         if (wOk) { auto walk_ok1540 = [](const float* S, int n, float* hr, float* fh) { float lo = 1e9f, hi = -1e9f, ft = -1e9f; for (int i = 0; i < n; i++) { const float* q = S + (size_t)i * 108; lo = fminf(lo, q[10]); hi = fmaxf(hi, q[10]); ft = fmaxf(ft, fmaxf(q[4 * 12 + 10], q[8 * 12 + 10])); } *hr = hi - lo; *fh = ft; return n > 4 && hi - lo < 0.15f && hi < -0.45f && ft < -1.15f; }; float hr, fh; if (!walk_ok1540(wS.data(), wN, &hr, &fh)) { wOk = false; remove(p); LOG("MPVR_MAXWALK_CHECK_DEV1540: menu: the recorded walk is no walk (hips move %.2f, highest foot %.2f under the neck): deleted, Max's own step until the game records a new one (walk 4 m in a level)", hr, -fh); } else LOG("MPVR_MAXWALK_CHECK_DEV1540: menu: the recorded walk is a walk (hips move %.2f, highest foot %.2f under the neck)", hr, -fh); }
+        if (wOk) { float sd, fr, bk; if (!walk_forward1359(wS.data(), wN, &sd, &fr, &bk)) { wOk = false; remove(p); } LOG("MPVR_WALK_FORWARD_1359: menu: the recorded walk: %.2f m along his front, %.2f m to the side, backwards while carrying %.2f: %s", fr, sd, bk, wOk ? "a walk forward" : "NOT a walk forward: deleted, Max's own step"); }
         if (wOk) { static int said; if (!said++) LOG("MPVR_MAXWALK_ALIGN_OFF_DEV1538: the recorded walk as before 10.537"); (void)align1537; }
         if (wOk) for (int side = 0; side < 2; side++) { std::vector<float> h(wN); float lo = 1e9f, hi = -1e9f; for (int i = 0; i < wN; i++) { float m = 1e9f; for (int b = 1 + side * 4; b < 5 + side * 4; b++) m = fminf(m, wS[(size_t)i * 108 + b * 12 + 10]); h[i] = m; lo = fminf(lo, m); hi = fmaxf(hi, m); }
             const float th = lo + 0.25f * (hi - lo); for (int i = 0; i < wN; i++) { const int pi = (i + wN - 1) % wN; if (h[pi] > th && h[i] <= th) { wEv.push_back(wD[i]); wEv.push_back((float)side); } } }

@@ -34,6 +34,21 @@ void armory_mission_start();   // DEV355 (armory.h)
 #endif
 
 double g_reloadBack1294 = -99.0;   /* MPVR_DEATH_LOAD_1294 */
+bool g_fresh1357 = false;   /* MPVR_FRESH_ALIVE_1357: a level is being started new (not a save): a death from before does not count */
+static double s_freshRun1357 = 0.0;
+static void max_alive1357(const char* when) {   /* the game's own way back to life: setCharacterDead( false ), then the full health */
+    void* pl = (void*)player_now(); if (!pl) return;
+    static auto norm = (float (*)(const void*))dlsym(g_lib, "_ZNK11X_Character19getNormalizedHealthEv");
+    static auto props = (const void* (*)(const void*))dlsym(g_lib, "_ZNK11X_Character22getCharacterPropertiesEv");
+    static auto dying = (bool (*)(const void*))dlsym(g_lib, "_ZNK21X_CharacterProperties7isDyingEv");
+    static auto dead = (void (*)(void*, bool))dlsym(g_lib, "_ZN11X_Character16setCharacterDeadEb");
+    static auto full = (float (*)(const void*))dlsym(g_lib, "_ZNK11X_Character16getMaximumHealthEv");
+    static auto setH = (void (*)(void*, float, int, bool))dlsym(g_lib, "_ZN11X_Character9setHealthEfNS_9DeathAnimEb");
+    if (!norm || !props || !dying || !dead || !full || !setH) { static bool said; if (!said) { said = true; LOG("MPVR_FRESH_ALIVE_1357: the game's functions were not found: off"); } return; }
+    const float h = norm(pl); const void* pr = props(pl); const bool d = pr && dying(pr); if (h > 0.01f && !d) return;
+    dead(pl, false); setH(pl, full(pl), 0, false);
+    LOG("MPVR_FRESH_ALIVE_1357: %s: Max was dead from before (health %.2f, dying %d): alive again, health %.2f", when, h, (int)d, norm(pl));
+}
 namespace mission_dev {
 static std::atomic<int> command{0};
 static std::atomic<bool> ready{false};
@@ -68,6 +83,7 @@ static void (*original_switch_receive)(void*,const void*);
 static thread_local bool sending_init=false,sending_switch=false;
 static thread_local bool init_received=false,switch_received=false;
 static void receive_init(void* self,const void* message){
+    max_alive1357("a new level starts"); g_fresh1357 = true; s_freshRun1357 = 0.0;   /* MPVR_FRESH_ALIVE_1357: also from the game's own menu */
     original_init_receive(self,message);
     if(sending_init){init_received=true;LOG("MISSION DEV DISPATCH ACCEPTED: GM_Init receiver returned normally");}
 }
@@ -123,7 +139,7 @@ static int java_command(const char* methodName){
 static void cutscene_tick(bool mainMenu,bool gameplay,bool quiet);   // MPVR_CUTSCENE_TEST_DEV64 (below)
 #endif
 static int bridge_pending=-1;
-static std::atomic<int> s_reload863{-1}; static bool s_reloadMenu863;   // DEV863: a save to load again from the main menu
+static std::atomic<int> s_reload863{-1}; static std::atomic<double> s_reloadT1357{0.0}; static bool s_reloadMenu863;   // DEV863: a save to load again from the main menu
 static double bridge_deadline=0;
 
 template<class T>static T checked(const char* name){
@@ -242,6 +258,8 @@ static void update(void* self,const void* time,float dt){
        policy.phase!=Phase::SentStart && policy.phase!=Phase::SentMenu && policy.phase!=Phase::WaitMenu){
         int map=bridge_pending;bridge_pending=-1;request_start(map);
     }
+    if (g_fresh1357 && gameplay && !(g_isInMenu && *g_isInMenu)) { max_alive1357("the first second of the new level"); s_freshRun1357 += dt > 0.f && dt < 0.05f ? dt : 0.05; if (s_freshRun1357 > 1.0) g_fresh1357 = false; }   /* MPVR_FRESH_ALIVE_1357 */
+    if (s_reload863.load() < 0) s_reloadMenu863 = false; else if (now_s() - s_reloadT1357.load() > 15.0) { LOG("MPVR_FRESH_ALIVE_1357: the load of slot %d after death waited over 15 s: dropped", s_reload863.load()); s_reload863.store(-1); s_reloadMenu863 = false; }
     if(s_reload863.load()>=0&&gameplay&&!s_reloadMenu863&&policy.phase!=Phase::SentMenu&&policy.phase!=Phase::WaitMenu){s_reloadMenu863=true;LOG("MPVR_RELOAD_DEV863: back to the main menu");request_menu();}
     if(s_reload863.load()>=0&&s_reloadMenu863&&mainMenu&&quiet&&policy.phase!=Phase::SentStart&&policy.phase!=Phase::SentMenu&&policy.phase!=Phase::WaitMenu){
         const int sl=s_reload863.exchange(-1);s_reloadMenu863=false;const bool ok=request_load(sl);if(ok)::g_reloadBack1294=now_s();LOG("MPVR_RELOAD_DEV863: main menu: load slot %d again %s",sl,ok?"queued":"FAILED");
@@ -341,6 +359,7 @@ bool request_start(int index){
     ::g_ceFresh=true; ::holster_state_forget(); ::gun_items_fresh();   // DEV352: a fresh start (no save)
     ::armory_mission_start();   // DEV355: any mission start takes the armory loadout
     if(!map_available(index)){error_code.store(1);panel_set_title("MENU_MISSION_MAP_MISSING_CHECK_ORIGINAL_OBB");return false;}
+    { const int old = s_reload863.exchange(-1); ::g_reloadBack1294 = -99.0; if (old >= 0) LOG("MPVR_FRESH_ALIVE_1357: another level is chosen: the waiting load of slot %d is dropped", old); }
     selected_map.store(index);error_code.store(0);command.store(1);LOG("MISSION DEV REQUEST QUEUED: START %s",kMissions[index].id);return true;
 }
 bool request_menu(){
@@ -593,4 +612,4 @@ void install(){
 }
 
 namespace mission_dev { int current_index() { return selected_map.load(); } }   // DEV251
-void mission_reload_slot(int slot){ mission_dev::s_reload863.store(slot); }   // DEV863 (char_editor.h)
+void mission_reload_slot(int slot){ mission_dev::s_reloadT1357.store(now_s()); mission_dev::s_reload863.store(slot); }   // DEV863 (char_editor.h)

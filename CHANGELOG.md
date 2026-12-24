@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.4 (build 1359)
+
+- New: a Molotov can be lit in the air: throw it past the flame of the lighter
+- Improved: a thrown Molotov, grenade or painkillers leave the hand exactly as you held them and turn as fast as your hand turned them
+- Improved: the muzzle flash stays on the barrel while you move
+- Fixed: a Molotov or grenade thrown through a door burns and hurts in the room where it lands
+- Fixed: choosing a level after you died starts it with a living Max, not the last save
+- Fixed: Max no longer walks sideways in the menu
+- Fixed: the log file no longer fills up in long fights, so problem reports are complete
+
 ## 1.5.1 (build 1355)
 
 - New: change the buttons: give any function of the game to any button: SETTINGS > PLAYER > CONTROLS (BUTTONS) > OPEN, then CHANGE and press the new button; it is saved at once and works in the house, the menus and the game

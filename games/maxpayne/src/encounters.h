@@ -10,6 +10,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 void mission_reload_slot(int);   /* MPVR_DEATH_LOAD_DEV1506 */
+extern bool g_fresh1357;   /* MPVR_FRESH_ALIVE_1357 */
 bool chapvid_has(int chapter, int idx);   // game.cpp (chapvid.h)
 void chapvid_event(int kind, int chapter, int idx);   // game.cpp (chapvid.h, DEV256): 0 start, 1 stop, 2 cancel
 int gun_level_mission1057();   /* DEV1057: char_editor.h */
@@ -160,7 +161,7 @@ static const Ch* aimed() {
 void death1262_now() {   /* MPVR_DEATH_AB_1262: dead Max: A / B / X / Y / a trigger loads the newest save; runs every frame (hk_gm_render) */
     if (!(g_isInGame && *g_isInGame)) return; const uint8_t* player = player_now(); if (!player) return; const double now = now_s();
     static auto pHealth = (float (*)(const void*))dlsym(g_lib, "_ZNK11X_Character19getNormalizedHealthEv"); const bool pdead = pHealth && pHealth(player) <= 0.01f;
-    static double deadT = -1.0; static bool armed = false, sent = false; if (!pdead) { deadT = -1.0; armed = false; sent = false; return; }
+    static double deadT = -1.0; static bool armed = false, sent = false; if (!pdead || ::g_fresh1357) { deadT = -1.0; armed = false; sent = false; return; }   /* MPVR_FRESH_ALIVE_1357 */
     if (deadT < 0.0) { deadT = now; LOG("MPVR_DEATH_AB_1262: Max died: A / B loads the last save"); }
     HostInput in{}; host_get_input(&in); const bool any = (in.buttons & ~0x10u) != 0 || in.axes[4] > 0.5f || in.axes[5] > 0.5f; if (!any) armed = true;
     { static double t1; if (now - t1 > 1.0) { t1 = now; LOG("MPVR_DEATH_AB_1262: dead %.1f s: buttons 0x%x, triggers %.2f %.2f, let go first %d, menu %d, sent %d", now - deadT, in.buttons, in.axes[4], in.axes[5], (int)armed, (int)(g_isInMenu && *g_isInMenu), (int)sent); } }

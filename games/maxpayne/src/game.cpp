@@ -1512,6 +1512,24 @@ bool vr_level_blocked_rooms(const void* room, const float a[3], const float b[3]
     }
     return false;
 }
+const void* vr_room_of_point1358(const void* room, const float p[3]) {   /* MPVR_MOL_ROOM_1358: the room a point (in Max's room's coordinates) lies in, seen from Max */
+    const uint8_t* player = player_now(); if (!room || !player) return room; const uint8_t* pb = player + 0x34; const float* pp = (const float*)(pb + 0x7c);
+    const float from[3] = {pp[0], p[1], pp[2]}; float q[3], M[12]; const void* R = room_for_point(room, pb, from, p, q, M); return R ? R : room;
+}
+bool vr_room_map1358(const void* a, const void* b, float M[12]) {   /* room a's coordinates -> room b's */
+    static auto findT = (FindTransformFn)dlsym(g_lib, "_ZNK18X_LevelRuntimeRoom13findTransformEPKS_P19M_Matrix4x3TemplateIfE");
+    if (a == b) { memset(M, 0, 48); M[0] = M[4] = M[8] = 1.f; return a != nullptr; } return a && b && findT && findT(a, b, M);
+}
+const void* vr_room_step1358(const void* R, const float a[3], const float b[3]) {   /* from a to b (in room R's coordinates): the room it is in then */
+    static auto exitCount = (int (*)(const void*))dlsym(g_lib, "_ZNK18X_LevelRuntimeRoom12getExitCountEv");
+    static auto getExit = (const void* (*)(const void*, int))dlsym(g_lib, "_ZNK18X_LevelRuntimeRoom7getExitEi");
+    static auto destRoom = (const void* (*)(const void*))dlsym(g_lib, "_ZNK13X_LevelDBExit18getDestinationRoomEv");
+    static auto lineInExit = (bool (*)(const float*, const float*, const void*))dlsym(g_lib, "_ZN24X_LevelRuntimeObjectBase12isLineInExitERK17M_Vector3TemplateIfES3_PK19X_LevelDBImportExit");
+    static auto byIndex = (const void* (*)(const void*, int))dlsym(g_lib, "_ZNK18X_LevelRuntimeRoom25getRuntimeRoomByRoomIndexEi");
+    if (!R || !exitCount || !getExit || !destRoom || !lineInExit || !byIndex) return R; const int ne = exitCount(R); if (ne <= 0 || ne >= 256) return R;
+    for (int i = 0; i < ne; i++) { const void* ex = getExit(R, i); if (!ex || !lineInExit(a, b, ex)) continue; const void* db = destRoom(ex); if (!db) continue; const void* N = byIndex(R, *(const int*)((const uint8_t*)db + 0x308)); if (N && N != R) return N; }
+    return R;
+}
 bool vr_level_blocked(const void* room, const float from[3], const float to[3]) {
     if (!room || !eyewall::ready()) return false;
     eyewall::begin(room, from);
@@ -3051,6 +3069,7 @@ static uintptr_t hk_gm_render(void* self) {
             HostHand hw982[2] = {sf.hand[0], sf.hand[1]}; arms_cal_follow(hw982);   /* DEV982: carried items follow the hand calibration */
             for (int hh = 0; hh < 2; hh++) { g_handWorldValid[hh]=sf.hand[hh].valid; if (sf.hand[hh].valid) { float ca[3][3]; hand_world(hw982[hh], base, ca, g_handWorld[hh]); memcpy(g_handWorldRot[hh], ca, 36); } }   // MPVR_HAND_PICKUP_0910
             g_handWorldT = now_s();
+            if (handWallEye == 0) { void gun_flash_ride1358(); gun_flash_ride1358(); }   /* MPVR_FLASH_RIDE_1358 */
             if (handWallEye == 0) { hand_wall_update(sf); cam_still_diag(base, player); drift_log(base, player, eyePose); }   // MPVR_HAND_WALL_0910, MPVR_CAM_STILL_DIAG_0910
             gun_ground_emit(base);   // MPVR_GROUND_GUN_0910
             if (handWallEye == 0) ragna_dancer_frame(sf, base);   // DEV310: the club dancer and its music, once a frame
@@ -3296,10 +3315,19 @@ static float fit1361(float hNow, float hMax, double tn, float* ref, double* tp) 
     const float dt = *tp > 0.0 ? fminf(0.2f, (float)(tn - *tp)) : 0.f; *tp = tn; if (hMax < 0.5f || hNow < 0.3f || hNow > 3.f) return *ref > 0.f ? *ref / hMax : 1.f;
     if (*ref <= 0.f) *ref = hNow; else if (hNow > *ref) *ref += (hNow - *ref) * (1.f - expf(-dt / 0.7f)); else if (hNow > 0.85f * *ref) *ref += (hNow - *ref) * (1.f - expf(-dt / 15.f));
     return fminf(1.5f, fmaxf(0.6f, *ref / hMax)); }
+/* MPVR_WALK_FORWARD_1359: n samples of 108 floats (9 bones x right, up, forward rows + the place under the neck); feet = bones 4 and 8 */
+static bool walk_forward_rec1359(const float* S, int n, float* side, float* front, float* back) {
+    *side = 0.f; *front = 1e9f; float carry = 0.f, all = 0.f;
+    for (int f = 4; f <= 8; f += 4) { float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+        for (int i = 0; i < n; i++) for (int k = 0; k < 3; k++) { const float v = S[(size_t)i * 108 + f * 12 + 9 + k]; if (!(fabsf(v) < 10.f)) return false; lo[k] = fminf(lo[k], v); hi[k] = fmaxf(hi[k], v); }
+        *side = fmaxf(*side, hi[0] - lo[0]); *front = fminf(*front, hi[2] - lo[2]); }
+    for (int i = 0; i + 1 < n; i++) { const float* a = S + (size_t)i * 108; const float* b = a + 108; const int f = a[4 * 12 + 10] < a[8 * 12 + 10] ? 4 : 8; const float d = b[f * 12 + 11] - a[f * 12 + 11]; carry += d; all += fabsf(d); }
+    *back = all > 1e-4f ? -carry / all : 0.f;   /* 1 = the lower foot always goes backwards under him */
+    return n > 4 && *front > 0.25f && *side < 0.5f * *front && *back > 0.4f; }
 /* MPVR_MAXWALK_DEV1510: one walk cycle of Max's pelvis and legs out of the game's own animation, for the menu (mp_maxmenu1360.h) */
 extern "C" { float g_hwDist1510 = 0.f; }
 static void walkrec1510(float (*X)[12], const float* R, const float* U, const float* F, const float* pos, const float* rw, double tn) {
-    static int state = -1; char path[600]; snprintf(path, sizeof path, "%s/mpvr_maxwalk1510.bin", g_root);
+    static int state = -1; char path[600]; snprintf(path, sizeof path, "%s/mpvr_maxwalk1359.bin", g_root);
     if (state < 0) { FILE* f = fopen(path, "rb"); state = f ? 1 : 0; if (f) fclose(f); LOG("MPVR_MAXWALK_DEV1510: the walk for the menu %s", state ? "already recorded" : "not recorded yet: walk / run straight 4 m in a level (MAX BODY)"); }
     if (state == 1) return;
     static std::vector<float> S, D; static float lp[3], dist; static double lt = -1.0;
@@ -3319,6 +3347,7 @@ static void walkrec1510(float (*X)[12], const float* R, const float* U, const fl
     for (int j = n / 4; j < n; j++) { if (D[j] < 0.6f) continue; float e = 0.f; for (int i = 1; i < 9; i++) for (int k = 9; k < 12; k++) { const float d = S[(size_t)j * st + i * 12 + k] - S[i * 12 + k]; e += d * d; } if (e < be) { be = e; best = j; } }
     if (best <= 4) { LOG("MPVR_MAXWALK_DEV1510: no loop found in %d samples, again", n); S.clear(); D.clear(); dist = 0.f; return; }
     { auto walk_ok1540 = [](const float* S, int n, float* hr, float* fh) { float lo = 1e9f, hi = -1e9f, ft = -1e9f; for (int i = 0; i < n; i++) { const float* q = S + (size_t)i * 108; lo = fminf(lo, q[10]); hi = fmaxf(hi, q[10]); ft = fmaxf(ft, fmaxf(q[4 * 12 + 10], q[8 * 12 + 10])); } *hr = hi - lo; *fh = ft; return n > 4 && hi - lo < 0.15f && hi < -0.45f && ft < -1.15f; }; float hr, fh; if (!walk_ok1540(S.data(), best, &hr, &fh)) { LOG("MPVR_MAXWALK_CHECK_DEV1540: game: not a walk (hips move %.2f, highest foot %.2f under the neck): again", hr, -fh); S.clear(); D.clear(); dist = 0.f; return; } }   /* MPVR_MAXWALK_CHECK_DEV1540 */
+    { float sd, fr, bk; const bool ok = walk_forward_rec1359(S.data(), best, &sd, &fr, &bk) && be < 0.06f; LOG("MPVR_WALK_FORWARD_1359: game: the feet go %.2f m along his front, %.2f m to the side, backwards while they carry him %.2f, the loop's ends %.3f apart: %s", fr, sd, bk, be, ok ? "a walk forward, taken" : "NOT a walk forward, again"); if (!ok) { S.clear(); D.clear(); dist = 0.f; return; } }
     if (FILE* f = fopen(path, "wb")) { const float loop = D[best]; fwrite("MPVRWK10", 1, 8, f); fwrite(&best, 4, 1, f); fwrite(&loop, 4, 1, f); fwrite(D.data(), 4, (size_t)best, f); fwrite(S.data(), 4, (size_t)best * st, f); fclose(f);
         LOG("MPVR_MAXWALK_DEV1510: the game's walk recorded for the menu: %d samples, one loop %.2f m (pose error %.5f), %.1f m walked at the end", best, loop, be, dist); state = 1; }
     else { LOG("MPVR_MAXWALK_DEV1510: %s not writable", path); state = 1; } }
@@ -3493,7 +3522,10 @@ static void prob_eyes1179(int e, const float* at, const HostStereoFrame& sf) {  
     const int lo = dr[0] < dr[1] ? dr[0] : dr[1], hi = dr[0] < dr[1] ? dr[1] : dr[0]; const bool far1 = fabsf(got - want) > 0.02f * fmaxf(1.f, g_worldScale), less = hi > 60 && lo * 2 < hi;
     if (!far1 && !less) { since = 0.0; return; } if (since == 0.0) since = tn; if (tn - since > 0.3 && prob_due1179(0)) LOG("MPVR_PROBLEM_1179: stereo: %s for %.1f s: left eye %d objects, right eye %d, eyes %.1f cm apart (headset %.1f)", far1 ? "the eyes are in wrong places" : "one eye sees much less", tn - since, dr[0], dr[1], 100.f * got, 100.f * want); }
 static uintptr_t as_inner1179(void* s); static uintptr_t hk_as1033(void* s) { const uintptr_t r = as_inner1179(s); if (g_overrideOn) prob_shake1179(s); return r; }
-static uintptr_t as_inner1179(void* s) { rag1599_skin(s); if (g_handsModel > 1.5f && is_player_part(s)) { const uintptr_t r = orig_as1033(s); g_mbCalls1038++; { float* Ms = *(float**)((uint8_t*)s + 0x194); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv"); if (Ms && cnt && cnt(s) == 28) { memcpy(g_mbRaw1038, Ms, sizeof g_mbRaw1038); g_mbS1038 = s; g_mbRawT1038 = now_s(); } } maxbody_apply1035(s); return r; } return orig_as1033(s); }
+static uintptr_t as_inner1179(void* s) { rag1599_skin(s); if (g_handsModel > 1.5f && is_player_part(s)) { const uintptr_t r = orig_as1033(s); g_mbCalls1038++; { float* Ms = *(float**)((uint8_t*)s + 0x194); static auto cnt = (int (*)(const void*))dlsym(g_lib, "_ZNK3KF218KF_VertexAnimation18getBoneMatrixCountEv"); if (Ms && cnt && cnt(s) == 28) { memcpy(g_mbRaw1038, Ms, sizeof g_mbRaw1038); g_mbS1038 = s; g_mbRawT1038 = now_s(); } } { static double bad1359 = -10.0; const double t9 = now_s(); if (t9 - bad1359 > 0.7) { maxbody_apply1035(s);   /* MPVR_BODY_SOUND_1359 */
+        float* M9 = *(float**)((uint8_t*)s + 0x194); if (M9 && g_mbS1038 == s) { int b9 = -1; for (int i = 0; i < 28 * 12 && b9 < 0; i++) if (!(fabsf(M9[i]) < 1e4f)) b9 = i;
+            if (b9 >= 0) { bool raw = true; for (int i = 0; i < 28 * 12 && raw; i++) raw = fabsf(g_mbRaw1038[i]) < 1e4f; LOG("MPVR_BODY_SOUND_1359: bone %d of Max's body has a broken number (%g): the body would vanish; %s, placed afresh in 0.7 s", b9 / 12, M9[b9], raw ? "the game's own pose put back" : "the game's own pose is broken too"); if (raw) memcpy(M9, g_mbRaw1038, sizeof g_mbRaw1038); bad1359 = t9; } } } }
+    return r; } return orig_as1033(s); }
 static void* hk_get_prim(void* self, int i) {
     void* r = orig_get_prim(self, i);
     { int gun_live_bullets(); bool gun_near_live_bullet(const void*, float); void gun_note_bullet_mesh(const void*); if (r && i == 0 && gun_live_bullets() > 0 && gun_near_live_bullet(self, 0.15f)) gun_note_bullet_mesh(self); }   /* DEV911 / DEV912: 9.10 measurement off */
@@ -3949,10 +3981,17 @@ static void hk_glDrawElements(GLenum mode, GLsizei count, GLenum type, const voi
     const bool noDepth = g_overrideOn && g_depthWrite && real_glDepthMask && glIsEnabled(GL_BLEND) && (flash1268 || ragna_in_club());
     if (noDepth && flash1268) { static unsigned n; static double t; n++; if (now_s() - t > 2.0) { t = now_s(); LOG("MPVR_FLASH_NODEPTH_1268: the muzzle flash: %u blended draws kept out of the depth (last blend %x/%x, %d indices): the enemies behind it stay visible", n, g_blendSrc, g_blendDst, (int)count); n = 0; } }
     if (noDepth) { static unsigned n; static double t; n++; if (now_s() - t > 10.0) { t = now_s(); LOG("MPVR_CLUB_BEAMS_DEV319: %u blended draws kept out of the depth (blend %x/%x)", n, g_blendSrc, g_blendDst); n = 0; } real_glDepthMask(GL_FALSE); }
+    static GLuint q1359; static bool wait1359; static double t1359, seenT1359; static int last1359 = -1; bool on1359 = false;   /* MPVR_BODY_SEEN_1359: Max's torso (1905 suit / 2271 jacket indices), once a second */
+    if (g_overrideOn && g_handsModel > 1.5f && (count == 1905 || count == 2271) && g_isInGame && *g_isInGame) { const double t9 = now_s();
+        if (wait1359) { GLuint rd = 0; glGetQueryObjectuiv(q1359, GL_QUERY_RESULT_AVAILABLE, &rd); if (rd) { GLuint any = 0; glGetQueryObjectuiv(q1359, GL_QUERY_RESULT, &any); wait1359 = false; const int v = any ? 1 : 0;
+            if (v != last1359 || t9 - seenT1359 > 20.0) { GLboolean cm[4] = {0, 0, 0, 0}; glGetBooleanv(GL_COLOR_WRITEMASK, cm); GLint df = 0, cf = 0, sc[4] = {0, 0, 0, 0}; glGetIntegerv(GL_DEPTH_FUNC, &df); glGetIntegerv(GL_CULL_FACE_MODE, &cf); glGetIntegerv(GL_SCISSOR_BOX, sc);
+                LOG("MPVR_BODY_SEEN_1359: Max's torso is drawn and %s (looking %.0f deg down; blend %d, depth test %d func %x, cull %d %x, colour %d%d%d%d, scissor %d %d %d %d %d)", v ? "in the picture" : "NOTHING of it is in the picture", -asinf(fmaxf(-1.f, fminf(1.f, g_mbF1035[1]))) * 57.3f, (int)glIsEnabled(GL_BLEND), (int)glIsEnabled(GL_DEPTH_TEST), df, (int)glIsEnabled(GL_CULL_FACE), cf, cm[0], cm[1], cm[2], cm[3], (int)glIsEnabled(GL_SCISSOR_TEST), sc[0], sc[1], sc[2], sc[3]); last1359 = v; seenT1359 = t9; } } }
+        if (!wait1359 && t9 - t1359 > 1.0) { GLint cur = 0; glGetQueryiv(GL_ANY_SAMPLES_PASSED, GL_CURRENT_QUERY, &cur); if (!cur) { if (!q1359) glGenQueries(1, &q1359); glBeginQuery(GL_ANY_SAMPLES_PASSED, q1359); on1359 = true; t1359 = t9; } } }
     { const double t1271 = cpu1271::ms(); bool sk1271 = g_overrideOn && gore1183_draw(mode, count, type, idx);   /* MPVR_GORE_1183 */
     if (!sk1271) sk1271 = g_isInGame && *g_isInGame && fpsarms::maxmenu1360::outfit_game1595(mode, count, type, idx);   /* MPVR_OUTFIT_GAME_DEV1595 */
     const double t2_1271 = cpu1271::ms(); cpu1271::add(5, t2_1271 - t1271);   /* MPVR_CPU_PARTS_1271 */
     if (!sk1271) { real_glDrawElements(mode, count, type, idx); if (g_overrideOn) { cpu1271::add(6, cpu1271::ms() - t2_1271); cpu1271::nd++; } } }
+    if (on1359) { glEndQuery(GL_ANY_SAMPLES_PASSED); wait1359 = true; }   /* MPVR_BODY_SEEN_1359 */
     if (noDepth) real_glDepthMask(GL_TRUE);
     if (hudDraw) real_glBlendFunc(g_blendSrc, g_blendDst);   // the game's own state back
     if (g_traceFrames > 0) trace_after_draw();

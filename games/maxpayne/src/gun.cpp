@@ -594,7 +594,7 @@ static void* hk_ws_render(void* self, bool b) {
 
 static void* s_muzSet1497; static int s_muzHand1497 = -1, s_muzUsed1497;   /* MPVR_MUZ_FIX_DEV1497 */
 static void* s_muzLateSet1543[2]; static double s_muzLateT1543[2] = {-10.0, -10.0}; static int s_muzLateN1543[2];   /* MPVR_MUZ_LATE_DEV1543 */
-static double muz_life1621() { static auto bt = g_lib ? (bool (*)())dlsym(g_lib, "_Z12IsBulletTimev") : nullptr; return bt && bt() ? 1.5 : 0.3; }   /* MPVR_MUZ_ROOM_DEV1621: in bullet time the flash lives longer */
+static double muz_life1621() { static auto bt = g_lib ? (bool (*)())dlsym(g_lib, "_Z12IsBulletTimev") : nullptr; extern float g_vrTimeMul; return (bt && bt()) || g_vrTimeMul < 0.9f ? 1.5 : 0.3; }   /* MPVR_MUZ_ROOM_DEV1621: in bullet time the flash lives longer */
 static int muz_late1543(void* self) { if (self && self == s_muzSet1497) return s_muzHand1497; for (int h = 0; h < 2; h++) if (self && self == s_muzLateSet1543[h] && now_s() - s_muzLateT1543[h] < muz_life1621()) { s_muzLateN1543[h]++;
     static double l; if (now_s() - l > 2.0) { l = now_s(); LOG("MPVR_MUZ_LATE_DEV1543: hand %d: the flash asked its place %d time(s) after it was played: put on the calibrated muzzle too", h, s_muzLateN1543[h]); } return h; } return -1; } bool armory_muz_fix1497(int hand, const float* nat, float* d); bool armory_gmuz_shift1571(int hand, const float* nat, float* d);
 static char s_muzBone1590[2][40];   /* MPVR_MUZ_BONE_DEV1590: the bone the flash hangs on */
@@ -618,6 +618,30 @@ static bool muz_place1591(void* self, int h, float* m) {   /* MPVR_GAME_FLASH_AT
     float ds = 0.f; for (int k = 0; k < 3; k++) ds += (n[9 + k] - m[9 + k]) * (n[9 + k] - m[9 + k]); if (!(ds < 1e6f)) return false;   /* MPVR_MUZ_ROOM_DEV1621: the place is the hand's own, however far the game had it */
     static double lg[2]; if (now_s() - lg[h] > 1.0) { lg[h] = now_s(); LOG("MPVR_GAME_FLASH_AT_DEV1591: hand %d %s: the sprite (%.2f up, %.2f ahead) put at %.2f %.2f %.2f, the particle turned along the barrel (it was %.0f deg off)", h, s_muzN1591[h], o[1], o[2], P[0], P[1], P[2], 57.3f * acosf(fmaxf(-1.f, fminf(1.f, oldF[0] * F[6] + oldF[1] * F[7] + oldF[2] * F[8])))); }
     memcpy(m, n, 48); return true; }
+struct FlashRide1358 { uint8_t* sys; int hand; float F[9], P[3]; double t; };   /* MPVR_FLASH_RIDE_1358 */
+static FlashRide1358 s_ride1358[16]; static int s_rideN1358; static float s_rideM1358[12], s_rideF1358[9], s_rideP1358[3]; static int s_rideH1358 = -1;
+static uintptr_t (*orig_ps_loc1358)(void*, void*, const float*, const float*);
+static uintptr_t hk_ps_loc1358(void* self, void* room, const float* m, const float* bone) {   /* X_ParticleSystem::setLocation: a flash hung on the player's barrel */
+    if (s_rideH1358 >= 0 && m && self && !memcmp(m, s_rideM1358, 48)) {
+        int i = 0; while (i < s_rideN1358 && s_ride1358[i].sys != (uint8_t*)self) i++;
+        if (i < 16) { FlashRide1358& r = s_ride1358[i]; r.sys = (uint8_t*)self; r.hand = s_rideH1358; r.t = now_s(); memcpy(r.F, s_rideF1358, 36); memcpy(r.P, s_rideP1358, 12); if (i == s_rideN1358) s_rideN1358++; }
+    }
+    return orig_ps_loc1358(self, room, m, bone);
+}
+void gun_flash_ride1358() {   /* once a frame, before the world is drawn: the hands and Max are where they are drawn now */
+    const int n = s_rideN1358; s_rideN1358 = 0; s_rideH1358 = -1; static double lg; static float mx; static unsigned cnt;
+    for (int i = 0; i < n; i++) { FlashRide1358& r = s_ride1358[i]; float F[9], P[3]; if (now_s() - r.t > 0.1) continue;   /* a level load in between: the effect may be gone */ if (!armory_muz_frame1591(r.hand, F, P)) continue;
+        float R[9], ds = 0.f; for (int k = 0; k < 3; k++) { ds += (P[k] - r.P[k]) * (P[k] - r.P[k]); for (int j = 0; j < 3; j++) R[k * 3 + j] = r.F[k] * F[j] + r.F[3 + k] * F[3 + j] + r.F[6 + k] * F[6 + j]; }
+        if (!(ds < g_worldScale * g_worldScale)) continue;   /* over 1 m in a frame: another room / a teleport */
+        auto ride = [&](float* m) { float o[12]; const float q[3] = {m[9] - r.P[0], m[10] - r.P[1], m[11] - r.P[2]};
+            for (int k = 0; k < 3; k++) { for (int j = 0; j < 3; j++) o[j * 3 + k] = m[j * 3] * R[k] + m[j * 3 + 1] * R[3 + k] + m[j * 3 + 2] * R[6 + k]; o[9 + k] = q[0] * R[k] + q[1] * R[3 + k] + q[2] * R[6 + k] + P[k]; }
+            memcpy(m, o, 48); };
+        ride((float*)(r.sys + 0x1ac)); uint8_t** b = *(uint8_t***)(r.sys + 0x1f8); uint8_t** e = *(uint8_t***)(r.sys + 0x200);
+        if (b && e > b && e - b < 64) for (; b < e; b++) if (*b) ride((float*)(*b + 0x1c));
+        cnt++; mx = fmaxf(mx, sqrtf(ds) / g_worldScale * 100.f);
+    }
+    if (cnt && now_s() - lg > 1.0) { lg = now_s(); LOG("MPVR_FLASH_RIDE_1358: the muzzle flash carried with the barrel right before drawing: %u times, up to %.1f cm a frame (it trailed by that)", cnt, mx); cnt = 0; mx = 0.f; }
+}
 static uintptr_t hk_ws_loc(void* self, void** room, float* m) {
     uintptr_t r = orig_ws_loc(self, room, m);
     GunT* g = m ? gun_for(self) : nullptr;
@@ -631,7 +655,7 @@ static uintptr_t hk_ws_loc(void* self, void** room, float* m) {
         memcpy(m + 9, pos, 12);
         if (const int mh1543 = muz_late1543(self); mh1543 >= 0) { float d1571[3];   /* MPVR_GAME_MUZ_OWN_DEV1571: the game's own place + the game calibration only (setting it ON the muzzle put the flash ~0.9 m past it) */
             float p1590[3]; const float was1621[3] = {m[9], m[10], m[11]}; const void* vr_max_room(); const void* mr1621 = vr_max_room();
-            if (muz_place1591(self, mh1543, m)) { s_muzUsed1497++; float d2 = 0.f; for (int k = 0; k < 3; k++) d2 += (m[9 + k] - was1621[k]) * (m[9 + k] - was1621[k]); const bool other = room && mr1621 && *room != mr1621; if (d2 > 4.f * g_worldScale * g_worldScale || other) { static double tl; if (now_s() - tl > 0.5) { tl = now_s(); LOG("MPVR_MUZ_ROOM_DEV1621: hand %d: the flash was %.2f m away%s: put on the barrel in Max's room", mh1543, sqrtf(d2) / g_worldScale, other ? ", in another room" : ""); } } if (other) *room = (void*)mr1621; }
+            if (muz_place1591(self, mh1543, m)) { s_muzUsed1497++; if (armory_muz_frame1591(mh1543, s_rideF1358, s_rideP1358)) { memcpy(s_rideM1358, m, 48); s_rideH1358 = mh1543; }   /* MPVR_FLASH_RIDE_1358 */ float d2 = 0.f; for (int k = 0; k < 3; k++) d2 += (m[9 + k] - was1621[k]) * (m[9 + k] - was1621[k]); const bool other = room && mr1621 && *room != mr1621; if (d2 > 4.f * g_worldScale * g_worldScale || other) { static double tl; if (now_s() - tl > 0.5) { tl = now_s(); LOG("MPVR_MUZ_ROOM_DEV1621: hand %d: the flash was %.2f m away%s: put on the barrel in Max's room", mh1543, sqrtf(d2) / g_worldScale, other ? ", in another room" : ""); } } if (other) *room = (void*)mr1621; }
             else if (muz_point1590(self, mh1543, m, p1590) && armory_muz_fix1497(mh1543, p1590, d1571)) { for (int k = 0; k < 3; k++) m[9 + k] += d1571[k]; s_muzUsed1497++; }   /* MPVR_MUZ_BONE_DEV1590: the real point onto the calibrated muzzle + the game calibration */
             else if (armory_gmuz_shift1571(mh1543, m + 9, d1571)) { for (int k = 0; k < 3; k++) m[9 + k] += d1571[k]; s_muzUsed1497++; } }
     }
@@ -708,6 +732,9 @@ static uintptr_t hk_ws_create(void* self, const void* msg) {
 static uintptr_t (*orig_setup_flying)(void*, int, const float*, void*, const float*, const float*, const float*);
 static void throwable_created(void* p, const float* a, const float* b);   // MPVR_SHOOT_THROWABLE_0900 (below)
 static void enemy_shot_created(void* p, const float* start);   // MPVR_VR_COVER_0900 (below)
+const void* vr_room_of_point1358(const void* room, const float p[3]); bool vr_room_map1358(const void* a, const void* b, float M[12]); const void* vr_room_step1358(const void* R, const float a[3], const float b[3]);   /* MPVR_MOL_ROOM_1358: game.cpp */
+static void map1358(const float* M, const float* v, float* o) { const float t[3] = {v[0], v[1], v[2]}; for (int k = 0; k < 3; k++) o[k] = t[0] * M[k] + t[1] * M[3 + k] + t[2] * M[6 + k] + M[9 + k]; }
+static const void* g_nadeOwn1358;   /* the room the thing burst in (null: found from Max) */
 static bool g_nadeSpawn; static void* g_nadeMade;   // DEV660: a grenade made here
 /* DEV1016: where the player's bullets go */
 const void* vr_max_room();
@@ -718,6 +745,10 @@ static bool bullet_past_exit(const void* room, const float* b) { static auto exi
 static uintptr_t hk_setup_flying(void* self, int sender, const float* a, void* room, const float* b, const float* c, const float* rot) {
     if (!g_enemySet && !g_throwSet && b && c && rot) { static double t797; static int n797; const double tn = now_s(); if (tn - t797 > 1.0) { t797 = tn; n797 = 0; } if (n797++ < 12) LOG("MPVR_FLY_DEV797: at %.2f %.2f %.2f, vec5 %.2f %.2f %.2f, dir %.2f %.2f %.2f, room %p", b[0], b[1], b[2], c[0], c[1], c[2], rot[6], rot[7], rot[8], room); }
     if (g_nadeSpawn) g_nadeMade = self;
+    float b1358[3], c1358[3];
+    if (g_nadeSpawn && b && c && room) { const void* own = g_nadeOwn1358 ? g_nadeOwn1358 : vr_room_of_point1358(room, c); float M[12];
+        if (own && own != room && vr_room_map1358(room, own, M)) { map1358(M, b, b1358); map1358(M, c, c1358); b = b1358; c = c1358; LOG("MPVR_MOL_ROOM_1358: it burst past a door: made in ITS room %p (Max's %p) at %.2f %.2f %.2f", own, room, c[0], c[1], c[2]); room = (void*)own; }
+        else LOG("MPVR_MOL_ROOM_1358: it burst in Max's room %p (its own %p) at %.2f %.2f %.2f", room, own, c[0], c[1], c[2]); }
     if (g_throwSet) { const uintptr_t r = orig_setup_flying(self, sender, a, room, b, c, rot); throwable_created(self, a, b); return r; }
     if (g_enemySet) { const uintptr_t r = orig_setup_flying(self, sender, a, room, b, c, rot); enemy_shot_created(self, b ? b : a); return r; }   // MPVR_VR_COVER_0900
     if (g_objLog && (g_gun[0].valid || g_gun[1].valid))
@@ -3464,6 +3495,7 @@ static void small_emit(const CamSave& base) {
 // DEV323 MPVR_ITEM_PHYS_DEV323: held items (not weapons) are carried with the hand; let go away from the body they fall / fly and rest where they land.
 // The game's own item is moved (its verified native transform, as drop_link does for weapons): a grip never consumes it; collecting stays the let-go at the body.
 static struct ItemBody { const void* item; const void* room; float pos[3], vel[3], below; bool rest; double t0; float rot[9], ax[3][3]; bool hasRot, hasAx; float rw[9], w[3]; bool tumble, smallTurn, roll; } g_itemBody[24];   /* DEV661: roll */   /* DEV543: + the world rows, the spin */
+static float g_handAngThr1357[2][3]; static struct { bool on; int type, nb; const void* item; double t; } g_rel1357[2];   /* MPVR_TOSS_1357: the hand's turn at its fastest swing; a thing just let go */
 static float g_handAngPk[2][3], g_handAngPkT[2]; static double g_handAngT736[2];   /* DEV737: the hand angular velocity (peak of 0.25 s) */ static float g_handPeak[2][3]; static double g_handPeakT[2];   /* DEV661: the swing, not what is left of it after the 0.12 s of a let-go */ static float g_handVel[2][3], g_handPrev[2][3]; static double g_handPrevT[2], g_itemT;
 static ItemBody* body_find(const void* item) { if (!item) return nullptr; for (auto& b : g_itemBody) if (b.item == item) return &b; return nullptr; }
 static bool item_flying_near(const void* item, int hand) { return false; }
@@ -3525,6 +3557,10 @@ static void item_drop(HeldItem& g_held) {
 
 
 
+static bool item_wall1358(const void* room, const ItemBody& b, const float* a, const float* e) {   /* MPVR_MOL_ROOM_1358: also the room past a door (only the small things: painkillers, grenade, Molotov) */
+    if (!small_kind(b.item)) return vr_level_blocked(room, a, e); const void* R = vr_room_of_point1358(room, b.pos); float M[12];
+    if (R == room || !vr_room_map1358(room, R, M)) return vr_level_blocked(room, a, e); float a2[3], e2[3]; map1358(M, a, a2); map1358(M, e, e2); return vr_level_blocked(R, a2, e2);
+}
 static void item_frame() {   // once a frame: hand velocity, held items, flying items (resting ones sleep)
     const double now = now_s(); const float dt = (float)fmin(0.05, fmax(0.0, now - g_itemT)); if (dt < 0.004f) return; g_itemT = now;
     const float s = g_worldScale;
@@ -3537,7 +3573,7 @@ static void item_frame() {   // once a frame: hand velocity, held items, flying 
             if (pok[h] && d > 0.003 && d < 0.1) { float w[3] = {0.f, 0.f, 0.f}; for (int a = 0; a < 3; a++) { const float* p0 = pr[h] + a * 3; const float* p1 = R + a * 3; w[0] += p0[1] * p1[2] - p0[2] * p1[1]; w[1] += p0[2] * p1[0] - p0[0] * p1[2]; w[2] += p0[0] * p1[1] - p0[1] * p1[0]; }
                 const float k2 = 0.5f / (float)d; static float sm[2][3]; for (int k = 0; k < 3; k++) sm[h][k] = 0.5f * sm[h][k] + 0.5f * w[k] * k2;
                 const float m2 = sm[h][0] * sm[h][0] + sm[h][1] * sm[h][1] + sm[h][2] * sm[h][2], p2 = g_handAngPk[h][0] * g_handAngPk[h][0] + g_handAngPk[h][1] * g_handAngPk[h][1] + g_handAngPk[h][2] * g_handAngPk[h][2];
-                if (m2 > p2 || now - g_handAngT736[h] > 0.25) { memcpy(g_handAngPk[h], sm[h], 12); g_handAngT736[h] = now; } }
+                if (m2 > p2 || now - g_handAngT736[h] > 0.25) { memcpy(g_handAngPk[h], sm[h], 12); g_handAngT736[h] = now; } if (g_handPeakT[h] == now) memcpy(g_handAngThr1357[h], sm[h], 12); }   /* MPVR_TOSS_1357 */
             memcpy(pr[h], R, 36); pok[h] = true; }
         g_handPrevT[h] = now;
     }
@@ -3642,6 +3678,7 @@ static void char_hooks_once() {   // DEV764: at the start of the game
 extern float g_heldM[2][16], g_laHeldM[2][16]; extern int g_heldRp[2]; int armory_rep_of(int key);
 static void track_to_world(const CamSave& base, const float* m, float* ex) { static const float E[3][3] = {{1.f, 0.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}}; const float zero[3] = {0.f, 0.f, 0.f}; float q0[3], T[3][3]; world_to_track(base, zero, false, q0); for (int a = 0; a < 3; a++) world_to_track(base, E[a], true, T[a]); const float k2 = T[0][0] * T[0][0] + T[0][1] * T[0][1] + T[0][2] * T[0][2]; if (k2 < 1e-9f) return;
     for (int j = 0; j < 3; j++) { ex[j] = ((m[12] - q0[0]) * T[j][0] + (m[13] - q0[1]) * T[j][1] + (m[14] - q0[2]) * T[j][2]) / k2; for (int a = 0; a < 3; a++) ex[3 + a * 3 + j] = (m[a * 4] * T[j][0] + m[a * 4 + 1] * T[j][1] + m[a * 4 + 2] * T[j][2]) / k2; } }
+static void toss_pose1357(const CamSave& base);   /* MPVR_TOSS_1357 */
 static CamSave g_bNow1204, g_bPrev1204; static int g_bSeq1204; static double g_bT1204;   /* MPVR_BRASS_STAY_DEV1204: the camera base of this frame and the last */
 int gun_base_seq1204() { return g_bSeq1204; }
 void gun_base_move1204(float* v, bool dir) {   /* a tracking point / direction of the last frame -> this frame (the level stays) */
@@ -3944,6 +3981,7 @@ void gun_ground_emit(const CamSave& base) {
             static int lk = -1, lv = -9; const int v = holster_world_var1257(g.key); if (g.key != lk && armory_variant_key(g.key) != v) LOG("MPVR_GROUND_OWN_1237: key %d lying in the level drawn as ITS OWN weapon (variant %d), not as the loadout's variant %d", g.key, v, armory_variant_key(g.key)); if (g.key != lk || v != lv) { lk = g.key; lv = v; LOG("MPVR_GROUND_VAR_1229: key %d lying in the level drawn as variant %d (the one the hand gets)", g.key, v); } }   // exactly as the game places it
     }
     if (const uint8_t* pl1012 = player_now()) for (auto& hi : g_heldItems) { if (!hi.item || hi.hand < 0) continue; for (auto& g : g_small) if (g.item == hi.item && now - g.t > 0.03) { void* it = hi.item; const int h = hi.hand, kd = g.kind; if (g_handWorldValid[h] && now - g_handWorldT < 0.25 && pickup_item_in_room(it)) { hk_item_pickup(it, (void*)pl1012); if (held_find(it) && pickup_item_in_room(it)) { g.room = vr_max_room(); g.t = now; small_held_place(g, kd, h, g_worldScale); hi.seen = now; static double tl; if (now - tl > 3.0) { tl = now; LOG("MPVR_HELD_ROOM_DEV1012: the game does not draw the item in hand %d (its room): placed at the hand", h); } } } break; } }   /* DEV1012 */
+    toss_pose1357(base);   /* MPVR_TOSS_1357 */
     g_amNFr = 0; for (const auto& e : amIt1621) {   // DEV497: the custom ammo models this eye
         if (!e.item || e.room != vr_max_room() || now - e.t > 0.3 || g_amNFr >= 24) continue; float* d = g_amFr[g_amNFr++]; world_to_track(base, e.pos, false, d);
         for (int i = 0; i < 3; i++) { world_to_track(base, e.ax[i], true, d + 3 + i * 3); float* a = d + 3 + i * 3; const float l = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); if (l > 1e-6f) for (int k = 0; k < 3; k++) a[k] /= l; }
@@ -4016,7 +4054,7 @@ void gun_add_item(int id, int n) {   // DEV364: grenades / Molotovs / painkiller
 }
 
 // DEV665: a grenade / Molotov from the belt holster: no item of the level behind it: in a hand, then its own flight (keys 1900 + i)
-struct NbOne { bool on, rest; int hand, type; float pos[3], vel[3], ax[3][3], below; const void* room; double offT; float w[3]; };   // DEV737: w = spin (world, rad/s)
+struct NbOne { const void* own; /* MPVR_MOL_ROOM_1358 */ bool on, rest; int hand, type; float pos[3], vel[3], ax[3][3], below; const void* room; double offT; float w[3]; };   // DEV737: w = spin (world, rad/s)
 static NbOne g_nb[8]; static int g_nbNext; extern int g_nbLastPocket[3];
 int gun_pocket_of(int id) { const int n = ammo_pocket(ammo_inv(id)); return n > 0 ? n : 0; }
 int gun_nb_type(int h) { for (const NbOne& n : g_nb) if (n.on && n.hand == h) return n.type; return 0; }
@@ -4025,7 +4063,7 @@ bool gun_nb_take(int h, int type) {
     for (int k = 0; k < 8; k++) { const int i = (g_nbNext + k) % 8; if (g_nb[i].on) continue; g_nbNext = i + 1; g_nb[i] = {}; g_nb[i].on = true; g_nb[i].hand = h; g_nb[i].type = type; ammo_set_pocket(inv, have - 1); g_nbLastPocket[type == 31 ? 0 : 1] = have - 1; LOG("MPVR_BELT_NADE_DEV665: hand %d took type %d, %d left", h, type, have - 1); return true; }
     return false;
 }
-static void nb_boom(int key) { NbOne& n = g_nb[key - 1900]; if (!n.on) return; float p[3]; if (n.hand >= 0) memcpy(p, g_handWorld[n.hand], 12); else memcpy(p, n.pos, 12); const char* nm = n.type == 32 ? "molotov" : "grenade"; n.on = false; gren_make(p, nm); }
+static void nb_boom(int key) { NbOne& n = g_nb[key - 1900]; if (!n.on) return; float p[3]; if (n.hand >= 0) memcpy(p, g_handWorld[n.hand], 12); else memcpy(p, n.pos, 12); const char* nm = n.type == 32 ? "molotov" : "grenade"; n.on = false; g_nadeOwn1358 = n.hand >= 0 ? nullptr : n.own; gren_make(p, nm); g_nadeOwn1358 = nullptr; }
 static void mol_dud(int key) {   // DEV666: unlit, broken: gone
     if (key >= 1900 && key < 1908) { g_nb[key - 1900].on = false; return; } const int si = key - 2000; if (si < 0 || si >= 48 || !g_small[si].item) return; void* item = (void*)g_small[si].item; g_grenDead[g_grenDeadN++ % 16] = item; if (auto* h = held_find(item)) held_release(*h); item_body_forget(item);
 }
@@ -4041,8 +4079,8 @@ static void nb_step() {
     for (int i = 0; i < 8; i++) { NbOne& n = g_nb[i]; if (!n.on) continue; const int key = 1900 + i, id = n.type == 31 ? 12 : 13; const bool armed = n.type == 31 && armory_gren_armed(key);
         if (n.hand >= 0) { const int h = n.hand; if (grip_held(h) && g_handWorldValid[h]) n.offT = 0.0; else if (n.offT == 0.0) n.offT = now; if (n.offT == 0.0) continue;   /* DEV690: at once */
             const float* v = g_handPeak[h]; float sp = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) / s; if (sp < 2.5f && !armed && (holster_hand_at_body(h) || holster_hand_behind_back(h))) { gun_add_item(id, 1); n.on = false; host_haptic(20); LOG("MPVR_BELT_NADE_DEV665: type %d back in the holster", n.type); continue; }
-            memcpy(n.pos, g_handWorld[h], 12); memcpy(n.vel, v, 12); if (sp > 12.f) for (float& c : n.vel) c *= 12.f / sp; { memcpy(n.w, g_handAngPk[h], 12); const float wl = sqrtf(n.w[0] * n.w[0] + n.w[1] * n.w[1] + n.w[2] * n.w[2]); if (wl > 25.f) for (float& c : n.w) c *= 25.f / wl; }   /* DEV737 */ if (g_vrTimeMul < 0.9f) { const float bf = fminf(2.2f, 1.f / sqrtf(fmaxf(0.2f, g_vrTimeMul))); for (float& c : n.vel) c *= bf; }   /* DEV736: slow motion: a harder first swing */ const float* c = g_handWorldRot[h]; for (int k = 0; k < 3; k++) { n.ax[0][k] = c[k]; n.ax[1][k] = c[3 + k]; n.ax[2][k] = -c[6 + k]; }
-            n.below = (n.type == 31 ? 0.075f : 0.14f) * fmaxf(0.1f, armory_am_size(n.type) * 0.01f) * s; n.room = room; n.hand = -1; n.rest = false; if (n.type == 32) g_molFlyKey = key; LOG("MPVR_BELT_NADE_DEV665: type %d thrown at %.1f m/s, armed %d", n.type, sp, armed ? 1 : 0); continue; }
+            memcpy(n.pos, g_handWorld[h], 12); memcpy(n.vel, v, 12); if (sp > 12.f) for (float& c : n.vel) c *= 12.f / sp; { memcpy(n.w, g_handAngThr1357[h], 12); void toss_spin1357(float*, const char*); toss_spin1357(n.w, "belt"); g_rel1357[h] = {true, n.type, i, nullptr, now}; const float wl = sqrtf(n.w[0] * n.w[0] + n.w[1] * n.w[1] + n.w[2] * n.w[2]); if (wl > 25.f) for (float& c : n.w) c *= 25.f / wl; }   /* DEV737 */ if (g_vrTimeMul < 0.9f) { const float bf = fminf(2.2f, 1.f / sqrtf(fmaxf(0.2f, g_vrTimeMul))); for (float& c : n.vel) c *= bf; }   /* DEV736: slow motion: a harder first swing */ const float* c = g_handWorldRot[h]; for (int k = 0; k < 3; k++) { n.ax[0][k] = c[k]; n.ax[1][k] = c[3 + k]; n.ax[2][k] = -c[6 + k]; }
+            n.below = (n.type == 31 ? 0.075f : 0.14f) * fmaxf(0.1f, armory_am_size(n.type) * 0.01f) * s; n.room = room; n.own = nullptr; n.hand = -1; n.rest = false; if (n.type == 32) g_molFlyKey = key; LOG("MPVR_BELT_NADE_DEV665: type %d thrown at %.1f m/s, armed %d", n.type, sp, armed ? 1 : 0); continue; }
         if (n.room != room && room && n.room) {   // DEV745: carried over into the new room
             typedef bool (*FindT)(const void*, const void*, float*); static auto findT = (FindT)dlsym(g_lib, "_ZNK18X_LevelRuntimeRoom13findTransformEPKS_P19M_Matrix4x3TemplateIfE"); float M[12];
             if (findT && findT(n.room, room, M)) {
@@ -4054,9 +4092,27 @@ static void nb_step() {
         }
         if (n.room != room) { LOG("MPVR_NADE_DIAG_DEV743: type %d key %d REMOVED: Max room changed (%p -> %p) at %.2f %.2f %.2f", n.type, key, n.room, room, n.pos[0], n.pos[1], n.pos[2]); if (!armed) gun_add_item(id, 1); n.on = false; continue; }
         { const float rc = g_vrTimeMul < 0.9f ? 0.40f : 0.30f; for (int h = 0; h < 2; h++) { if (!holster_hand_free(h) || !gun_world_grab_requested(h)) continue; float d2 = 0.f; for (int k = 0; k < 3; k++) { const float e = g_handWorld[h][k] - n.pos[k]; d2 += e * e; } if (d2 < rc * rc * s * s) { n.hand = h; n.offT = 0.0; n.rest = false; host_haptic(30); LOG("MPVR_BELT_NADE_DEV686: hand %d caught type %d", h, n.type); break; } static double tm; if (now - tm > 0.3) { tm = now; LOG("MPVR_BELT_NADE_DEV686: hand %d missed type %d by %.2f m", h, n.type, sqrtf(d2) / s); } } if (n.hand >= 0 || n.rest) continue; }   // DEV686: in the air too
+        if (!n.own) { n.own = vr_room_of_point1358(room, n.pos); if (n.own != room) LOG("MPVR_MOL_ROOM_1358: type %d key %d let go past a door: in room %p, Max in %p", n.type, key, n.own, room); }
+        float Mo[12]; bool away = n.own != room; if (away && !vr_room_map1358(room, n.own, Mo)) { n.own = room; away = false; }
+        const float was1358[3] = {n.pos[0], n.pos[1], n.pos[2]};
+        auto wall1358 = [&](const float* a, const float* b) { if (!away) return vr_level_blocked_rooms(room, a, b); float a2[3], b2[3]; map1358(Mo, a, a2); map1358(Mo, b, b2); return vr_level_blocked(n.own, a2, b2); };
+        auto floor1358 = [&](float x, float y, float z) { if (!away) return floor_y(room, x, y, z, s); const float p[3] = {x, y, z}; float p2[3]; map1358(Mo, p, p2); const float f = floor_y(n.own, p2[0], p2[1], p2[2], s); return std::isfinite(f) ? y + (f - p2[1]) : NAN; };
         const float fy = floor_y(room, n.pos[0], n.pos[1], n.pos[2], s); if (isfinite(fy)) n.pos[1] = fy + n.below;
         n.rest = true; for (int k = 0; k < 3; k++) n.vel[k] = n.w[k] = 0.f; (void)dtG; if (n.type == 32) { g_molHitKey = key; mol_boom_later(key); }
     }
+}
+static void toss_pose1357(const CamSave& base) {   /* MPVR_TOSS_1357: it leaves the hand as it was drawn there, no jump to another pose */
+    extern float g_relM1357[2][16]; extern double g_relT1357[2]; extern int g_relType1357[2];
+    for (int h = 0; h < 2; h++) { auto& r = g_rel1357[h]; if (!r.on) continue; r.on = false; const double now = now_s();
+        if (now - r.t > 0.2 || now - g_relT1357[h] > 0.2 || g_relType1357[h] != r.type) { LOG("MPVR_TOSS_1357: hand %d type %d: no fresh pose of the hand (%.2f s, type %d)", h, r.type, now - g_relT1357[h], g_relType1357[h]); continue; }
+        float ex[12]; for (float& c : ex) c = NAN; track_to_world(base, g_relM1357[h], ex); float ax[3][3]; bool ok = true;
+        for (int a = 0; a < 3; a++) { const float* v = ex + 3 + a * 3; const float l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); if (!(l > 1e-6f) || !std::isfinite(l)) { ok = false; break; } for (int k = 0; k < 3; k++) ax[a][k] = v[k] / l; }
+        if (!ok) continue; float* pos = nullptr; const void* room = nullptr; ItemBody* b = nullptr;
+        if (r.nb >= 0) { NbOne& n = g_nb[r.nb]; if (!n.on || n.hand >= 0) continue; memcpy(n.ax, ax, 36); pos = n.pos; room = n.room; }
+        else { b = body_find(r.item); if (!b || b->rest) continue; memcpy(b->ax, ax, 36); b->hasAx = true; pos = b->pos; room = b->room; for (auto& g : g_small) if (g.item == r.item) { memcpy(g.ax, ax, 36); g.hasAx = true; } }
+        const float d[3] = {ex[0] - pos[0], ex[1] - pos[1], ex[2] - pos[2]}, dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) / g_worldScale; const bool mv = dl < 0.4f && !vr_level_blocked_rooms(room, pos, ex);
+        if (mv) memcpy(pos, ex, 12);
+        LOG("MPVR_TOSS_1357: hand %d type %d (%s) leaves the hand as drawn, its middle %.0f cm from the hand's point (%s)", h, r.type, b ? "level item" : "belt", dl * 100.f, mv ? "moved there" : "kept"); }
 }
 static void nb_frames(const CamSave& base) {
     extern bool holster_nb_frame(float*); if (g_amNFr < 24 && holster_nb_frame(g_amFr[g_amNFr])) g_amNFr++;
@@ -4342,6 +4398,8 @@ void gun_install() {
         LOG("hook X_WeaponSet::getObjectToRender: %d", (int)hook_trampoline(r, (void*)hk_ws_render, (void**)&orig_ws_render));
     if (void* r = dlsym(g_lib, "_ZN11X_WeaponSet31getLocationToSetAnotherObjectToERP18X_LevelRuntimeRoomR19M_Matrix4x3TemplateIfE"))
         LOG("hook X_WeaponSet::getLocationToSetAnotherObjectTo: %d", (int)hook_trampoline(r, (void*)hk_ws_loc, (void**)&orig_ws_loc));
+    { void* p1358 = dlsym(g_lib, "_ZN16X_ParticleSystem11setLocationEP18X_LevelRuntimeRoomRK19M_Matrix4x3TemplateIfES5_");
+      LOG("MPVR_FLASH_RIDE_1358: X_ParticleSystem::setLocation hook: %d", (int)(p1358 && hook_trampoline(p1358, (void*)hk_ps_loc1358, (void**)&orig_ps_loc1358))); }
     if (void* r = dlsym(g_lib, "_ZN11X_WeaponSet7receiveEPK36X_ProjectileMessage_CreateProjectile"))
         LOG("hook X_WeaponSet::receive(CreateProjectile): %d", (int)hook_trampoline(r, (void*)hk_ws_create, (void**)&orig_ws_create));
     {
