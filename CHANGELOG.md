@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.6 (build 1362)
+
+- Fixed: the game could crash while loading the next chapter when a grenade or Molotov from the belt was left lying in the level
+
 ## 1.5.5 (build 1361)
 
 - Fixed (Classic mode): CONFIGURE HOLSTERS works. Your choice is used at once, every weapon you own that fits a holster can be chosen, and two weapons change places

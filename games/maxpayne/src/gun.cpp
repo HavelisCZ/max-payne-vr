@@ -4157,6 +4157,8 @@ void gun_level_reset() {   // MPVR_LEVEL_RESET_0910
     { int th = 0, gr = 0, he = 0; for (auto& t : g_thrown) th += t.on ? 1 : 0; for (auto& g : g_ground) gr += g.item ? 1 : 0; for (auto& h : g_heldItems) he += h.item ? 1 : 0;
       LOG("MPVR_LEVEL_LEFTOVER_1271: a new level: left from the old one %d thrown / dropped weapons, %d lying weapons, %d held items (all cleared now, ragdolls and gore too)", th, gr, he); }
     rag1599_reset();   /* MPVR_RAGDOLL_DEV1599 */
+    { int gone = 0, held = 0; for (auto& n : g_nb) { if (!n.on) continue; if (n.hand >= 0) { n.room = n.own = nullptr; held++; } else { n = {}; n.hand = -1; gone++; } }   /* MPVR_NADE_LEVEL_1362: never a room of the old level */
+      LOG("MPVR_NADE_LEVEL_1362: belt grenades / Molotovs of the old level: %d lying cleared, %d held kept in the hand", gone, held); }
     g_lwSpawned = false; g_lwResetT = now_s(); for (int& lp : g_nbLastPocket) lp = -1;   // DEV689
     g_dropQuietUntil = now_s() + 3.0;   // DEV307
     for(auto& b:g_pickupBounds)b={};
